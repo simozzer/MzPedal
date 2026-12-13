@@ -112,3 +112,5 @@ the download (`.github/workflows/linux.yml`).
 Created by Simon Moscrop. Free software under the GNU AGPL v3; see [LICENSE](LICENSE).
 MzPCD's distortion, compiled from its repository, is a port of OpenRB-338's, under the GNU GPL
 v3, which section 13 of each licence lets it be combined with.
+
+An ALG SOFTWARE® project.
