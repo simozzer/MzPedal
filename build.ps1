@@ -7,8 +7,7 @@
         .\build.ps1           the checks, then the program
         .\build.ps1 -Bench    and how much of one core the pedal takes
 
-    MzPCD, MzPCF and JUCE are compiled from beside this repository: ..\MzPCD, ..\MzPCF and
-    ..\JUCE. The Pi's own build is GitHub's (.github/workflows/linux.yml), or the same cmake
+    JUCE is compiled from beside this repository: ..\JUCE. The Pi's own build is GitHub's (.github/workflows/linux.yml), or the same cmake
     run on the Pi.
 #>
 param([switch]$Bench)

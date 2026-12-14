@@ -27,19 +27,19 @@
   <!-- ===================================================== the top face, 121 x 145 -->
   <g transform="translate(10,15)">
     <rect class="face" x="0" y="0" width="121" height="145" rx="6"/>
-    <text class="size" x="60.5" y="-1.5">TOP FACE - rear (DC, MIDI) at this edge</text>
+    <text class="size" x="60.5" y="-1.5">TOP FACE - rear (DC) at this edge</text>
     <text class="size" x="60.5" y="149">front: footswitches</text>
 
     <!-- 8 pots, 7.5 mm -->
     <g>
-      <circle class="hole" cx="21.5" cy="20" r="3.75"/><use href="#x" x="21.5" y="20"/><text class="label" x="21.5" y="12.5">DRIVE</text>
-      <circle class="hole" cx="47.5" cy="20" r="3.75"/><use href="#x" x="47.5" y="20"/><text class="label" x="47.5" y="12.5">SHAPE</text>
-      <circle class="hole" cx="73.5" cy="20" r="3.75"/><use href="#x" x="73.5" y="20"/><text class="label" x="73.5" y="12.5">TONE</text>
-      <circle class="hole" cx="99.5" cy="20" r="3.75"/><use href="#x" x="99.5" y="20"/><text class="label" x="99.5" y="12.5">FDBK</text>
-      <circle class="hole" cx="21.5" cy="45" r="3.75"/><use href="#x" x="21.5" y="45"/><text class="label" x="21.5" y="37.5">PUSH</text>
-      <circle class="hole" cx="47.5" cy="45" r="3.75"/><use href="#x" x="47.5" y="45"/><text class="label" x="47.5" y="37.5">DECAY</text>
-      <circle class="hole" cx="73.5" cy="45" r="3.75"/><use href="#x" x="73.5" y="45"/><text class="label" x="73.5" y="37.5">MIX</text>
-      <circle class="hole" cx="99.5" cy="45" r="3.75"/><use href="#x" x="99.5" y="45"/><text class="label" x="99.5" y="37.5">LEVEL</text>
+      <circle class="hole" cx="21.5" cy="20" r="3.75"/><use href="#x" x="21.5" y="20"/><text class="label" x="21.5" y="12.5">GAIN</text>
+      <circle class="hole" cx="47.5" cy="20" r="3.75"/><use href="#x" x="47.5" y="20"/><text class="label" x="47.5" y="12.5">TONE</text>
+      <circle class="hole" cx="73.5" cy="20" r="3.75"/><use href="#x" x="73.5" y="20"/><text class="label" x="73.5" y="12.5">MOD</text>
+      <circle class="hole" cx="99.5" cy="20" r="3.75"/><use href="#x" x="99.5" y="20"/><text class="label" x="99.5" y="12.5">LEVEL</text>
+      <circle class="hole" cx="21.5" cy="45" r="3.75"/><use href="#x" x="21.5" y="45"/><text class="label" x="21.5" y="37.5">TIME</text>
+      <circle class="hole" cx="47.5" cy="45" r="3.75"/><use href="#x" x="47.5" y="45"/><text class="label" x="47.5" y="37.5">REPEATS</text>
+      <circle class="hole" cx="73.5" cy="45" r="3.75"/><use href="#x" x="73.5" y="45"/><text class="label" x="73.5" y="37.5">DELAY</text>
+      <circle class="hole" cx="99.5" cy="45" r="3.75"/><use href="#x" x="99.5" y="45"/><text class="label" x="99.5" y="37.5">REVERB</text>
       <text class="size" x="60.5" y="54">pots: 7.5 mm, 26 mm apart</text>
     </g>
 
@@ -50,16 +50,16 @@
     <text class="size" x="40" y="83">window 24 x 13 - check your module</text>
 
     <circle class="hole" cx="96" cy="73" r="3.75"/><use href="#x" x="96" y="73"/>
-    <text class="label" x="96" y="65.5">PATTERN / MENU</text>
+    <text class="label" x="96" y="65.5">MENU</text>
     <text class="size" x="96" y="80.5">encoder 7.5 mm</text>
 
     <!-- LEDs, 8 mm for bezels -->
-    <circle class="hole" cx="30" cy="100" r="4"/><use href="#x" x="30" y="100"/><text class="label" x="30" y="94">TEMPO</text>
+    <circle class="hole" cx="30" cy="100" r="4"/><use href="#x" x="30" y="100"/><text class="label" x="30" y="94">DELAY</text>
     <circle class="hole" cx="91" cy="100" r="4"/><use href="#x" x="91" y="100"/><text class="label" x="91" y="94">ON</text>
     <text class="size" x="60.5" y="101">LEDs: 8 mm (bezels)</text>
 
     <!-- footswitches, 12 mm -->
-    <circle class="hole" cx="30" cy="124" r="6"/><use href="#x" x="30" y="124"/><text class="label" x="30" y="134">TAP</text>
+    <circle class="hole" cx="30" cy="124" r="6"/><use href="#x" x="30" y="124"/><text class="label" x="30" y="134">DELAY</text>
     <circle class="hole" cx="91" cy="124" r="6"/><use href="#x" x="91" y="124"/><text class="label" x="91" y="134">ON / BYPASS</text>
     <text class="size" x="60.5" y="125">footswitches: 12 mm</text>
   </g>
@@ -76,15 +76,6 @@
     <text class="label" x="22" y="26">OUTPUT</text>
     <text class="size" x="22" y="41">9.5 mm</text>
 
-    <circle class="hole" cx="26" cy="80" r="12"/><use href="#x" x="26" y="80"/>
-    <text class="label" x="26" y="64.5">DI OUT (optional)</text>
-    <text class="size" x="26" y="96">XLR 24 mm + its screw holes</text>
-
-    <circle class="hole" cx="22" cy="110" r="3"/><use href="#x" x="22" y="110"/>
-    <text class="label" x="22" y="105">PAD</text>
-    <circle class="hole" cx="22" cy="126" r="3"/><use href="#x" x="22" y="126"/>
-    <text class="label" x="22" y="121">LIFT</text>
-    <text class="size" x="22" y="133">toggles 6 mm</text>
   </g>
 
   <!-- ===================================================== the rear, 121 x 52 -->
@@ -94,15 +85,6 @@
     <circle class="hole" cx="100" cy="24" r="6"/><use href="#x" x="100" y="24"/>
     <text class="label" x="100" y="14">9V DC</text>
     <text class="size" x="100" y="36">12 mm</text>
-
-    <circle class="hole" cx="30" cy="24" r="8"/><use href="#x" x="30" y="24"/>
-    <text class="label" x="30" y="12">MIDI IN</text>
-    <text class="size" x="30" y="38">16 mm - check your socket,</text>
-    <text class="size" x="30" y="41">and mark its 2 screw holes</text>
-
-    <circle class="hole" cx="68" cy="24" r="3"/><use href="#x" x="68" y="24"/>
-    <text class="label" x="68" y="16">INST/LINE</text>
-    <text class="size" x="68" y="32">toggle 6 mm</text>
   </g>
 
   <!-- ===================================================== the right side's rear 100 mm, seen
@@ -116,18 +98,6 @@
     <circle class="hole" cx="30" cy="33" r="4.75"/><use href="#x" x="30" y="33"/>
     <text class="label" x="30" y="26">INPUT</text>
     <text class="size" x="30" y="41">9.5 mm</text>
-
-    <!-- the panel-mount leads: cut-outs and screw holes, ears across the side -->
-    <rect class="cut" x="23" y="54.5" width="14" height="7"/><use href="#x" x="30" y="58"/>
-    <circle class="hole" cx="15" cy="58" r="1.6"/><circle class="hole" cx="45" cy="58" r="1.6"/>
-    <text class="label" x="30" y="52">USB</text>
-    <text class="size" x="30" y="65">about 14 x 7, M3 screws</text>
-
-    <rect class="cut" x="21.5" y="78" width="17" height="8"/><use href="#x" x="30" y="82"/>
-    <circle class="hole" cx="15" cy="82" r="1.6"/><circle class="hole" cx="45" cy="82" r="1.6"/>
-    <text class="label" x="30" y="75.5">HDMI</text>
-    <text class="size" x="30" y="89.5">about 17 x 8, M3 screws</text>
-    <text class="size" x="30" y="93">mark both from your leads</text>
   </g>
 
   <!-- ===================================================== the check line -->
@@ -139,6 +109,6 @@
   </g>
 
   <text class="note" x="10" y="262">Check against your box before drilling: Hammond's dimensions are outside ones, and the</text>
-  <text class="note" x="10" y="266">top face's flat area stops short of its rounded edges. Check the parts' bushings, the</text>
-  <text class="note" x="10" y="270">screen module's window, the DIN socket, and the USB and HDMI leads (docs/hardware.md).</text>
+  <text class="note" x="10" y="266">top face's flat area stops short of its rounded edges. Check the parts' bushings and the</text>
+  <text class="note" x="10" y="270">screen module's window (docs/hardware.md).</text>
 </svg>

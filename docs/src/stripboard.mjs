@@ -22,7 +22,9 @@ export const hole = (c, r) => `${letters(c)}${r}`;
 export function check(board) {
     const problems = [];
     const key = (c, r) => `${c},${r}`;
-    const cut = new Set(board.cuts.map(([c, r]) => key(c, r)));
+    // a mounting hole, drilled, breaks its strip as a cut does: the nets must still join
+    const mounts = board.mounts || [];
+    const cut = new Set([...board.cuts, ...mounts].map(([c, r]) => key(c, r)));
 
     // which strip segment a hole is on: a row, between cuts
     const segmentOf = (c, r) => {
@@ -104,6 +106,25 @@ export function check(board) {
         if (k) { const [c, r] = k.split(',').map(Number); problems.push(`${bodies[i].who} and ${bodies[j].who} cross at ${hole(c, r)}`); }
     }
 
+    // mounting holes: the standoff and its screw head cover the holes all round, so no lead, no
+    // body and no other part may be there
+    for (const [mc, mr] of mounts) {
+        const name = `mounting hole ${hole(mc, mr)}`;
+        if (mc < 2 || mr < 2 || mc > board.cols - 1 || mr > board.rows - 1) problems.push(`${name} is too near the edge`);
+        if (board.cuts.some(([c, r]) => c === mc && r === mr)) problems.push(`${name} is on a cut`);
+        for (let r = mr - 1; r <= mr + 1; r++) for (let c = mc - 1; c <= mc + 1; c++) {
+            const k = key(c, r);
+            if (used.has(k)) problems.push(`${name}: ${used.get(k)} at ${hole(c, r)} is under its standoff`);
+            for (const b of bodies) if (b.cells.includes(k)) problems.push(`${name}: ${b.who} lies over ${hole(c, r)}, under its screw head`);
+            for (const p of board.parts) {
+                if (p.pins.length <= 2 || p.raised) continue;   // a raised part stands clear of the screw head
+                const cs = p.pins.map((q) => q[0]), rs = p.pins.map((q) => q[1]);
+                if (c >= Math.min(...cs) && c <= Math.max(...cs) && r >= Math.min(...rs) && r <= Math.max(...rs))
+                    problems.push(`${name}: ${p.ref} covers ${hole(c, r)}`);
+            }
+        }
+    }
+
     // two-lead parts too short for their bodies
     for (const p of board.parts) {
         if (!p.min || p.pins.length !== 2) continue;
@@ -123,7 +144,8 @@ const M = 26;          // the margin, for the labels
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 export function draw(board) {
-    const W = board.cols * P + 2 * M + (board.legendWidth || 0), H = board.rows * P + 2 * M + 30;
+    const W = board.cols * P + 2 * M + (board.legendWidth || 0), H0 = board.rows * P + 2 * M + 30;
+    const H = H0 + (board.appendix ? board.appendix.height : 0);
     const x = (c) => M + (c - 0.5) * P, y = (r) => M + 22 + (r - 0.5) * P;
     const o = [];
     o.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W * 2.2}" height="${H * 2.2}" font-family="Helvetica, Arial, sans-serif">`);
@@ -170,6 +192,16 @@ export function draw(board) {
         o.push(`<text x="${x(p.c) + 2.6}" y="${y(p.r) - 2.6}" font-size="3.3" fill="#1a5fb4" font-weight="bold">${esc(p.tag)}</text>`);
     }
 
+    // mounting holes, drawn at their size: 3 mm across, where the pitch is 2.54 mm
+    const mm = P / 2.54;
+    for (const [c, r] of board.mounts || []) {
+        const cx = x(c), cy = y(r), rad = 1.5 * mm;
+        o.push(`<circle cx="${cx}" cy="${cy}" r="${rad + 2.2}" fill="none" stroke="#2e7d32" stroke-width="0.5" stroke-dasharray="1.2 1"/>`);
+        o.push(`<circle cx="${cx}" cy="${cy}" r="${rad}" fill="#ffffff" stroke="#2e7d32" stroke-width="1.1"/>`);
+        o.push(`<path d="M${cx - 2.5} ${cy}H${cx + 2.5}M${cx} ${cy - 2.5}V${cy + 2.5}" stroke="#2e7d32" stroke-width="0.6"/>`);
+        o.push(`<text x="${cx + rad + 1.5}" y="${cy - rad - 0.5}" font-size="3.3" fill="#2e7d32" font-weight="bold">${hole(c, r)}</text>`);
+    }
+
     // the key: the parts, the wires off the board, and notes - in two columns beside it
     const columnWidth = 118;
     let lx = M + board.cols * P + 22, ly = y(1);
@@ -187,12 +219,20 @@ export function draw(board) {
     if (ly > y(board.rows) - 10) { lx += columnWidth; ly = y(1); }
     heading('Wires off the board');
     for (const p of board.pads) line(p.label, p.tag);
+    if (board.mounts && board.mounts.length) {
+        ly += 3;
+        if (ly > y(board.rows) - 10) { lx += columnWidth; ly = y(1); }
+        heading('Mounting holes (green)');
+        for (const [c, r] of board.mounts) line('drill 3 mm, for an M2.5 nylon standoff', hole(c, r));
+    }
     if (board.notes) {
         ly += 3;
         if (ly > y(board.rows) - 10) { lx += columnWidth; ly = y(1); }
         heading('Notes');
         for (const s of board.notes) line(s);
     }
+    // anything more, below: drawn in millimetres, from the board's left edge
+    if (board.appendix) o.push(`<g transform="translate(${M - 3} ${H0})">${board.appendix.svg(P / 2.54)}</g>`);
     o.push('</svg>');
     return o.join('\n');
 }
@@ -240,6 +280,19 @@ function drawPart(p, x, y) {
         pts.forEach((pt, i) => { o.push(dot(pt)); o.push(`<text x="${pt[0] - 1}" y="${pt[1] + 1.1}" font-size="2.6" fill="#fff">${'EBC'[i]}</text>`); });
         o.push(label(mx - 5, top - 1, 'end'));
         o.push(`<text x="${fx + (flatRight ? 1.5 : -1.5)}" y="${(top + bot) / 2 + 1}" font-size="2.4" text-anchor="${flatRight ? 'start' : 'end'}" fill="#555">flat</text>`);
+    } else if (p.type === 'MOD') {
+        // a module standing over the board on wire legs: its outline, dashed, and its legs
+        const [c1, r1, c2, r2] = p.body;
+        const x0 = x(c1), y0 = y(r1), x1 = x(c2), y1 = y(r2);
+        o.push(`<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" rx="1" fill="#2e6b3a" fill-opacity="0.18" stroke="#2e6b3a" stroke-width="0.8" stroke-dasharray="2.5 1.5"/>`);
+        o.push(`<text x="${(x0 + x1) / 2}" y="${(y0 + y1) / 2 + 1.5}" font-size="3.6" text-anchor="middle" fill="#2e6b3a" font-weight="bold">${esc(p.ref)}</text>`);
+        o.push(`<text x="${(x0 + x1) / 2}" y="${(y0 + y1) / 2 + 6}" font-size="2.8" text-anchor="middle" fill="#2e6b3a">on its legs, above the board</text>`);
+        p.pins.forEach(([, , , name], i) => {
+            const [px, py] = pts[i];
+            o.push(`<circle cx="${px}" cy="${py}" r="1.6" fill="#b08d2a" stroke="#5a4510" stroke-width="0.4"/>`);
+            const left = px < (x0 + x1) / 2;
+            o.push(`<text x="${px + (left ? 2.4 : -2.4)}" y="${py + 1.1}" font-size="2.9" font-weight="bold" fill="#2e6b3a" text-anchor="${left ? 'start' : 'end'}">${esc(name)}</text>`);
+        });
     } else if (p.type === 'IC' || p.type === 'K') {
         const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
         const x0 = Math.min(...xs) - 3.5, x1 = Math.max(...xs) + 3.5, y0 = Math.min(...ys) - 4, y1 = Math.max(...ys) + 4;

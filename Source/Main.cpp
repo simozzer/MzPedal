@@ -1,14 +1,14 @@
 // MzPedal - Created by Simon Moscrop
 // Free software under the GNU AGPL v3; see LICENSE.
 //
-// The pedal's program: no window, the sound card's input through the PCD and out again, the
-// pattern stepped on by a tap, a MIDI clock or the pick. It is driven by commands, one a line,
+// The pedal's program: no window, the sound card's input through the effects and out again.
+// It is driven by commands, one a line,
 // typed at it - or, on the pedal, sent by its knobs and footswitches - and keeps its settings
 // itself, so it comes back as it was however the power goes.
 //
-//     mzpedal --list                     the sound cards and MIDI inputs
+//     mzpedal --list                     the sound cards
 //     mzpedal [--device <part of its name>] [--rate 48000] [--buffer 64] [--input 1]
-//                 [--midi all|none|<part of a name>] [--settings <file>] [--control <pipe>]
+//                 [--settings <file>] [--control <pipe>]
 //
 
 #include <juce_audio_devices/juce_audio_devices.h>
@@ -21,7 +21,6 @@
 #include <csignal>
 #include <fstream>
 #include <iostream>
-#include <map>
 #include <mutex>
 #include <thread>
 
@@ -47,7 +46,7 @@ void say(const juce::String& s)
 
 struct Options
 {
-    juce::String device, type, midi = "all", control;   // control: a named pipe to take commands from
+    juce::String device, type, control;   // control: a named pipe to take commands from
     double rate = 48000.0;
     int buffer = 64;
     int input = 0;   // which input the guitar is on, from 0
@@ -70,7 +69,6 @@ Options parse(int argc, char* argv[])
         else if (a == "--rate" && more) o.rate = juce::String(argv[++i]).getDoubleValue();
         else if (a == "--buffer" && more) o.buffer = juce::String(argv[++i]).getIntValue();
         else if (a == "--input" && more) o.input = juce::jmax(0, juce::String(argv[++i]).getIntValue() - 1);
-        else if (a == "--midi" && more) o.midi = argv[++i];
         else if (a == "--control" && more) o.control = argv[++i];
         else if (a == "--settings" && more) o.settings = juce::File::getCurrentWorkingDirectory().getChildFile(argv[++i]);
         else { say("not understood: " + a + " (--help says what is)"); o.help = true; }
@@ -79,15 +77,14 @@ Options parse(int argc, char* argv[])
 }
 
 const char* usage =
-    "MzPedal: MzPCD as a guitar pedal.\n"
+    "MzPedal: a guitar multi-effect - drive, modulation, delay and reverb.\n"
     "\n"
-    "  --list               the sound cards and MIDI inputs, then stop\n"
+    "  --list               the sound cards, then stop\n"
     "  --device <name>      the sound card, by any part of its name (default: the system's)\n"
     "  --type <name>        its kind: ALSA on Linux, Windows Audio or ASIO on Windows\n"
     "  --rate <hz>          the sample rate (48000)\n"
     "  --buffer <samples>   the block size: smaller is less delay, if the Pi keeps up (64)\n"
     "  --input <n>          which input the guitar is on, from 1 (1)\n"
-    "  --midi <which>       MIDI inputs for the clock: all, none or part of a name (all)\n"
     "  --settings <file>    where the settings are kept\n"
     "  --control <pipe>     Linux: commands from a named pipe too, for the service\n"
     "\n"
@@ -128,7 +125,7 @@ public:
             else return;
         }
 
-        pedal.process(guitar, out[0], n, juce::Time::getMillisecondCounterHiRes() * 0.001);
+        pedal.process(guitar, out[0], n);
         for (int c = 1; c < numOut; ++c)
             if (out[c] != nullptr) juce::FloatVectorOperations::copy(out[c], out[0], n);
     }
@@ -155,64 +152,14 @@ private:
 };
 
 //
-// MIDI in: the clock's messages, timed as they arrive. Every input there is is listened to,
-// or those named, and one plugged in later is found within a couple of seconds.
-//
-class Midi final : public juce::MidiInputCallback
-{
-public:
-    Midi(pedal::Pedal& p, juce::String which) : pedal(p), filter(std::move(which)) {}
-
-    void refresh()
-    {
-        if (filter == "none") return;
-        const auto available = juce::MidiInput::getAvailableDevices();
-
-        for (const auto& d : available)
-        {
-            if (open.count(d.identifier) != 0) continue;
-            if (filter != "all" && ! d.name.containsIgnoreCase(filter)) continue;
-            if (d.name.containsIgnoreCase("Midi Through")) continue;   // ALSA's loopback, never a clock
-            if (auto m = juce::MidiInput::openDevice(d.identifier, this))
-            {
-                m->start();
-                say("MIDI in: " + d.name);
-                open[d.identifier] = std::move(m);
-            }
-        }
-
-        for (auto it = open.begin(); it != open.end();)
-        {
-            const bool there = std::any_of(available.begin(), available.end(),
-                                           [&it] (const auto& d) { return d.identifier == it->first; });
-            if (there) { ++it; continue; }
-            say("MIDI in gone: " + it->second->getName());
-            it = open.erase(it);
-        }
-    }
-
-    void handleIncomingMidiMessage(juce::MidiInput*, const juce::MidiMessage& m) override
-    {
-        pedal.midi(m.getRawData(), m.getRawDataSize(), m.getTimeStamp());
-    }
-
-private:
-    pedal::Pedal& pedal;
-    juce::String filter;
-    std::map<juce::String, std::unique_ptr<juce::MidiInput>> open;
-};
-
-//
-// The message thread's chores, a few times a second: stopping when asked, finding MIDI inputs,
-// saving the settings once they have stopped changing, and the status line kept up to date.
+// The message thread's chores, a few times a second: stopping when asked, saving the settings once they have stopped changing, and the status line kept up to date.
 //
 class Chores final : public juce::Timer
 {
 public:
-    Chores(pedal::Pedal& p, pedal::Commands& c, juce::AudioDeviceManager& d, Audio& a, Midi& m, juce::File f)
-        : pedal(p), commands(c), devices(d), audio(a), midi(m), file(std::move(f)), saved(p.revision())
+    Chores(pedal::Pedal& p, pedal::Commands& c, juce::AudioDeviceManager& d, Audio& a, juce::File f)
+        : pedal(p), commands(c), devices(d), audio(a), file(std::move(f)), saved(p.revision())
     {
-        midi.refresh();
         updateStatus();
         startTimer(250);
     }
@@ -239,8 +186,6 @@ public:
             juce::MessageManager::getInstance()->stopDispatchLoop();
             return;
         }
-
-        if (++ticks % 8 == 0) midi.refresh();
 
         // saved a second after the last change, so turning a knob is not a stream of writes to the card
         const unsigned now = pedal.revision();
@@ -275,10 +220,9 @@ private:
     pedal::Commands& commands;
     juce::AudioDeviceManager& devices;
     Audio& audio;
-    Midi& midi;
     juce::File file;
     unsigned saved, lastSeen = 0;
-    int quietFor = 0, ticks = 0;
+    int quietFor = 0;
     mutable std::mutex statusLock;
     juce::String statusLine;
 };
@@ -292,8 +236,6 @@ void list(juce::AudioDeviceManager& devices)
         for (const auto& n : type->getDeviceNames(true))  say("  in   " + n);
         for (const auto& n : type->getDeviceNames(false)) say("  out  " + n);
     }
-    say("MIDI inputs:");
-    for (const auto& d : juce::MidiInput::getAvailableDevices()) say("  " + d.name);
 }
 } // namespace
 
@@ -367,14 +309,13 @@ int main(int argc, char* argv[])
     }
 
     Audio audio(pedal, o.input);
-    Midi midi(pedal, o.midi);
     devices.addAudioCallback(&audio);
 
     std::signal(SIGINT, onSignal);
     std::signal(SIGTERM, onSignal);
 
     {
-        Chores chores(pedal, commands, devices, audio, midi, o.settings);
+        Chores chores(pedal, commands, devices, audio, o.settings);
 
         if (auto* d = devices.getCurrentAudioDevice())
             say("MzPedal on " + d->getName() + " - type help for the commands");

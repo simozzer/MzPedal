@@ -17,69 +17,98 @@ namespace pedal
 namespace
 {
     //
-    // A control: its name, its range in the panel's units, and how those map to the settings.
+    // A control: its name, its range in the units it is typed in, and how those map to the
+    // settings. One with choices takes a word, not a number.
     //
     struct Control
     {
         const char* name;
         const char* help;
         float lo, hi;
+        std::vector<const char*> choices;   // none: a number
         std::function<float(const Settings&)> get;
         std::function<void(Settings&, float)> set;
     };
 
+    const std::vector<const char*> offOn = { "off", "on" };
+
     const std::vector<Control>& controls()
     {
         using S = Settings;
-        // a control the PCD keeps as a number `scale` times smaller than the panel shows it:
-        // ReBirth's 0 to 127 kept as 0 to 1, a percentage as a fraction
-        auto control = [] (const char* name, const char* help, float lo, float hi, float pcd::Settings::*f, float scale)
+
+        // a percentage, kept as a fraction
+        auto percent = [] (const char* name, const char* help, auto field)
         {
-            return Control { name, help, lo, hi,
-                             [f, scale] (const S& s) { return s.pcd.*f * scale; },
-                             [f, scale] (S& s, float v) { s.pcd.*f = v / scale; } };
+            return Control { name, help, 0, 100, {},
+                             [field] (const S& s) { return field(const_cast<S&>(s)) * 100.0f; },
+                             [field] (S& s, float v) { field(s) = v / 100.0f; } };
+        };
+
+        // a number kept as it is typed: ms, Hz or dB
+        auto plain = [] (const char* name, const char* help, float lo, float hi, auto field)
+        {
+            return Control { name, help, lo, hi, {},
+                             [field] (const S& s) { return field(const_cast<S&>(s)); },
+                             [field] (S& s, float v) { field(s) = v; } };
+        };
+
+        // a switch: an effect on or off
+        auto toggle = [] (const char* name, const char* help, auto field)
+        {
+            return Control { name, help, 0, 1, offOn,
+                             [field] (const S& s) { return field(const_cast<S&>(s)) ? 1.0f : 0.0f; },
+                             [field] (S& s, float v) { field(s) = v > 0.5f; } };
         };
 
         static const std::vector<Control> table = {
-            { "pattern", "which of the 32 patterns, 1 to 32", 1, 32,
-              [] (const S& s) { return (float) s.pcd.pattern + 1; },
-              [] (S& s, float v) { s.pcd.pattern = (int) std::lround(v) - 1; } },
-            { "rate", "a step's length: 8, 16 or 32 (an eighth, sixteenth or thirty-second)", 8, 32,
-              [] (const S& s) { return s.pcd.rate == pcd::Rate::Eighth ? 8.0f : s.pcd.rate == pcd::Rate::ThirtySecond ? 32.0f : 16.0f; },
-              [] (S& s, float v) { s.pcd.rate = v < 12 ? pcd::Rate::Eighth : v < 24 ? pcd::Rate::Sixteenth : pcd::Rate::ThirtySecond; } },
+            toggle("drive", "the drive: on, off or toggle", [] (S& s) -> bool& { return s.drive.on; }),
+            { "drive-type", "od, dist or fuzz: an overdrive, a distortion or a fuzz", 0, 2, { "od", "dist", "fuzz" },
+              [] (const S& s) { return (float) s.drive.type; },
+              [] (S& s, float v) { s.drive.type = (DriveType) std::lround(v); } },
+            percent("drive-gain", "how hard it is driven, 0 to 100", [] (S& s) -> float& { return s.drive.gain; }),
+            percent("drive-tone", "dark to bright, 0 to 100", [] (S& s) -> float& { return s.drive.tone; }),
+            plain("drive-level", "its output, -24 to +12 dB", -24, 12, [] (S& s) -> float& { return s.drive.level; }),
 
-            control("drive", "ReBirth's AMOUNT, 0 to 127", 0, 127, &pcd::Settings::drive, 127),
-            control("shape", "ReBirth's SHAPE, 0 to 127: 0 a hard clip", 0, 127, &pcd::Settings::shape, 127),
-            control("tone", "dark to bright, 0 to 100", 0, 100, &pcd::Settings::tone, 100),
-            control("fdbk", "feedback, 0 to 100", 0, 100, &pcd::Settings::feedback, 100),
+            toggle("mod", "the modulation: on, off or toggle", [] (S& s) -> bool& { return s.mod.on; }),
+            { "mod-type", "chorus, flanger, vibrato or phaser", 0, 3, { "chorus", "flanger", "vibrato", "phaser" },
+              [] (const S& s) { return (float) s.mod.type; },
+              [] (S& s, float v) { s.mod.type = (ModType) std::lround(v); } },
+            plain("mod-rate", "how fast it sweeps, 0.05 to 10 Hz", 0.05f, 10, [] (S& s) -> float& { return s.mod.rate; }),
+            percent("mod-depth", "how far it sweeps, 0 to 100", [] (S& s) -> float& { return s.mod.depth; }),
+            percent("mod-fdbk", "the flanger's and the phaser's feedback, 0 to 100", [] (S& s) -> float& { return s.mod.feedback; }),
+            percent("mod-mix", "the guitar to all modulated, 0 to 100 (the vibrato is always all)", [] (S& s) -> float& { return s.mod.mix; }),
 
-            control("push-drive", "how far a step pushes the drive, 0 to 127", 0, 127, &pcd::Settings::driveAmount, 127),
-            control("push-tone", "how far a step moves the tone, -100 to 100", -100, 100, &pcd::Settings::toneAmount, 100),
-            control("push-fdbk", "how far a step pushes the feedback, 0 to 100", 0, 100, &pcd::Settings::feedbackAmount, 100),
-            control("decay", "how fast a step's push dies away, 0 (15 ms) to 100 (1.5 s)", 0, 100, &pcd::Settings::decay, 100),
+            toggle("delay", "the delay: on, off or toggle", [] (S& s) -> bool& { return s.delay.on; }),
+            plain("delay-time", "20 to 2000 ms", 20, 2000, [] (S& s) -> float& { return s.delay.time; }),
+            percent("delay-fdbk", "how many repeats, 0 to 100: at 100 they run away", [] (S& s) -> float& { return s.delay.feedback; }),
+            percent("delay-tone", "the repeats, dark to bright, 0 to 100", [] (S& s) -> float& { return s.delay.tone; }),
+            percent("delay-mix", "the guitar to all repeats, 0 to 100", [] (S& s) -> float& { return s.delay.mix; }),
+            percent("delay-wobble", "a tape's wow, 0 to 100", [] (S& s) -> float& { return s.delay.wobble; }),
 
-            control("mix", "dry to all through the effect, 0 to 100", 0, 100, &pcd::Settings::mix, 100),
-            { "level", "output, -24 to +12 dB", -24, 12,
-              [] (const S& s) { return s.pcd.level; },
-              [] (S& s, float v) { s.pcd.level = v; } },
+            toggle("reverb", "the reverb: on, off or toggle", [] (S& s) -> bool& { return s.reverb.on; }),
+            percent("reverb-decay", "how long it rings, 0 (0.3 s) to 100 (10 s)", [] (S& s) -> float& { return s.reverb.decay; }),
+            percent("reverb-tone", "dark to bright, 0 to 100", [] (S& s) -> float& { return s.reverb.tone; }),
+            percent("reverb-mix", "the guitar to all reverb, 0 to 100", [] (S& s) -> float& { return s.reverb.mix; }),
+            plain("reverb-pre", "the gap before it, 0 to 100 ms", 0, 100, [] (S& s) -> float& { return s.reverb.predelay; }),
 
-            { "bpm", "TAP's tempo, 30 to 300", (float) TapClock::minBpm, (float) TapClock::maxBpm,
-              [] (const S& s) { return s.bpm; },
-              [] (S& s, float v) { s.bpm = v; } },
-            { "sens", "how small a pick PICK hears, 0 to 100", 0, 100,
-              [] (const S& s) { return s.sensitivity * 100.0f; },
-              [] (S& s, float v) { s.sensitivity = v / 100.0f; } },
+            plain("level", "the pedal's output, -24 to +12 dB", -24, 12, [] (S& s) -> float& { return s.level; }),
         };
         return table;
     }
-
-    const char* modeName(Mode m) { return m == Mode::Midi ? "midi" : m == Mode::Pick ? "pick" : "tap"; }
 
     std::string number(float v)
     {
         char text[32];
         std::snprintf(text, sizeof text, "%g", std::round(v * 100.0f) / 100.0f);
         return text;
+    }
+
+    std::string valueOf(const Control& c, const Settings& s)
+    {
+        const float v = c.get(s);
+        if (c.choices.empty()) return number(v);
+        const size_t i = (size_t) std::clamp((long) std::lround(v), 0L, (long) c.choices.size() - 1);
+        return c.choices[i];
     }
 
     std::vector<std::string> words(const std::string& line)
@@ -93,6 +122,22 @@ namespace
         }
         return w;
     }
+
+    bool isEffect(const Control& c) { return c.choices == offOn; }
+
+    // an effect and all its controls, on one line: "delay on, time 380, fdbk 35, ..."
+    std::string group(const std::string& effect, const Settings& s)
+    {
+        std::string out;
+        const std::string prefix = effect + "-";
+        for (const auto& c : controls())
+        {
+            const std::string name = c.name;
+            if (name == effect) out = effect + " " + valueOf(c, s);
+            else if (name.rfind(prefix, 0) == 0) out += ", " + name.substr(prefix.size()) + " " + valueOf(c, s);
+        }
+        return out;
+    }
 }
 
 std::string Commands::run(const std::string& line)
@@ -103,31 +148,17 @@ std::string Commands::run(const std::string& line)
     const std::string value = w.size() > 1 ? w[1] : std::string();
 
     if (what == "help") return help();
-    if (what == "tap")   { pedal.tap();   return "tap"; }
-    if (what == "start") { pedal.start(); return "from the first step"; }
-    if (what == "stop")  { pedal.stop();  return "stopped"; }
 
     Settings s = pedal.settings();
 
     if (what == "show")
     {
         std::string out;
-        for (const auto& c : controls()) out += std::string(c.name) + " " + number(c.get(s)) + "\n";
-        out += std::string("mode ") + modeName(s.mode) + "\n";
-        out += std::string("bypass ") + (s.bypass ? "on" : "off") + "\n";
-        out += "step " + (pedal.step() < 0 ? std::string("-") : std::to_string(pedal.step() + 1));
-        if (s.mode != Mode::Pick) out += "   tempo " + number((float) pedal.bpm());
+        for (const auto& c : controls())
+            if (isEffect(c)) out += group(c.name, s) + "\n";
+        out += "level " + number(s.level) + "\n";
+        out += std::string("bypass ") + (s.bypass ? "on" : "off");
         return out;
-    }
-
-    if (what == "mode")
-    {
-        if (value == "tap") s.mode = Mode::Tap;
-        else if (value == "midi") s.mode = Mode::Midi;
-        else if (value == "pick") s.mode = Mode::Pick;
-        else return "mode: tap, midi or pick";
-        pedal.setSettings(s);
-        return std::string("mode ") + modeName(s.mode);
     }
 
     if (what == "bypass")
@@ -143,16 +174,28 @@ std::string Commands::run(const std::string& line)
     for (const auto& c : controls())
     {
         if (what != c.name) continue;
-        if (value.empty()) return std::string(c.name) + " " + number(c.get(s));
+        if (value.empty()) return isEffect(c) ? group(c.name, s) : std::string(c.name) + " " + valueOf(c, s);
 
-        char* end = nullptr;
-        const float v = std::strtof(value.c_str(), &end);
-        if (end == value.c_str() || *end != '\0' || ! std::isfinite(v))
-            return std::string(c.name) + ": " + c.help;
+        if (! c.choices.empty())
+        {
+            float v = -1.0f;
+            for (size_t i = 0; i < c.choices.size(); ++i)
+                if (value == c.choices[i]) v = (float) i;
+            if (v < 0.0f && value == "toggle" && isEffect(c)) v = c.get(s) > 0.5f ? 0.0f : 1.0f;
+            if (v < 0.0f) return std::string(c.name) + ": " + c.help;
+            c.set(s, v);
+        }
+        else
+        {
+            char* end = nullptr;
+            const float v = std::strtof(value.c_str(), &end);
+            if (end == value.c_str() || *end != '\0' || ! std::isfinite(v))
+                return std::string(c.name) + ": " + c.help;
+            c.set(s, std::clamp(v, c.lo, c.hi));
+        }
 
-        c.set(s, std::clamp(v, c.lo, c.hi));
         pedal.setSettings(s);
-        return std::string(c.name) + " " + number(c.get(s));
+        return std::string(c.name) + " " + valueOf(c, s);
     }
 
     return "no such command: " + what + " (help lists them)";
@@ -162,8 +205,7 @@ std::string Commands::save() const
 {
     const Settings s = pedal.settings();
     std::string out = "# MzPedal's settings: each line a command, as typed at the pedal\n";
-    for (const auto& c : controls()) out += std::string(c.name) + " " + number(c.get(s)) + "\n";
-    out += std::string("mode ") + modeName(s.mode) + "\n";
+    for (const auto& c : controls()) out += std::string(c.name) + " " + valueOf(c, s) + "\n";
     out += std::string("bypass ") + (s.bypass ? "on" : "off") + "\n";
     return out;
 }
@@ -184,21 +226,18 @@ int Commands::load(const std::string& text)
 
 std::string Commands::help()
 {
-    std::string out = "Each control, then a value - or alone, to show it:\n";
+    std::string out = "Each control, then a value - or alone, to show it (an effect's name shows all of it):\n";
     for (const auto& c : controls())
     {
-        char line[160];
-        std::snprintf(line, sizeof line, "  %-11s %s\n", c.name, c.help);
+        char line[200];
+        std::snprintf(line, sizeof line, "  %-13s %s\n", c.name, c.help);
         out += line;
     }
-    out += "  mode        what steps the pattern on: tap, midi or pick\n"
-           "  bypass      on, off or toggle\n"
+    out += "  bypass        on, off or toggle\n"
            "And:\n"
-           "  tap         a tap of the tempo\n"
-           "  start/stop  TAP: the pattern from its first step, or still\n"
-           "  show        everything, the step playing and the tempo\n"
-           "  status      the sound card, the CPU it takes and any dropouts\n"
-           "  save        save the settings now (they save themselves too)\n"
+           "  show          everything\n"
+           "  status        the sound card, the CPU it takes and any dropouts\n"
+           "  save          save the settings now (they save themselves too)\n"
            "  quit";
     return out;
 }

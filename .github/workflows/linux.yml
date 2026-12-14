@@ -26,7 +26,6 @@ permissions:
 
 env:
   NAME: MzPedal
-  SIBLINGS: "MzPCD MzPCF"   # the repositories CMakeLists.txt expects beside this one
   JUCE_TAG: "9.0.2"
   TAG: ${{ inputs.release }}
 
@@ -50,10 +49,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends g++ cmake ninja-build pkg-config libasound2-dev
 
-      - name: JUCE, MzPCD and MzPCF, beside the repository
-        run: |
-          git clone --depth 1 --branch "$JUCE_TAG" https://github.com/juce-framework/JUCE ../JUCE
-          for s in $SIBLINGS; do git clone --depth 1 "https://github.com/simozzer/$s" "../$s"; done
+      - name: JUCE, beside the repository
+        run: git clone --depth 1 --branch "$JUCE_TAG" https://github.com/juce-framework/JUCE ../JUCE
 
       - name: Build
         run: |

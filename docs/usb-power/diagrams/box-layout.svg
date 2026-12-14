@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 830" width="1540" height="1162" font-family="Helvetica, Arial, sans-serif">
+<rect width="1100" height="830" fill="#fff"/>
+<text x="16" y="24" font-size="15" font-weight="bold">INSIDE THE BOX - where everything goes in the Hammond 1590X (USB power)</text>
+<text x="16" y="40" font-size="9.5" fill="#444">Seen from above, through the top face, rear at the top. Two levels: the boards and the small modules low on the lid; the Pi alone on taller spacers above them.</text>
+<text x="30" y="64" font-size="10.5" font-weight="bold">1. ON THE LID - 5 or 6 mm spacers</text>
+<rect x="30" y="72" width="296.40000000000003" height="358.8" fill="#fafafa" stroke="#333" stroke-width="1.5" rx="6"/>
+<rect x="30" y="72" width="26" height="26" rx="2" fill="#9aa3ab" stroke="#345" stroke-width="1"/>
+<rect x="300.40000000000003" y="72" width="26" height="26" rx="2" fill="#9aa3ab" stroke="#345" stroke-width="1"/>
+<rect x="30" y="404.8" width="26" height="26" rx="2" fill="#9aa3ab" stroke="#345" stroke-width="1"/>
+<rect x="300.40000000000003" y="404.8" width="26" height="26" rx="2" fill="#9aa3ab" stroke="#345" stroke-width="1"/>
+<rect x="30" y="126.6" width="78" height="44.2" rx="2" fill="none" stroke="#99a" stroke-width="0.8" stroke-dasharray="4 3"/>
+<rect x="248.4" y="126.6" width="78" height="44.2" rx="2" fill="none" stroke="#99a" stroke-width="0.8" stroke-dasharray="4 3"/>
+<rect x="58.6" y="72" width="33.800000000000004" height="46.800000000000004" rx="2" fill="none" stroke="#99a" stroke-width="0.8" stroke-dasharray="4 3"/>
+<rect x="61.2" y="77.2" width="218.4" height="150.8" rx="2" fill="#dce8f7" stroke="#345" stroke-width="1"/>
+<circle cx="147.286" cy="182.31799999999998" r="3.9000000000000004" fill="#fff" stroke="#2a7" stroke-width="1"/>
+<circle cx="226.53400000000002" cy="109.674" r="3.9000000000000004" fill="#fff" stroke="#2a7" stroke-width="1"/>
+<text x="170.4" y="149.60000000000002" font-size="9.5" text-anchor="middle" font-weight="bold">MAIN BOARD</text>
+<text x="170.4" y="161.60000000000002" font-size="7" text-anchor="middle" fill="#456">84 x 58 mm, turned round</text>
+<rect x="222.4" y="233.20000000000002" width="98.8" height="161.20000000000002" rx="2" fill="#dce8f7" stroke="#345" stroke-width="1"/>
+<circle cx="242.082" cy="251.062" r="3.9000000000000004" fill="#fff" stroke="#2a7" stroke-width="1"/>
+<circle cx="242.082" cy="376.538" r="3.9000000000000004" fill="#fff" stroke="#2a7" stroke-width="1"/>
+<text x="271.8" y="310.8" font-size="9.5" text-anchor="middle" font-weight="bold" transform="rotate(-90 271.8 313.8)">CONTROL HUB</text>
+<text x="271.8" y="322.8" font-size="7" text-anchor="middle" fill="#456" transform="rotate(-90 271.8 313.8)">38 x 62 mm, P pads at the rear</text>
+<rect x="92.4" y="259.20000000000005" width="80.60000000000001" height="46.800000000000004" rx="2" fill="#e9e2f5" stroke="#345" stroke-width="1"/>
+<text x="132.70000000000002" y="285.1" font-size="6.5" text-anchor="middle">ADS7830</text>
+<text x="178.20000000000002" y="443.8" font-size="8" text-anchor="middle" fill="#555">front: the footswitches</text>
+<text x="24" y="251.4" font-size="8" text-anchor="middle" fill="#555" transform="rotate(-90 24 251.4)">left side</text>
+<text x="338.40000000000003" y="251.4" font-size="8" text-anchor="middle" fill="#555" transform="rotate(90 338.40000000000003 251.4)">right side</text>
+<text x="385" y="64" font-size="10.5" font-weight="bold">2. UPPER LEVEL - 17 or 18 mm spacers</text>
+<rect x="385" y="72" width="296.40000000000003" height="358.8" fill="#fafafa" stroke="#333" stroke-width="1.5" rx="6"/>
+<rect x="385" y="72" width="26" height="26" rx="2" fill="#9aa3ab" stroke="#345" stroke-width="1"/>
+<rect x="655.4000000000001" y="72" width="26" height="26" rx="2" fill="#9aa3ab" stroke="#345" stroke-width="1"/>
+<rect x="385" y="404.8" width="26" height="26" rx="2" fill="#9aa3ab" stroke="#345" stroke-width="1"/>
+<rect x="655.4000000000001" y="404.8" width="26" height="26" rx="2" fill="#9aa3ab" stroke="#345" stroke-width="1"/>
+<rect x="385" y="126.6" width="78" height="44.2" rx="2" fill="#f6e7cf" stroke="#345" stroke-width="1"/>
+<text x="424" y="151.2" font-size="6.5" text-anchor="middle">OUTPUT</text>
+<rect x="603.4" y="126.6" width="78" height="44.2" rx="2" fill="#f6e7cf" stroke="#345" stroke-width="1"/>
+<text x="642.4" y="151.2" font-size="6.5" text-anchor="middle">INPUT</text>
+<rect x="413.6" y="72" width="33.800000000000004" height="46.800000000000004" rx="2" fill="#f6e7cf" stroke="#345" stroke-width="1"/>
+<text x="430.5" y="97.9" font-size="6.5" text-anchor="middle">USB-C</text>
+<rect x="416.2" y="77.2" width="218.4" height="150.8" rx="2" fill="none" stroke="#99a" stroke-width="0.8" stroke-dasharray="4 3"/>
+<rect x="577.4" y="233.20000000000002" width="98.8" height="161.20000000000002" rx="2" fill="none" stroke="#99a" stroke-width="0.8" stroke-dasharray="4 3"/>
+<rect x="398" y="238.4" width="169" height="78" rx="2" fill="#d9efd2" stroke="#345" stroke-width="1"/>
+<circle cx="407.1" cy="247.5" r="3.9000000000000004" fill="#fff" stroke="#2a7" stroke-width="1"/>
+<circle cx="557.9" cy="247.5" r="3.9000000000000004" fill="#fff" stroke="#2a7" stroke-width="1"/>
+<circle cx="407.1" cy="307.3" r="3.9000000000000004" fill="#fff" stroke="#2a7" stroke-width="1"/>
+<circle cx="557.9" cy="307.3" r="3.9000000000000004" fill="#fff" stroke="#2a7" stroke-width="1"/>
+<text x="482.5" y="274.4" font-size="9.5" text-anchor="middle" font-weight="bold">Pi + Codec Zero</text>
+<text x="482.5" y="286.4" font-size="7" text-anchor="middle" fill="#456">65 x 30 mm, header at the rear</text>
+<rect x="447.4" y="259.20000000000005" width="80.60000000000001" height="46.800000000000004" rx="2" fill="none" stroke="#99a" stroke-width="0.8" stroke-dasharray="4 3"/>
+<text x="533.2" y="443.8" font-size="8" text-anchor="middle" fill="#555">front: the footswitches</text>
+<text x="379" y="251.4" font-size="8" text-anchor="middle" fill="#555" transform="rotate(-90 379 251.4)">left side</text>
+<text x="693.4000000000001" y="251.4" font-size="8" text-anchor="middle" fill="#555" transform="rotate(90 693.4000000000001 251.4)">right side</text>
+<text x="740" y="64" font-size="10.5" font-weight="bold">3. HANGING FROM THE TOP FACE</text>
+<rect x="740" y="72" width="296.40000000000003" height="358.8" fill="#fafafa" stroke="#333" stroke-width="1.5" rx="6"/>
+<rect x="740" y="72" width="26" height="26" rx="2" fill="#9aa3ab" stroke="#345" stroke-width="1"/>
+<rect x="1010.4000000000001" y="72" width="26" height="26" rx="2" fill="#9aa3ab" stroke="#345" stroke-width="1"/>
+<rect x="740" y="404.8" width="26" height="26" rx="2" fill="#9aa3ab" stroke="#345" stroke-width="1"/>
+<rect x="1010.4000000000001" y="404.8" width="26" height="26" rx="2" fill="#9aa3ab" stroke="#345" stroke-width="1"/>
+<rect x="799.8" y="216.3" width="70.2" height="72.8" rx="2" fill="#f6e7cf" stroke="#345" stroke-width="1"/>
+<text x="834.9" y="255.20000000000002" font-size="6.5" text-anchor="middle">screen</text>
+<rect x="963.6" y="235.8" width="33.800000000000004" height="33.800000000000004" rx="2" fill="#f6e7cf" stroke="#345" stroke-width="1"/>
+<text x="980.5" y="255.20000000000002" font-size="6.5" text-anchor="middle">encoder</text>
+<rect x="798.5" y="312.5" width="20.8" height="20.8" rx="2" fill="#f6e7cf" stroke="#345" stroke-width="1"/>
+<text x="808.9" y="325.4" font-size="6.5" text-anchor="middle">DLY</text>
+<rect x="957.1" y="312.5" width="20.8" height="20.8" rx="2" fill="#f6e7cf" stroke="#345" stroke-width="1"/>
+<text x="967.5" y="325.4" font-size="6.5" text-anchor="middle">ON</text>
+<rect x="785.5" y="361.90000000000003" width="46.800000000000004" height="46.800000000000004" rx="2" fill="#f6e7cf" stroke="#345" stroke-width="1"/>
+<text x="808.9" y="387.8" font-size="6.5" text-anchor="middle">DELAY</text>
+<rect x="944.1" y="361.90000000000003" width="46.800000000000004" height="46.800000000000004" rx="2" fill="#f6e7cf" stroke="#345" stroke-width="1"/>
+<text x="967.5" y="387.8" font-size="6.5" text-anchor="middle">ON/BYPASS</text>
+<rect x="764.7" y="92.8" width="44.2" height="44.2" rx="2" fill="#f6e7cf" stroke="#345" stroke-width="1"/>
+<text x="786.8000000000001" y="117.4" font-size="6.5" text-anchor="middle">GAIN</text>
+<rect x="832.3" y="92.8" width="44.2" height="44.2" rx="2" fill="#f6e7cf" stroke="#345" stroke-width="1"/>
+<text x="854.4" y="117.4" font-size="6.5" text-anchor="middle">TONE</text>
+<rect x="899.9" y="92.8" width="44.2" height="44.2" rx="2" fill="#f6e7cf" stroke="#345" stroke-width="1"/>
+<text x="922" y="117.4" font-size="6.5" text-anchor="middle">MOD</text>
+<rect x="967.5" y="92.8" width="44.2" height="44.2" rx="2" fill="#f6e7cf" stroke="#345" stroke-width="1"/>
+<text x="989.6" y="117.4" font-size="6.5" text-anchor="middle">LEVEL</text>
+<rect x="764.7" y="157.8" width="44.2" height="44.2" rx="2" fill="#f6e7cf" stroke="#345" stroke-width="1"/>
+<text x="786.8000000000001" y="182.4" font-size="6.5" text-anchor="middle">TIME</text>
+<rect x="832.3" y="157.8" width="44.2" height="44.2" rx="2" fill="#f6e7cf" stroke="#345" stroke-width="1"/>
+<text x="854.4" y="182.4" font-size="6.5" text-anchor="middle">REPEATS</text>
+<rect x="899.9" y="157.8" width="44.2" height="44.2" rx="2" fill="#f6e7cf" stroke="#345" stroke-width="1"/>
+<text x="922" y="182.4" font-size="6.5" text-anchor="middle">DELAY</text>
+<rect x="967.5" y="157.8" width="44.2" height="44.2" rx="2" fill="#f6e7cf" stroke="#345" stroke-width="1"/>
+<text x="989.6" y="182.4" font-size="6.5" text-anchor="middle">REVERB</text>
+<rect x="753" y="238.4" width="169" height="78" rx="2" fill="none" stroke="#99a" stroke-width="0.8" stroke-dasharray="4 3"/>
+<text x="888.2" y="443.8" font-size="8" text-anchor="middle" fill="#555">front: the footswitches</text>
+<text x="734" y="251.4" font-size="8" text-anchor="middle" fill="#555" transform="rotate(-90 734 251.4)">left side</text>
+<text x="1048.4" y="251.4" font-size="8" text-anchor="middle" fill="#555" transform="rotate(90 1048.4 251.4)">right side</text>
+<text x="30" y="508" font-size="10.5" font-weight="bold">4. SEEN FROM THE RIGHT SIDE - the heights, everything shown through</text>
+<rect x="30" y="520" width="358.8" height="136.24" fill="#fafafa" stroke="#333" stroke-width="1.5"/>
+<rect x="84.6" y="569.4" width="44.2" height="41.6" fill="#f6e7cf" fill-opacity="0.8" stroke="#345" stroke-width="0.7"/>
+<rect x="84.6" y="569.4" width="44.2" height="41.6" fill="#f6e7cf" fill-opacity="0.8" stroke="#345" stroke-width="0.7"/>
+<rect x="30" y="556.4" width="46.800000000000004" height="36.4" fill="#f6e7cf" fill-opacity="0.8" stroke="#345" stroke-width="0.7"/>
+<rect x="174.3" y="520" width="72.8" height="26" fill="#f6e7cf" fill-opacity="0.8" stroke="#345" stroke-width="0.7"/>
+<rect x="193.8" y="520" width="33.800000000000004" height="33.800000000000004" fill="#f6e7cf" fill-opacity="0.8" stroke="#345" stroke-width="0.7"/>
+<rect x="270.5" y="520" width="20.8" height="31.200000000000003" fill="#f6e7cf" fill-opacity="0.8" stroke="#345" stroke-width="0.7"/>
+<rect x="270.5" y="520" width="20.8" height="31.200000000000003" fill="#f6e7cf" fill-opacity="0.8" stroke="#345" stroke-width="0.7"/>
+<rect x="319.90000000000003" y="520" width="46.800000000000004" height="78" fill="#f6e7cf" fill-opacity="0.8" stroke="#345" stroke-width="0.7"/>
+<rect x="319.90000000000003" y="520" width="46.800000000000004" height="78" fill="#f6e7cf" fill-opacity="0.8" stroke="#345" stroke-width="0.7"/>
+<rect x="50.8" y="520" width="44.2" height="33.800000000000004" fill="#f6e7cf" fill-opacity="0.8" stroke="#345" stroke-width="0.7"/>
+<rect x="50.8" y="520" width="44.2" height="33.800000000000004" fill="#f6e7cf" fill-opacity="0.8" stroke="#345" stroke-width="0.7"/>
+<rect x="50.8" y="520" width="44.2" height="33.800000000000004" fill="#f6e7cf" fill-opacity="0.8" stroke="#345" stroke-width="0.7"/>
+<rect x="50.8" y="520" width="44.2" height="33.800000000000004" fill="#f6e7cf" fill-opacity="0.8" stroke="#345" stroke-width="0.7"/>
+<rect x="115.8" y="520" width="44.2" height="33.800000000000004" fill="#f6e7cf" fill-opacity="0.8" stroke="#345" stroke-width="0.7"/>
+<rect x="115.8" y="520" width="44.2" height="33.800000000000004" fill="#f6e7cf" fill-opacity="0.8" stroke="#345" stroke-width="0.7"/>
+<rect x="115.8" y="520" width="44.2" height="33.800000000000004" fill="#f6e7cf" fill-opacity="0.8" stroke="#345" stroke-width="0.7"/>
+<rect x="115.8" y="520" width="44.2" height="33.800000000000004" fill="#f6e7cf" fill-opacity="0.8" stroke="#345" stroke-width="0.7"/>
+<rect x="35.2" y="618.28" width="150.8" height="24.96" fill="#dce8f7" fill-opacity="0.8" stroke="#345" stroke-width="0.7"/>
+<rect x="191.20000000000002" y="618.28" width="161.20000000000002" height="24.96" fill="#dce8f7" fill-opacity="0.8" stroke="#345" stroke-width="0.7"/>
+<rect x="217.20000000000002" y="627.64" width="46.800000000000004" height="15.600000000000001" fill="#e9e2f5" fill-opacity="0.8" stroke="#345" stroke-width="0.7"/>
+<rect x="196.4" y="562.38" width="78" height="49.4" fill="#d9efd2" fill-opacity="0.8" stroke="#345" stroke-width="0.7"/>
+<text x="209.4" y="669.24" font-size="8" text-anchor="middle" fill="#555">the lid - the rear on the left, the front on the right</text>
+<text x="209.4" y="518" font-size="8" text-anchor="middle" fill="#555">the top face</text>
+<line x1="388.8" y1="656.24" x2="394.8" y2="656.24" stroke="#555" stroke-width="0.6"/>
+<text x="397.8" y="659.24" font-size="7" fill="#555">0 mm</text>
+<line x1="388.8" y1="643.24" x2="394.8" y2="643.24" stroke="#555" stroke-width="0.6"/>
+<text x="397.8" y="646.24" font-size="7" fill="#555">5 mm</text>
+<line x1="388.8" y1="618.28" x2="394.8" y2="618.28" stroke="#555" stroke-width="0.6"/>
+<text x="397.8" y="621.28" font-size="7" fill="#555">14.6 mm</text>
+<line x1="388.8" y1="611.78" x2="394.8" y2="611.78" stroke="#555" stroke-width="0.6"/>
+<text x="397.8" y="614.78" font-size="7" fill="#555">17.1 mm</text>
+<line x1="388.8" y1="562.38" x2="394.8" y2="562.38" stroke="#555" stroke-width="0.6"/>
+<text x="397.8" y="565.38" font-size="7" fill="#555">36.1 mm</text>
+<line x1="388.8" y1="520" x2="394.8" y2="520" stroke="#555" stroke-width="0.6"/>
+<text x="397.8" y="523" font-size="7" fill="#555">52.4 mm</text>
+<rect x="30" y="686" width="12" height="10" fill="#dce8f7" stroke="#345" stroke-width="0.7"/>
+<text x="48" y="695" font-size="8.5" >stripboard</text>
+<rect x="30" y="701" width="12" height="10" fill="#d9efd2" stroke="#345" stroke-width="0.7"/>
+<text x="48" y="710" font-size="8.5" >Pi + Codec Zero</text>
+<rect x="30" y="716" width="12" height="10" fill="#e9e2f5" stroke="#345" stroke-width="0.7"/>
+<text x="48" y="725" font-size="8.5" >small module</text>
+<rect x="30" y="731" width="12" height="10" fill="#f6e7cf" stroke="#345" stroke-width="0.7"/>
+<text x="48" y="740" font-size="8.5" >panel part</text>
+<rect x="30" y="746" width="12" height="10" fill="#9aa3ab" stroke="#345" stroke-width="0.7"/>
+<text x="48" y="755" font-size="8.5" >lid screw pillar</text>
+<rect x="30" y="761" width="12" height="10" fill="none" stroke="#99a" stroke-dasharray="4 3"/>
+<text x="48" y="770" font-size="8.5" >on the level below or above</text>
+<text x="430" y="512" font-size="10.5" font-weight="bold">How to build the stack</text>
+<text x="430" y="527" font-size="8.5" >- Level 1, on 5 or 6 mm M2.5 spacers: the main board, the control hub, the ADS7830</text>
+<text x="430" y="539" font-size="8.5" >  copper side down, with insulating tape on the lid. Lay every electrolytic on its</text>
+<text x="430" y="551" font-size="8.5" >  side, so nothing on these boards stands more than 8 mm above them.</text>
+<text x="430" y="563" font-size="8.5" >- Level 2, the Pi alone, with the Codec Zero on it: on 17 or 18 mm spacers, all four on bare</text>
+<text x="430" y="575" font-size="8.5" >  lid in front of the main board, its header along the rear edge, towards the hub. Its top is</text>
+<text x="430" y="587" font-size="8.5" >  then about 36 mm up: clear of the pots and the screen. Green circles: the standoffs.</text>
+<text x="430" y="599" font-size="8.5" >- Turn each board as labelled so its wires face what they go to: the main board's column AF to</text>
+<text x="430" y="611" font-size="8.5" >  the left (USB-C, the Codec Zero) and column A to the right (INPUT, the hub); the hub</text>
+<text x="430" y="623" font-size="8.5" >  a quarter turn clockwise, its P pads along the rear, towards the Pi's header.</text>
+<text x="430" y="635" font-size="8.5" >- Leave the wires long enough to open the lid like a book.</text>
+<text x="430" y="655" font-size="10.5" font-weight="bold">What decides it: the height</text>
+<text x="430" y="670" font-size="8.5" >- 52.4 mm inside. The Pi and Codec Zero stand 19 mm, the pots hang about 13 mm, the footswitches</text>
+<text x="430" y="682" font-size="8.5" >  about 30, and the side jacks sit half way up. The Pi has to go where nothing hangs low: under</text>
+<text x="430" y="694" font-size="8.5" >  the pots and the screen, between the jacks. The floor itself has room: the two boards fit</text>
+<text x="430" y="706" font-size="8.5" >  side by side on the lid, with space to spare.</text>
+<text x="430" y="718" font-size="8.5" >- Every gap here is 2 mm or more, checked when the drawing is built - but with ESTIMATED sizes</text>
+<text x="430" y="730" font-size="8.5" >  for the panel parts. Measure how far yours reach into the box, and change them in</text>
+<text x="430" y="742" font-size="8.5" >  docs/src/box.mjs: the build checks again.</text>
+</svg>

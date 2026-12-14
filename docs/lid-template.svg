@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="210mm" height="297mm" viewBox="0 0 210 297" font-family="Helvetica, Arial, sans-serif">
+<rect width="210" height="297" fill="#fff"/>
+<text x="10" y="10" font-size="4.2" font-weight="bold">MzPedal - the lid's standoff holes (1:1, print at 100%)</text>
+<text x="10" y="16" font-size="2.8" >The lid INSIDE FACE UP, rear edge at the top: as you look down into the open box.</text>
+<text x="10" y="20.5" font-size="2.8" >Every cross: centre punch, a 2 mm pilot, then 3 mm. The standoffs all stand on bare lid.</text>
+<rect x="10" y="30" width="121" height="145" rx="6" fill="none" stroke="#000" stroke-width="0.35"/>
+<rect x="13.5" y="33.5" width="114" height="138" fill="none" stroke="#999" stroke-width="0.2" stroke-dasharray="1.2 0.8"/>
+<rect x="13.5" y="33.5" width="10" height="10" fill="#e4e4e4" stroke="#999" stroke-width="0.2"/>
+<rect x="117.5" y="33.5" width="10" height="10" fill="#e4e4e4" stroke="#999" stroke-width="0.2"/>
+<rect x="13.5" y="161.5" width="10" height="10" fill="#e4e4e4" stroke="#999" stroke-width="0.2"/>
+<rect x="117.5" y="161.5" width="10" height="10" fill="#e4e4e4" stroke="#999" stroke-width="0.2"/>
+<text x="70.5" y="28" font-size="2.6" text-anchor="middle" font-weight="bold">REAR - the DC jack end</text>
+<text x="70.5" y="179.5" font-size="2.6" text-anchor="middle">FRONT - the footswitch end</text>
+<text x="7.5" y="102.5" font-size="2.4" text-anchor="middle" transform="rotate(-90 7.5 102.5)">LEFT - OUTPUT</text>
+<text x="134.5" y="102.5" font-size="2.4" text-anchor="middle" transform="rotate(90 134.5 102.5)">RIGHT - INPUT</text>
+<rect x="25.5" y="35.5" width="84" height="58" rx="1" fill="none" stroke="#1a5fb4" stroke-width="0.3"/>
+<text x="67.5" y="64.5" font-size="2.6" text-anchor="middle" font-weight="bold" fill="#1a5fb4">MAIN BOARD</text>
+<text x="67.5" y="67.7" font-size="2" text-anchor="middle" fill="#555">level 1, turned round</text>
+<circle cx="58.61" cy="75.93" r="1.5" fill="none" stroke="#000" stroke-width="0.25"/>
+<path d="M56.11 75.93h5M58.61 73.43v5" stroke="#000" stroke-width="0.15"/>
+<text x="60.81" y="73.93" font-size="2" fill="#555">T7</text>
+<circle cx="89.09" cy="47.989999999999995" r="1.5" fill="none" stroke="#000" stroke-width="0.25"/>
+<path d="M86.59 47.989999999999995h5M89.09 45.489999999999995v5" stroke="#000" stroke-width="0.15"/>
+<text x="91.29" y="45.989999999999995" font-size="2" fill="#555">H18</text>
+<rect x="87.5" y="95.5" width="38" height="62" rx="1" fill="none" stroke="#1a5fb4" stroke-width="0.3"/>
+<text x="106.5" y="126.5" font-size="2.6" text-anchor="middle" font-weight="bold" fill="#1a5fb4">CONTROL HUB</text>
+<text x="106.5" y="129.7" font-size="2" text-anchor="middle" fill="#555">level 1, P pads at the rear</text>
+<circle cx="95.07" cy="102.37" r="1.5" fill="none" stroke="#000" stroke-width="0.25"/>
+<path d="M92.57 102.37h5M95.07 99.87v5" stroke="#000" stroke-width="0.15"/>
+<text x="97.27" y="100.37" font-size="2" fill="#555">C12</text>
+<circle cx="95.07" cy="150.63" r="1.5" fill="none" stroke="#000" stroke-width="0.25"/>
+<path d="M92.57 150.63h5M95.07 148.13v5" stroke="#000" stroke-width="0.15"/>
+<text x="97.27" y="148.63" font-size="2" fill="#555">V12</text>
+<rect x="18.5" y="97.5" width="65" height="30" rx="1" fill="none" stroke="#2a7" stroke-width="0.3" stroke-dasharray="2 1"/>
+<text x="51" y="102" font-size="2.6" text-anchor="middle" font-weight="bold" fill="#2a7">Pi + Codec Zero</text>
+<text x="51" y="105.2" font-size="2" text-anchor="middle" fill="#555">level 2: header at the rear</text>
+<circle cx="22" cy="101" r="1.5" fill="none" stroke="#000" stroke-width="0.25"/>
+<path d="M19.5 101h5M22 98.5v5" stroke="#000" stroke-width="0.15"/>
+<circle cx="80" cy="101" r="1.5" fill="none" stroke="#000" stroke-width="0.25"/>
+<path d="M77.5 101h5M80 98.5v5" stroke="#000" stroke-width="0.15"/>
+<circle cx="22" cy="124" r="1.5" fill="none" stroke="#000" stroke-width="0.25"/>
+<path d="M19.5 124h5M22 121.5v5" stroke="#000" stroke-width="0.15"/>
+<circle cx="80" cy="124" r="1.5" fill="none" stroke="#000" stroke-width="0.25"/>
+<path d="M77.5 124h5M80 121.5v5" stroke="#000" stroke-width="0.15"/>
+<rect x="37.5" y="105.5" width="31" height="18" rx="1" fill="none" stroke="#1a5fb4" stroke-width="0.3"/>
+<text x="53" y="114.5" font-size="2.6" text-anchor="middle" font-weight="bold" fill="#1a5fb4">ADS7830</text>
+<text x="53" y="117.7" font-size="2" text-anchor="middle" fill="#555">level 1: mark from the board</text>
+<rect x="23.5" y="133.5" width="33" height="23" rx="1" fill="none" stroke="#1a5fb4" stroke-width="0.3"/>
+<text x="40" y="145" font-size="2.6" text-anchor="middle" font-weight="bold" fill="#1a5fb4">buck carrier</text>
+<text x="40" y="148.2" font-size="2" text-anchor="middle" fill="#555">level 1, as drawn</text>
+<circle cx="42.54" cy="137.38" r="1.5" fill="none" stroke="#000" stroke-width="0.25"/>
+<path d="M40.04 137.38h5M42.54 134.88v5" stroke="#000" stroke-width="0.15"/>
+<text x="44.74" y="135.38" font-size="2" fill="#555">H2</text>
+<circle cx="34.92" cy="152.62" r="1.5" fill="none" stroke="#000" stroke-width="0.25"/>
+<path d="M32.42 152.62h5M34.92 150.12v5" stroke="#000" stroke-width="0.15"/>
+<text x="37.120000000000005" y="150.62" font-size="2" fill="#555">E8</text>
+<path d="M10 188h100M10 186v4M110 186v4" stroke="#000" stroke-width="0.3"/>
+<text x="60" y="186" font-size="2.4" text-anchor="middle">check: this line must measure 100 mm</text>
+<text x="10" y="197" font-size="3" font-weight="bold">How to use it</text>
+<text x="10" y="201.5" font-size="2.5" >1. Fit the lid on the box and put a strip of tape on its rear edge (the DC jack's end). Take it off.</text>
+<text x="10" y="205.2" font-size="2.5" >2. Cut the template out along the outer line, lay it on the lid's INSIDE face with the rear edges</text>
+<text x="10" y="208.89999999999998" font-size="2.5" >   together, and tape it down.</text>
+<text x="10" y="212.59999999999997" font-size="2.5" >3. Centre punch every cross (10 of them), then lay each board on its outline: the holes should</text>
+<text x="10" y="216.29999999999995" font-size="2.5" >   sit under the punch marks. Trust the board over the paper if they differ by a millimetre.</text>
+<text x="10" y="219.99999999999994" font-size="2.5" >4. The ADS7830: lay it on its outline, its STEMMA QT sockets towards the rear, and mark two</text>
+<text x="10" y="223.69999999999993" font-size="2.5" >   of its corner holes through the board.</text>
+<text x="10" y="227.39999999999992" font-size="2.5" >5. Drill 2 mm, then 3 mm; deburr both sides so the standoffs sit flat.</text>
+<text x="10" y="233.0999999999999" font-size="3" font-weight="bold">What goes in each hole</text>
+<text x="10" y="237.5999999999999" font-size="2.5" >- Blue, level 1 (main board, hub, ADS7830, buck carrier): a 6 mm F-F standoff, a 6 mm screw</text>
+<text x="10" y="241.2999999999999" font-size="2.5" >  up through the lid, a 4 mm screw down through the board.</text>
+<text x="10" y="244.9999999999999" font-size="2.5" >- Green, level 2 (the Pi): a 6 mm M-F, its thread down through the lid and a nut under it,</text>
+<text x="10" y="248.69999999999987" font-size="2.5" >  a 12 mm M-F on top: 18 mm. A 4 mm screw down through the Pi.</text>
+<text x="10" y="252.39999999999986" font-size="2.5" >- Insulating tape on the lid under every level-1 board. The rubber feet clear of the nuts.</text>
+</svg>

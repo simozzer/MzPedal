@@ -6,29 +6,17 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 #
-# The effect is MzPCD's, and its patterns and clock MzPCF's, each compiled from its own
-# repository beside this one, as JUCE is - so the pedal, the plugin and MzDebirth's rack are
-# one and the same sound. Override with -DJUCE_PATH=, -DMZPCD_PATH= or -DMZPCF_PATH=.
+# The effects are the pedal's own, plain C++. JUCE, for the sound card, is compiled from beside
+# this repository; override with -DJUCE_PATH=.
 #
-set(JUCE_PATH  "${CMAKE_CURRENT_SOURCE_DIR}/../JUCE"  CACHE PATH "Where JUCE is checked out")
-set(MZPCD_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../MzPCD" CACHE PATH "Where MzPCD is checked out")
-set(MZPCF_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../MzPCF" CACHE PATH "Where MzPCF is checked out")
-
-foreach(repo MZPCD MZPCF)
-    if(NOT EXISTS "${${repo}_PATH}/Source")
-        message(FATAL_ERROR "No ${repo} at ${${repo}_PATH} - clone it beside this repository, or pass -D${repo}_PATH=")
-    endif()
-endforeach()
+set(JUCE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../JUCE" CACHE PATH "Where JUCE is checked out")
 
 set(ENGINE_SOURCES
     Source/Pedal/Pedal.cpp
-    Source/Pedal/Clock.cpp
-    Source/Pedal/Onset.cpp
-    Source/Pedal/Commands.cpp
-    "${MZPCD_PATH}/Source/PCD/Pcd.cpp"
-    "${MZPCF_PATH}/Source/PCF/Pcf.cpp")
+    Source/Pedal/Effects.cpp
+    Source/Pedal/Commands.cpp)
 
-set(ENGINE_INCLUDES Source "${MZPCD_PATH}/Source/PCD" "${MZPCF_PATH}/Source")
+set(ENGINE_INCLUDES Source)
 
 #
 # The checks, and the benchmark: no JUCE and no sound card, so they run anywhere - on the

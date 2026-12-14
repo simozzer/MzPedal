@@ -11,14 +11,14 @@ namespace pedal
 {
 
 //
-// The pedal, in words: one command a line, each a control and its value in the units the
-// plugin's panel shows, or something to do.
+// The pedal, in words: one command a line, each a control and its value, or something to do.
 //
-//     drive 90        shape 40        pattern 9       mode pick
-//     tap             bypass toggle   show            help
+//     drive on        drive-gain 70   mod-type phaser     delay-time 420
+//     reverb off      bypass toggle   delay               show
 //
-// A terminal types them; the knobs and footswitches will send the same; and the settings are
-// saved as them, one control a line, so a saved file is read back by running it.
+// An effect's name alone shows all of its controls. A terminal types them; the knobs and
+// footswitches will send the same; and the settings are saved as them, one control a line,
+// so a saved file is read back by running it.
 //
 class Commands
 {

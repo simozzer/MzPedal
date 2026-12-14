@@ -1,55 +1,52 @@
 # MzPedal
 
-**[MzPCD](https://github.com/simozzer/MzPCD), the pattern-controlled distortion, as a guitar
-pedal**, on a Raspberry Pi Zero 2 W. One of 32 patterns pushes the drive, the tone and the
-feedback on every step. A pedal has no DAW to follow, so the pattern steps on with a **tap
-tempo**, a **MIDI clock**, or the **pick** itself.
-
-The sound is MzPCD's, compiled from its repository: ReBirth's distortion, as
-[OpenRB-338](https://github.com/pingw33n/openrb-338) decoded it, with MzPCD's tone and
-feedback loop, and [MzPCF](https://github.com/simozzer/MzPCF)'s patterns.
+**A guitar multi-effect pedal** on a Raspberry Pi Zero 2 W: a **drive**, a **modulation**, a
+**delay** and a **reverb**, in that order, each on or off on its own. Nothing in it follows a
+clock or a tempo: it is set by its knobs, and played.
 
 **Where it is:** the program runs headless, takes the guitar in from a sound card and puts
 the pedal out, and is driven by typed commands. The hardware is designed - a Pi Zero 2 W and a
-Codec Zero in a Hammond 1590X, with eight knobs, an encoder and a screen, true bypass, MIDI IN
-and an optional DI out: [docs/hardware.md](docs/hardware.md), with full schematics, stripboard
-layouts and a drilling template. The program's side of it - the knobs, the switches, the relay
+Codec Zero in a Hammond 1590X, with eight knobs, an encoder and a screen, two footswitches,
+true bypass, one input and one output: [docs/hardware.md](docs/hardware.md), with full
+schematics, stripboard layouts and a drilling template. The program's side of it - the knobs, the switches, the relay
 and the screen - is next, and will send the same commands.
 
-## What steps the pattern on
+## The effects
 
-- **`mode tap`** - a footswitch, as a delay pedal's tap. After two seconds without one, a tap
-  starts the pattern again from its first step, on the tap; each tap after that sets the
-  tempo from the last few and pulls the beat onto the tap. Until it is tapped it plays at
-  `bpm`.
-- **`mode midi`** - a MIDI clock, from a drum machine, a sequencer or
-  [MzDebirth](https://github.com/simozzer/MzDebirth): START, STOP, CONTINUE and SONG POSITION
-  are followed, and so is a clock that sends none of them. Any MIDI input plugged in - USB, or
-  a DIN interface - is listened to, and one plugged in later is found.
-- **`mode pick`** - each note picked strikes the next step. It listens for the pick's click,
-  above 1.5 kHz, where a string still ringing has gone quiet, so a quick run of notes is each
-  heard and a note swelling in on the volume knob is not. `sens` sets how light a pick still
-  counts. After two seconds' rest the pattern starts again from its first step.
+- **Drive**: `od`, an overdrive in a Tube Screamer's way - the lows kept out of the clipping
+  and the guitar mixed back under it; `dist`, a harder clip with more of the lows in; `fuzz`,
+  the most gain and a lopsided clip. The clip is antialiased, so turned right up it does not
+  fizz.
+- **Modulation**: `chorus`, `flanger`, `vibrato` or `phaser`.
+- **Delay**: up to two seconds, each repeat darker than the last. Turned, the time glides
+  there as a tape's does; `wobble` is a tape's wow. At full feedback the repeats run away, but
+  never past full scale.
+- **Reverb**: a feedback delay network, 0.3 s to 10 s.
+
+Switched off, the drive and the modulation fade out over 10 ms; the delay and the reverb stop
+taking the guitar in, and what they hold rings out.
 
 ## The commands
 
 One a line, typed at the program, or sent to it while it runs as a service:
 
-    echo "drive 100" > /run/mzpedal/control
+    echo "drive-gain 70" > /run/mzpedal/control
 
-The controls take the units the plugin's panel shows; a control alone says where it is:
+A control alone says where it is; an effect's name alone shows all of it:
 
 | | |
 |---|---|
-| `pattern` 1-32, `rate` 8, 16 or 32 | which pattern, and how long a step is |
-| `drive` 0-127, `shape` 0-127 | ReBirth's AMOUNT and SHAPE; SHAPE 0 its hard clip |
-| `tone` 0-100, `fdbk` 0-100 | dark to bright; the amp-style feedback |
-| `push-drive` 0-127, `push-tone` -100-100, `push-fdbk` 0-100 | how far a full step pushes each |
-| `decay` 0-100 | how fast a push dies away, 15 ms to 1.5 s |
-| `mix` 0-100, `level` -24-12 dB | dry to all through it; the output |
-| `mode` tap, midi or pick; `bpm`; `sens` 0-100 | what steps the pattern on |
+| `drive` on, off or toggle; `drive-type` od, dist or fuzz | |
+| `drive-gain` 0-100, `drive-tone` 0-100, `drive-level` -24-12 dB | how hard; dark to bright; its output |
+| `mod` on, off or toggle; `mod-type` chorus, flanger, vibrato or phaser | |
+| `mod-rate` 0.05-10 Hz, `mod-depth` 0-100 | how fast and how far it sweeps |
+| `mod-fdbk` 0-100, `mod-mix` 0-100 | the flanger's and the phaser's feedback; the guitar to all modulated |
+| `delay` on, off or toggle; `delay-time` 20-2000 ms | |
+| `delay-fdbk` 0-100, `delay-tone` 0-100, `delay-mix` 0-100, `delay-wobble` 0-100 | how many repeats; their tone; how loud; a tape's wow |
+| `reverb` on, off or toggle | |
+| `reverb-decay` 0-100, `reverb-tone` 0-100, `reverb-mix` 0-100, `reverb-pre` 0-100 ms | 0.3 s to 10 s; dark to bright; how loud; the gap before it |
+| `level` -24-12 dB | the pedal's output |
 | `bypass` on, off or toggle | a soft bypass: faded over 5 ms, never a click |
-| `tap`, `start`, `stop` | TAP's footswitch; from the first step; still |
 | `show`, `status`, `save`, `help`, `quit` | everything; the sound card, CPU and dropouts |
 
 The settings save themselves a second after they stop changing, written beside the old file
@@ -81,28 +78,32 @@ To try it at a desk without the service, stop that (`sudo systemctl stop mzpedal
 
 ## Building
 
-Beside this repository: [JUCE](https://github.com/juce-framework/JUCE) 9.0.2 (`../JUCE`),
-[MzPCD](https://github.com/simozzer/MzPCD) (`../MzPCD`) and
-[MzPCF](https://github.com/simozzer/MzPCF) (`../MzPCF`).
+Beside this repository: [JUCE](https://github.com/juce-framework/JUCE) 9.0.2 (`../JUCE`).
 
     .\build.ps1                 Windows: the checks, then the program, to try at the desk
     .\build.ps1 -Bench          and the benchmark
 
-On Linux, or on the Pi itself (`sudo apt install g++ cmake libasound2-dev`):
+On Linux, or on the Pi itself (`sudo apt install g++ cmake ninja-build pkg-config libasound2-dev
+libfreetype-dev libfontconfig1-dev`; the font libraries are only for JUCE's build helper, which
+Raspberry Pi OS Lite lacks):
 
-    cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j4
+    cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j2
     ./build/PedalCheck --bench
+
+On a Pi Zero 2 W, first `export CMAKE_BUILD_PARALLEL_LEVEL=1`: JUCE builds a helper,
+juceaide, inside the configure step, and without it compiles six files at once, more than
+512 MB holds, so it swaps to the SD card and crawls. Then `-j2` (or `-j1` if it is `Killed`)
+for the build itself. It takes 30-60 minutes, longer on a slow card.
 
 GitHub builds and checks it for arm64 and x86_64 on every push, and packs the arm64 build as
 the download (`.github/workflows/linux.yml`).
 
 ## Layout
 
-    Source/Main.cpp        the program: the sound card, MIDI in, the commands, the service's chores
+    Source/Main.cpp        the program: the sound card, the commands, the service's chores
     Source/Pedal/          the pedal - plain C++, no JUCE
-      Pedal.h/.cpp         MzPCD's effect, the three clocks, the bypass
-      Clock.h/.cpp         the tap tempo and the MIDI clock
-      Onset.h/.cpp         the pick detector
+      Effects.h/.cpp       the drive, the modulation, the delay and the reverb
+      Pedal.h/.cpp         the four in a chain, the level and the bypass
       Commands.h/.cpp      the commands, and the settings saved as them
     Tests/PedalCheck.cpp   the checks, and the benchmark
     linux/                 the service, its settings and install.sh
@@ -110,7 +111,5 @@ the download (`.github/workflows/linux.yml`).
 ## Licence
 
 Created by Simon Moscrop. Free software under the GNU AGPL v3; see [LICENSE](LICENSE).
-MzPCD's distortion, compiled from its repository, is a port of OpenRB-338's, under the GNU GPL
-v3, which section 13 of each licence lets it be combined with.
 
 ALG SOFTWARE® is a registered trademark of Simon Moscrop.

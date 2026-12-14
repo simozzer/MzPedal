@@ -1,8 +1,8 @@
 // MzPedal - Created by Simon Moscrop
 // Free software under the GNU AGPL v3; see LICENSE.
 //
-// The pedal's checks, and its benchmark. No JUCE, no sound card: the pedal's clocks, its
-// pick detector, its bypass and its commands, run on made-up guitar.
+// The pedal's checks, and its benchmark. No JUCE, no sound card: each effect, the bypass and
+// the commands, run on made-up guitar.
 //
 //     PedalCheck            the checks
 //     PedalCheck --bench    and how much of one core the pedal takes - run it on the Pi
@@ -11,6 +11,7 @@
 #include "Pedal/Commands.h"
 #include "Pedal/Pedal.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -30,7 +31,7 @@ namespace
 
     void check(bool ok, const char* what, const std::string& detail = {})
     {
-        std::printf("%s  %-58s %s\n", ok ? "ok  " : "FAIL", what, detail.c_str());
+        std::printf("%s  %-62s %s\n", ok ? "ok  " : "FAIL", what, detail.c_str());
         if (! ok) ++failures;
     }
 
@@ -60,7 +61,7 @@ namespace
         {
             const auto& k = plucks[p];
             const size_t from = (size_t) (k.at * fs);
-            const size_t to = p + 1 < plucks.size() ? (size_t) (plucks[p + 1].at * fs) : x.size();   // the next pick stops it
+            const size_t to = p + 1 < plucks.size() ? (size_t) (plucks[p + 1].at * fs) : x.size();
             for (size_t i = from; i < to && i < x.size(); ++i)
             {
                 const double t = (double) (i - from) / fs;
@@ -75,6 +76,22 @@ namespace
         return x;
     }
 
+    std::vector<float> sine(double hz, float level, double seconds)
+    {
+        std::vector<float> x((size_t) (seconds * fs));
+        for (size_t i = 0; i < x.size(); ++i) x[i] = level * (float) std::sin(2.0 * pi * hz * (double) i / fs);
+        return x;
+    }
+
+    std::vector<float> noise(float level, double seconds, unsigned seed = 3)
+    {
+        std::vector<float> x((size_t) (seconds * fs));
+        std::mt19937 rng(seed);
+        std::uniform_real_distribution<float> u(-level, level);
+        for (auto& v : x) v = u(rng);
+        return x;
+    }
+
     // runs a pedal over x in blocks, calling each(block start sample) first
     template <class F>
     std::vector<float> play(Pedal& p, const std::vector<float>& x, int block, F&& each)
@@ -84,306 +101,421 @@ namespace
         {
             const int n = (int) std::min<size_t>((size_t) block, x.size() - at);
             each((long long) at);
-            p.process(x.data() + at, out.data() + at, n, (double) at / fs);
+            p.process(x.data() + at, out.data() + at, n);
         }
         return out;
     }
 
-    Pedal& fresh(Pedal& p, Mode mode)
+    std::vector<float> play(Pedal& p, const std::vector<float>& x) { return play(p, x, 64, [] (long long) {}); }
+
+    // every effect off: the pedal a wire, until a test turns one on
+    Settings allOff()
     {
         Settings s;
-        s.mode = mode;
+        s.drive.on = s.mod.on = s.delay.on = s.reverb.on = false;
+        return s;
+    }
+
+    void start(Pedal& p, const Settings& s)
+    {
         p.setSettings(s);
         p.prepare(fs, 64);
-        return p;
     }
-}
 
-//============================================================================== the clocks
-
-static void tapTempo()
-{
-    std::printf("\nTAP TEMPO\n");
-
-    Pedal p;
-    fresh(p, Mode::Tap);
-
-    // taps every 0.6 s - 100 bpm - from half a second in; then the steps, 16ths, should fall
-    // every 0.15 s, the first on the first tap
-    std::vector<long long> taps;
-    for (int t = 0; t < 4; ++t) taps.push_back((long long) ((0.5 + 0.6 * t) * fs));
-
-    std::vector<double> stepTimes;
-    int lastStep = -2;
-    const std::vector<float> silence((size_t) (5.0 * fs), 0.0f);
-    play(p, silence, 48, [&] (long long at)
+    float peak(const std::vector<float>& x, size_t from = 0, size_t to = (size_t) -1)
     {
-        for (long long t : taps)
-            if (t >= at && t < at + 48) p.tap();
-        const int s = p.step();
-        if (s != lastStep && at > taps.front()) stepTimes.push_back((double) at / fs);
-        lastStep = s;
-    });
+        float m = 0.0f;
+        for (size_t i = from; i < std::min(to, x.size()); ++i) m = std::max(m, std::fabs(x[i]));
+        return m;
+    }
 
-    check(std::fabs(p.bpm() - 100.0) < 0.5, "four taps 0.6 s apart are 100 bpm", fmt("%.2f bpm", p.bpm()));
+    bool finite(const std::vector<float>& x)
+    {
+        return std::all_of(x.begin(), x.end(), [] (float v) { return std::isfinite(v); });
+    }
 
-    // the steps after the last tap
-    double worst = 0.0;
-    int counted = 0;
-    for (size_t i = 1; i < stepTimes.size(); ++i)
-        if (stepTimes[i - 1] > 2.5)
+    float largestStep(const std::vector<float>& x)
+    {
+        float m = 0.0f;
+        for (size_t i = 1; i < x.size(); ++i) m = std::max(m, std::fabs(x[i] - x[i - 1]));
+        return m;
+    }
+
+    // how much of x, from `from` on, is not the sine at hz: its harmonics and anything else,
+    // as a fraction of the sine
+    double distortion(const std::vector<float>& x, double hz, size_t from)
+    {
+        double s = 0, c = 0, n = 0;
+        for (size_t i = from; i < x.size(); ++i)
         {
-            worst = std::max(worst, std::fabs(stepTimes[i] - stepTimes[i - 1] - 0.15));
-            ++counted;
+            const double w = 2.0 * pi * hz * (double) i / fs;
+            s += x[i] * std::sin(w);
+            c += x[i] * std::cos(w);
+            ++n;
         }
-    check(counted > 8 && worst < 0.0015, "and the steps go by every 0.15 s", fmt("%d steps, %.2f ms out at worst", counted, worst * 1000));
-
-    const bool firstOnTap = ! stepTimes.empty() && std::fabs(stepTimes.front() - 0.5) < 0.002;
-    check(firstOnTap, "a run of taps starts on the first tap", fmt("first step at %.3f s", stepTimes.empty() ? -1.0 : stepTimes.front()));
-
-    // a bounce, 20 ms after a tap, is not a tap
-    {
-        TapClock c;
-        c.prepare(fs);
-        c.setBpm(120);
-        c.tap();
-        c.advance((int) (0.5 * fs));
-        c.tap();
-        c.advance((int) (0.02 * fs));
-        c.tap();
-        check(std::fabs(c.bpm() - 120.0) < 0.5, "a footswitch's bounce is not a tap", fmt("%.1f bpm", c.bpm()));
-    }
-}
-
-static void midiClock()
-{
-    std::printf("\nMIDI CLOCK\n");
-
-    MidiClock m;
-    const uint8_t clock = 0xf8, start = 0xfa, stop = 0xfc;
-    std::mt19937 rng(7);
-    std::uniform_real_distribution<double> jitter(-0.001, 0.001);   // USB MIDI's, about a millisecond
-
-    double ppq = 0, bpm = 0;
-    check(! m.read(0.0, ppq, bpm), "nothing before the clock starts");
-
-    // START at 1 s, then clocks at 120 bpm - 24 to the beat, every 20.8 ms - for 4 s
-    const double period = 60.0 / 120.0 / 24.0;
-    m.message(&start, 1, 1.0);
-    double t = 1.0 + 0.001;
-    double lastPpq = -1;
-    bool backwards = false;
-    int ticks = 0;
-    for (; t < 5.0; t += period, ++ticks)
-    {
-        m.message(&clock, 1, t + jitter(rng));
-        // the audio thread asks a few times between each clock
-        for (double q = t + 0.002; q < t + period; q += 0.006)
-            if (m.read(q, ppq, bpm))
-            {
-                backwards |= ppq < lastPpq - 1e-9;
-                lastPpq = ppq;
-            }
-    }
-    check(std::fabs(bpm - 120.0) < 2.0, "24 clocks a beat at 120 bpm read as 120", fmt("%.2f bpm", bpm));
-    check(! backwards, "and the beat never steps back, however the clocks jitter");
-    check(std::fabs(lastPpq - ticks / 24.0) < 0.05, "and is where the clocks have counted to", fmt("%.3f beats of %.3f", lastPpq, ticks / 24.0));
-
-    m.message(&stop, 1, t);
-    check(! m.read(t + 0.01, ppq, bpm), "STOP stops it");
-
-    // a clock that never sends START is followed from its first clock
-    MidiClock free;
-    for (int i = 0; i < 48; ++i) free.message(&clock, 1, 0.5 + i * period);
-    const bool runs = free.read(0.5 + 47 * period + 0.001, ppq, bpm);
-    check(runs && std::fabs(ppq - 47.0 / 24.0) < 0.01, "clocks with no START are followed from the first",
-          fmt("%.3f beats", ppq));
-
-    // and it stops when they stop coming
-    check(! free.read(0.5 + 48 * period + 1.0, ppq, bpm), "and let go of when they stop coming");
-
-    // in the pedal: the first step falls on the first clock after START
-    Pedal p;
-    fresh(p, Mode::Midi);
-    double firstStep = -1;
-    std::vector<double> steps;
-    int last = -1;
-    const std::vector<float> silence((size_t) (3.0 * fs), 0.0f);
-    play(p, silence, 48, [&] (long long at)
-    {
-        const double now = (double) at / fs;
-        // START at 0.5 s and clocks from 0.51 s, each delivered as it falls in this block
-        const double blockEnd = now + 48.0 / fs;
-        if (0.5 >= now && 0.5 < blockEnd) p.midi(&start, 1, 0.5);
-        for (int k = 0; k < 24 * 5; ++k)
+        s *= 2.0 / n;
+        c *= 2.0 / n;
+        double rest = 0, mean = 0;
+        for (size_t i = from; i < x.size(); ++i) mean += x[i];
+        mean /= n;
+        for (size_t i = from; i < x.size(); ++i)
         {
-            const double tk = 0.51 + k * period;
-            if (tk >= now && tk < blockEnd) p.midi(&clock, 1, tk);
+            const double w = 2.0 * pi * hz * (double) i / fs;
+            const double r = x[i] - mean - s * std::sin(w) - c * std::cos(w);
+            rest += r * r;
         }
-        const int s = p.step();
-        if (s != last && s >= 0)
-        {
-            if (firstStep < 0) firstStep = now;
-            steps.push_back(now);
-        }
-        last = s;
-    });
-    check(firstStep > 0.5 && firstStep < 0.515, "the pedal's pattern starts on the first clock", fmt("at %.4f s", firstStep));
-    double worst = 0;
-    for (size_t i = 2; i < steps.size(); ++i) worst = std::max(worst, std::fabs(steps[i] - steps[i - 1] - 0.125));
-    check(steps.size() > 10 && worst < 0.0025, "and steps every sixteenth, 125 ms at 120",
-          fmt("%zu steps, %.2f ms out at worst", steps.size(), worst * 1000));
-}
-
-//============================================================================== the pick
-
-static void pick()
-{
-    std::printf("\nSTRIKE ON THE PICK\n");
-
-    // a riff: picked notes of all sizes, some quick, some left ringing, a repeat of the same
-    // note while it still rings, and a last one quiet
-    const std::vector<Pluck> plucks = {
-        { 0.30, 82.4, 0.5f }, { 0.55, 82.4, 0.5f }, { 0.80, 110.0, 0.4f }, { 0.92, 123.5, 0.3f },
-        { 1.20, 146.8, 0.6f }, { 1.90, 196.0, 0.2f }, { 2.05, 196.0, 0.25f }, { 2.40, 329.6, 0.3f },
-        { 2.52, 293.7, 0.3f }, { 2.64, 246.9, 0.3f }, { 3.50, 82.4, 0.8f }, { 4.40, 164.8, 0.05f },
-    };
-    const auto x = guitar(plucks, 5.5);
-
-    Onset o;
-    o.prepare(fs);
-    o.setSensitivity(0.5f);
-    std::vector<double> heard;
-    for (size_t i = 0; i < x.size(); ++i)
-        if (o.next(x[i])) heard.push_back((double) i / fs);
-
-    // each pick heard once, within 5 ms
-    int matched = 0;
-    double late = 0;
-    for (const auto& k : plucks)
-        for (double h : heard)
-            if (h >= k.at - 0.0005 && h < k.at + 0.005)
-            {
-                ++matched;
-                late = std::max(late, h - k.at);
-                break;
-            }
-    check(matched == (int) plucks.size() && heard.size() == plucks.size(),
-          "every pick of a riff is heard, once", fmt("%d of %zu, %zu heard", matched, plucks.size(), heard.size()));
-    check(late < 0.005, "and heard within 5 ms", fmt("%.2f ms late at worst", late * 1000));
-
-    // a long note, its volume swelling and wavering - a volume knob, a tremolo - picks nothing
-    {
-        std::vector<float> swell((size_t) (4.0 * fs));
-        for (size_t i = 0; i < swell.size(); ++i)
-        {
-            const double t = (double) i / fs;
-            const double level = std::min(1.0, t / 1.5) * (0.7 + 0.3 * std::sin(2.0 * pi * 5.0 * t));
-            swell[i] = (float) (0.3 * level * std::sin(2.0 * pi * 110.0 * t));
-        }
-        Onset s;
-        s.prepare(fs);
-        s.setSensitivity(0.5f);
-        int falsePicks = 0;
-        for (float v : swell) falsePicks += s.next(v) ? 1 : 0;
-        check(falsePicks == 0, "a note swelling in, with tremolo, is not a pick", fmt("%d heard", falsePicks));
+        return std::sqrt(rest / n) / std::sqrt((s * s + c * c) / 2.0);
     }
 
-    // the hiss alone, turned right up: nothing
+    std::vector<float> impulse(double at, double seconds)
     {
-        const auto hiss = guitar({}, 3.0);
-        Onset s;
-        s.prepare(fs);
-        s.setSensitivity(1.0f);
-        int heardHiss = 0;
-        for (float v : hiss) heardHiss += s.next(v) ? 1 : 0;
-        check(heardHiss == 0, "the hiss under it is not, even at full SENS", fmt("%d heard", heardHiss));
+        std::vector<float> x((size_t) (seconds * fs), 0.0f);
+        x[(size_t) (at * fs)] = 1.0f;
+        return x;
     }
 
-    // in the pedal: each pick steps the pattern on, from the first step
-    Pedal p;
-    fresh(p, Mode::Pick);
-    std::vector<int> seen;
-    int last = -1;
-    play(p, x, 64, [&] (long long)
+    size_t loudestIn(const std::vector<float>& x, double from, double to)
     {
-        const int s = p.step();
-        if (s != last && s >= 0) seen.push_back(s);
-        last = s;
-    });
-    // the last step, struck in the last block, is read after it
-    if (p.step() != last && p.step() >= 0) seen.push_back(p.step());
-    bool inOrder = seen.size() >= 3 && seen[0] == 0;
-    for (size_t i = 1; i < seen.size(); ++i)
-        if (seen[i] != 0) inOrder &= seen[i] == seen[i - 1] + 1;   // 0 again after a rest
-    check(inOrder, "the pedal steps on with each pick, from the first step",
-          fmt("%zu steps", seen.size()));
+        size_t best = (size_t) (from * fs);
+        for (size_t i = best; i < (size_t) (to * fs) && i < x.size(); ++i)
+            if (std::fabs(x[i]) > std::fabs(x[best])) best = i;
+        return best;
+    }
 }
 
 //============================================================================== the pedal
 
-static void bypassAndCommands()
+static void bypass()
 {
-    std::printf("\nTHE BYPASS, AND THE COMMANDS\n");
+    std::printf("\nTHE PEDAL, OFF AND ON\n");
 
     const auto x = guitar({ { 0.1, 110.0, 0.5f }, { 0.6, 147.0, 0.5f } }, 1.2);
 
+    {
+        Pedal p;
+        start(p, allOff());
+        const auto out = play(p, x);
+        float apart = 0;
+        for (size_t i = 0; i < x.size(); ++i) apart = std::max(apart, std::fabs(out[i] - x[i]));
+        check(apart == 0.0f, "every effect off, the guitar comes through untouched", fmt("%.2g apart", apart));
+    }
+
     Pedal p;
-    Commands c(p);
-    fresh(p, Mode::Tap);
-    c.run("drive 110");
-    c.run("bypass on");
-    p.prepare(fs, 64);   // starts bypassed, with no fade
-    const auto through = play(p, x, 64, [] (long long) {});
+    Settings s;   // the defaults: drive, delay and reverb on
+    s.drive.gain = 0.9f;
+    s.bypass = true;
+    start(p, s);
+    const auto through = play(p, x);
     float apart = 0;
     for (size_t i = 0; i < x.size(); ++i) apart = std::max(apart, std::fabs(through[i] - x[i]));
     check(apart == 0.0f, "bypassed, the guitar comes through untouched", fmt("%.2g apart", apart));
 
-    c.run("bypass toggle");
-    const auto on = play(p, x, 64, [] (long long) {});
-    float moved = 0, step = 0;
+    s.bypass = false;
+    p.setSettings(s);
+    const auto on = play(p, x);
+    float moved = 0;
     for (size_t i = 0; i < x.size(); ++i) moved = std::max(moved, std::fabs(on[i] - x[i]));
-    for (size_t i = 1; i < on.size(); ++i) step = std::max(step, std::fabs(on[i] - on[i - 1]));
-    check(moved > 0.05f, "switched in, it is distorted", fmt("%.3f apart", moved));
-    check(std::isfinite(step) && step < 1.0f, "and comes in without a click", fmt("largest step %.3f", step));
+    check(moved > 0.05f, "switched in, it is changed", fmt("%.3f apart", moved));
+    check(finite(on) && largestStep(on) < 1.0f, "and comes in without a click", fmt("largest step %.3f", largestStep(on)));
 
-    // the commands, and the settings saved as them
-    std::string reply = c.run("drive 90");
-    check(reply == "drive 90", "a command sets a control", reply);
-    reply = c.run("drive 400");
-    check(reply == "drive 127", "and holds it to its range", reply);
-    check(c.run("drive loud").find("0 to 127") != std::string::npos, "and says what it takes when it can't");
-
-    // each control lands in the PCD's own units: 0 to 1, or -1 to 1
+    // each effect switched on and off while the guitar plays: no click
+    for (int e = 0; e < 4; ++e)
     {
-        Pedal fresh;
-        Commands f(fresh);
-        for (const char* line : { "drive 127", "shape 0", "tone 25", "push-tone -40", "push-drive 63.5", "mix 80", "level -6" })
-            f.run(line);
-        const auto& s = fresh.settings().pcd;
-        const bool right = s.drive == 1.0f && s.shape == 0.0f && std::fabs(s.tone - 0.25f) < 1e-6f
-                        && std::fabs(s.toneAmount + 0.4f) < 1e-6f && std::fabs(s.driveAmount - 0.5f) < 1e-6f
-                        && std::fabs(s.mix - 0.8f) < 1e-6f && s.level == -6.0f;
-        check(right, "each control is set in the PCD's own units",
-              fmt("drive %.2f tone %.2f push-tone %.2f push-drive %.2f mix %.2f", s.drive, s.tone, s.toneAmount, s.driveAmount, s.mix));
-        const pcd::Settings defaults;
-        check(Commands(fresh).run("push-fdbk") == "push-fdbk 0" && defaults.toneAmount == 0.0f,
-              "and a control at its default reads as it", Pedal().settings().pcd.toneAmount == 0.0f ? "" : "push-tone off");
+        Pedal q;
+        Settings t = allOff();
+        start(q, t);
+        const auto tone = sine(220.0, 0.3f, 1.0);
+        const auto out = play(q, tone, 64, [&] (long long at)
+        {
+            const bool on = at >= (long long) (0.3 * fs) && at < (long long) (0.7 * fs);
+            bool* sw[] = { &t.drive.on, &t.mod.on, &t.delay.on, &t.reverb.on };
+            if (*sw[e] != on) { *sw[e] = on; q.setSettings(t); }
+        });
+        const char* names[] = { "the drive", "the modulation", "the delay", "the reverb" };
+        const float step = largestStep(out);
+        check(finite(out) && step < 0.08f, fmt("%s switched in and out mid-note, without a click", names[e]).c_str(),
+              fmt("largest step %.3f", step));
     }
-    reply = c.run("pattern 9");
-    check(reply == "pattern 9" && p.settings().pcd.pattern == 8, "patterns count from 1", reply);
-    check(c.run("frobnicate").rfind("no such", 0) == 0, "an unknown command is said to be");
+}
 
-    c.run("mode pick");
-    c.run("sens 70");
-    c.run("push-tone -40");
+//============================================================================== drive
+
+static void drive()
+{
+    std::printf("\nDRIVE\n");
+
+    const auto tone = sine(220.0, 0.3f, 1.0);
+    const size_t settled = (size_t) (0.5 * fs);
+    const char* names[] = { "overdrive", "distortion", "fuzz" };
+
+    for (int t = 0; t < 3; ++t)
+    {
+        auto run = [&] (float gain)
+        {
+            Pedal p;
+            Settings s = allOff();
+            s.drive.on = true;
+            s.drive.type = (DriveType) t;
+            s.drive.gain = gain;
+            s.drive.tone = 1.0f;
+            start(p, s);
+            return play(p, tone);
+        };
+        const auto low = run(0.0f), high = run(1.0f);
+        const double dLow = distortion(low, 220.0, settled), dHigh = distortion(high, 220.0, settled);
+        check(dHigh > dLow && dHigh > 0.2, fmt("the %s distorts more as its gain goes up", names[t]).c_str(),
+              fmt("%.0f%% to %.0f%%", dLow * 100, dHigh * 100));
+        double mean = 0;
+        for (size_t i = settled; i < high.size(); ++i) mean += high[i];
+        mean /= (double) (high.size() - settled);
+        check(finite(high) && peak(high) < 1.0f && std::fabs(mean) < 0.002,
+              fmt("and turned right up stays under full scale, with no DC").c_str(),
+              fmt("peak %.2f, DC %.4f", peak(high), mean));
+    }
+
+    // a high note turned right up: what the clip folds back below it - aliases - stays far
+    // under the note
+    {
+        Pedal p;
+        Settings s = allOff();
+        s.drive.on = true;
+        s.drive.type = DriveType::Distortion;
+        s.drive.gain = 1.0f;
+        s.drive.tone = 1.0f;
+        start(p, s);
+        const double hz = 1975.5;   // the top B on a 22-fret guitar's first string
+        const auto out = play(p, sine(hz, 0.3f, 1.0));
+        // the energy between 60 Hz and the note, where a clean clip makes nothing - only
+        // aliases - against the note's own
+        const size_t n = 16384, from = out.size() - n;
+        auto bin = [&] (int k)
+        {
+            double re = 0, im = 0;
+            for (size_t i = 0; i < n; ++i)
+            {
+                const double w = 2.0 * pi * k * (double) i / (double) n;
+                const double win = 0.5 - 0.5 * std::cos(2.0 * pi * (double) i / (double) n);
+                re += out[from + i] * win * std::cos(w);
+                im += out[from + i] * win * std::sin(w);
+            }
+            return re * re + im * im;
+        };
+        const double perBin = fs / (double) n;
+        double below = 0, note = 0;
+        for (int k = (int) (60.0 / perBin); k < (int) (0.9 * hz / perBin); ++k) below += bin(k);
+        for (int k = (int) (hz / perBin) - 3; k <= (int) (hz / perBin) + 3; ++k) note += bin(k);
+        const double db = 10.0 * std::log10(below / note + 1e-30);
+        check(db < -30.0, "a high note driven hard folds back little below it", fmt("%.0f dB", db));
+    }
+}
+
+//============================================================================== modulation
+
+static void modulation()
+{
+    std::printf("\nMODULATION\n");
+
+    const char* names[] = { "chorus", "flanger", "vibrato", "phaser" };
+    const auto in = noise(0.3f, 3.0);
+    for (int t = 0; t < 4; ++t)
+    {
+        Pedal p;
+        Settings s = allOff();
+        s.mod.on = true;
+        s.mod.type = (ModType) t;
+        s.mod.depth = 1.0f;
+        s.mod.feedback = 1.0f;
+        s.mod.rate = 3.0f;
+        start(p, s);
+        const auto out = play(p, in);
+        float moved = 0;
+        for (size_t i = 0; i < in.size(); ++i) moved = std::max(moved, std::fabs(out[i] - in[i]));
+        check(finite(out) && peak(out) < 2.0f && moved > 0.05f,
+              fmt("the %s, all the way up, changes the sound and stays steady", names[t]).c_str(),
+              fmt("peak %.2f", peak(out)));
+    }
+}
+
+//============================================================================== delay
+
+static void delay()
+{
+    std::printf("\nDELAY\n");
+
+    Settings s = allOff();
+    s.delay.on = true;
+    s.delay.time = 300.0f;
+    s.delay.feedback = 0.5f;
+    s.delay.mix = 1.0f;     // the repeats alone
+    s.delay.tone = 1.0f;
+    s.delay.wobble = 0.0f;
+
+    {
+        Pedal p;
+        start(p, s);
+        const auto out = play(p, impulse(0.1, 1.5));
+        const size_t first = loudestIn(out, 0.11, 0.55), second = loudestIn(out, 0.55, 0.85);
+        const double at = (double) first / fs - 0.1;
+        check(std::fabs(at - 0.3) < 3.0 / fs, "a 300 ms delay repeats 300 ms later", fmt("%.2f ms", at * 1000));
+        const float ratio = std::fabs(out[second]) / std::fabs(out[first]);
+        check(ratio > 0.35f && ratio < 0.75f, "and again, quieter, with the feedback at half", fmt("%.2f as loud", ratio));
+    }
+
+    // turned right up, it runs away, but no further than full scale
+    {
+        Pedal p;
+        Settings t = s;
+        t.delay.feedback = 1.0f;
+        start(p, t);
+        auto x = noise(0.5f, 0.5);
+        x.resize((size_t) (12.0 * fs), 0.0f);
+        const auto out = play(p, x);
+        check(finite(out) && peak(out) < 1.05f, "at full feedback it runs away, but never past full scale",
+              fmt("peak %.2f, %.2f at the end", peak(out), peak(out, out.size() - (size_t) fs)));
+    }
+
+    // switched off, what it holds rings out, and nothing new goes in
+    {
+        Pedal p;
+        Settings t = s;
+        t.delay.feedback = 0.0f;
+        start(p, t);
+        auto x = impulse(0.1, 1.2);
+        x[(size_t) (0.6 * fs)] = 1.0f;
+        const auto out = play(p, x, 64, [&] (long long at)
+        {
+            if (at >= (long long) (0.2 * fs) && t.delay.on) { t.delay.on = false; p.setSettings(t); }
+        });
+        const float trail = peak(out, (size_t) (0.39 * fs), (size_t) (0.41 * fs));
+        const float after = peak(out, (size_t) (0.89 * fs), (size_t) (0.91 * fs));
+        check(trail > 0.5f && after < 0.001f, "switched off, its repeats ring out, and nothing new goes in",
+              fmt("%.2f then %.4f", trail, after));
+    }
+
+    // turning the time while a note plays bends it, as tape does, without a click
+    {
+        Pedal p;
+        Settings t = s;
+        t.delay.feedback = 0.0f;
+        start(p, t);
+        const auto out = play(p, sine(440.0, 0.3f, 2.0), 64, [&] (long long at)
+        {
+            if (at >= (long long) fs && t.delay.time != 600.0f) { t.delay.time = 600.0f; p.setSettings(t); }
+        });
+        const float step = largestStep(std::vector<float>(out.begin() + (long) (0.5 * fs), out.end()));
+        check(finite(out) && step < 0.1f, "turning its time mid-note glides, without a click", fmt("largest step %.3f", step));
+    }
+}
+
+//============================================================================== reverb
+
+static void reverb()
+{
+    std::printf("\nREVERB\n");
+
+    // the decay: DECAY at 2 s, the tail measured from 5 dB down to 35 dB down (T30)
+    {
+        Pedal p;
+        Settings s = allOff();
+        s.reverb.on = true;
+        s.reverb.mix = 1.0f;
+        s.reverb.tone = 1.0f;
+        s.reverb.predelay = 0.0f;
+        s.reverb.decay = (float) (std::log(2.0 / 0.3) / std::log(10.0 / 0.3));
+        start(p, s);
+        const auto out = play(p, impulse(0.01, 5.0));
+
+        // Schroeder's: the energy still to come, from each moment on
+        std::vector<double> left(out.size() + 1, 0.0);
+        for (size_t i = out.size(); i-- > 0;) left[i] = left[i + 1] + (double) out[i] * out[i];
+        auto when = [&] (double db)
+        {
+            for (size_t i = 0; i < out.size(); ++i)
+                if (10.0 * std::log10(left[i] / left[0]) < db) return (double) i / fs;
+            return -1.0;
+        };
+        const double t60 = 2.0 * (when(-35.0) - when(-5.0));
+        check(std::fabs(t60 - 2.0) < 0.5, "a 2 s reverb dies away 60 dB in 2 s", fmt("%.2f s", t60));
+    }
+
+    // the longest, fed noise: steady, and dying away when the noise stops
+    {
+        Pedal p;
+        Settings s = allOff();
+        s.reverb.on = true;
+        s.reverb.decay = 1.0f;
+        s.reverb.mix = 1.0f;
+        start(p, s);
+        auto x = noise(0.5f, 2.0);
+        x.resize((size_t) (14.0 * fs), 0.0f);
+        const auto out = play(p, x);
+        const float loud = peak(out, 0, (size_t) (2.5 * fs)), late = peak(out, out.size() - (size_t) fs);
+        check(finite(out) && loud < 2.0f && late < loud * 0.1f, "the longest reverb, fed noise, stays steady and dies away",
+              fmt("peak %.2f, %.3f 12 s on", loud, late));
+    }
+
+    // switched off, it rings out, and nothing new goes in
+    {
+        Pedal p;
+        Settings s = allOff();
+        s.reverb.on = true;
+        s.reverb.mix = 1.0f;
+        start(p, s);
+        auto x = impulse(0.1, 2.0);
+        x[(size_t) (1.0 * fs)] = 1.0f;
+        float before = 0;
+        const auto out = play(p, x, 64, [&] (long long at)
+        {
+            if (at >= (long long) (0.5 * fs) && s.reverb.on) { s.reverb.on = false; p.setSettings(s); }
+        });
+        before = peak(out, (size_t) (0.5 * fs), (size_t) (0.6 * fs));
+        // what comes after the second click is only the first's tail, still dying
+        const float after = peak(out, (size_t) (1.05 * fs), (size_t) (1.15 * fs));
+        check(before > 0.002f && after < before, "switched off, it rings out, and nothing new goes in",
+              fmt("%.4f, then %.4f", before, after));
+    }
+}
+
+//============================================================================== the commands
+
+static void commands()
+{
+    std::printf("\nTHE COMMANDS\n");
+
+    Pedal p;
+    Commands c(p);
+
+    std::string reply = c.run("drive-gain 70");
+    check(reply == "drive-gain 70" && std::fabs(p.settings().drive.gain - 0.7f) < 1e-6f, "a command sets a control", reply);
+    reply = c.run("drive-gain 400");
+    check(reply == "drive-gain 100", "and holds it to its range", reply);
+    check(c.run("drive-gain loud").find("0 to 100") != std::string::npos, "and says what it takes when it can't");
+
+    reply = c.run("drive-type fuzz");
+    check(reply == "drive-type fuzz" && p.settings().drive.type == DriveType::Fuzz, "a choice is a word", reply);
+    check(c.run("mod-type wah").find("chorus, flanger") != std::string::npos, "and a wrong one says what there are");
+
+    c.run("delay on");
+    reply = c.run("delay toggle");
+    check(reply == "delay off" && ! p.settings().delay.on, "an effect switches off, on and toggles", reply);
+    reply = c.run("delay");
+    check(reply.rfind("delay off, time ", 0) == 0, "and its name alone shows all of it", reply);
+
+    reply = c.run("delay-time 420");
+    check(reply == "delay-time 420" && p.settings().delay.time == 420.0f, "times are in ms", reply);
+    check(c.run("frobnicate").rfind("no such", 0) == 0, "an unknown command is said to be");
+    check(c.run("bypass") == "bypass on" && c.run("bypass") == "bypass off", "bypass alone toggles it");
+
+    c.run("mod on");
+    c.run("mod-type phaser");
+    c.run("reverb-decay 80");
+    c.run("level -3");
     const std::string saved = c.save();
 
     Pedal q;
     Commands d(q);
     const int failed = d.load(saved);
-    check(failed == 0 && d.save() == saved, "saved settings read back as they were",
-          fmt("%d lines failed", failed));
+    check(failed == 0 && d.save() == saved, "saved settings read back as they were", fmt("%d lines failed", failed));
 }
 
 //============================================================================== the bench
@@ -392,41 +524,39 @@ static void bench()
 {
     std::printf("\nHOW MUCH OF ONE CORE\n");
 
-    // a minute of a riff, picked, through the pedal with everything working: the feedback, the
-    // pattern pushing all three, the pick detector - in the blocks a pedal runs at
+    // a minute of a riff through every effect at once - the phaser, the dearest modulation -
+    // in the blocks a pedal runs at
     const auto riff = guitar({ { 0.0, 82.4, 0.5f }, { 0.25, 110.0, 0.4f }, { 0.5, 146.8, 0.5f }, { 0.75, 98.0, 0.4f } }, 1.0);
-    for (Mode mode : { Mode::Tap, Mode::Pick })
-        for (int block : { 32, 64, 128 })
-        {
-            Pedal p;
-            Settings s;
-            s.mode = mode;
-            s.pcd.feedback = 0.4f;
-            s.pcd.toneAmount = 0.5f;
-            s.pcd.feedbackAmount = 0.3f;
-            s.pcd.shape = 0.4f;
-            p.setSettings(s);
-            p.prepare(fs, block);
+    for (int block : { 32, 64, 128 })
+    {
+        Pedal p;
+        Settings s;
+        s.drive.on = s.mod.on = s.delay.on = s.reverb.on = true;
+        s.drive.type = DriveType::Fuzz;
+        s.mod.type = ModType::Phaser;
+        p.setSettings(s);
+        p.prepare(fs, block);
 
-            std::vector<float> out((size_t) block);
-            const int seconds = 60;
-            const auto t0 = std::chrono::steady_clock::now();
-            for (int sec = 0; sec < seconds; ++sec)
-                for (size_t at = 0; at + (size_t) block <= riff.size(); at += (size_t) block)
-                    p.process(riff.data() + at, out.data(), block, sec + (double) at / fs);
-            const double took = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
-            std::printf("      %-4s at %3d samples a block: %5.2f%% of one core\n",
-                        mode == Mode::Tap ? "TAP" : "PICK", block, 100.0 * took / seconds);
-        }
+        std::vector<float> out((size_t) block);
+        const int seconds = 60;
+        const auto t0 = std::chrono::steady_clock::now();
+        for (int sec = 0; sec < seconds; ++sec)
+            for (size_t at = 0; at + (size_t) block <= riff.size(); at += (size_t) block)
+                p.process(riff.data() + at, out.data(), block);
+        const double took = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+        std::printf("      everything on, at %3d samples a block: %5.2f%% of one core\n", block, 100.0 * took / seconds);
+    }
 }
 
 int main(int argc, char** argv)
 {
     std::printf("MzPedal's checks\n");
-    tapTempo();
-    midiClock();
-    pick();
-    bypassAndCommands();
+    bypass();
+    drive();
+    modulation();
+    delay();
+    reverb();
+    commands();
 
     if (argc > 1 && std::strcmp(argv[1], "--bench") == 0) bench();
 
