@@ -45,12 +45,16 @@ export function stripCheck(board, title, expect, intro) {
         }
         if (!where) continue;
         if (a.net && b.net) rows.push(`| [ ] | ${where} | ${pa} | ${pb} | ${a.net} / ${b.net} | ${say(a.net, b.net)} |`);
-        else if (a.net || b.net) spare.push(`${pa}-${pb}`);
+        else if (a.net || b.net) spare.push({ pa, pb, where, c: where.startsWith('rows') ? Math.max(a.c1, b.c1) : a.c2, r: a.r });
     }
+    // column by column, top to bottom: the probes walk straight down the board
+    spare.sort((x, y) => x.c - y.c || x.r - y.r);
     return [`# ${title}`, '', ...intro, '',
         '| ✓ | Where | Probe | Probe | Nets | Expect |', '|---|---|---|---|---|---|', ...rows, '',
         '## Spare copper', '',
         'These pairs have an unused piece of strip on one side. A bridge there does no harm on its own,',
-        'but clean it up: two such bridges can join nets through the spare piece. All should be silent:', '',
-        spare.join(', '), ''].join('\n');
+        'but clean it up: two such bridges can join nets through the spare piece. All should be silent.',
+        'They run column by column, top to bottom, so the probes walk straight down the board.', '',
+        '| ✓ | Probe | Probe | Where |', '|---|---|---|---|',
+        ...spare.map((s) => `| [ ] | ${s.pa} | ${s.pb} | ${s.where} |`), ''].join('\n');
 }

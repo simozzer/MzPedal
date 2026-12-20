@@ -58,6 +58,44 @@ Extra cuts or a drilled hole in a spare part of a strip (such as AA20 or R8) cha
 ## Spare copper
 
 These pairs have an unused piece of strip on one side. A bridge there does no harm on its own,
-but clean it up: two such bridges can join nets through the spare piece. All should be silent:
+but clean it up: two such bridges can join nets through the spare piece. All should be silent.
+They run column by column, top to bottom, so the probes walk straight down the board.
 
-O2-O3, M3-O3, M4-O4, Y4-Y5, M5-O5, W5-Y5, O5-O6, Y5-Y6, A6-A7, U6-W6, F6-F7, U6-U7, A7-A8, M8-O8, M9-O9, O9-O10, W9-W10, O10-O11, W10-W11, M11-O11, A11-A12, O11-O12, M12-O12, A12-A13, O12-O13, M13-O13, W13-Y13, O13-O14, A17-A18, I17-I18, Y17-Y18, A18-A19, I18-I19, W19-W20, U20-W20, W20-W21
+| ✓ | Probe | Probe | Where |
+|---|---|---|---|
+| [ ] | A6 | A7 | rows 6 and 7 |
+| [ ] | A7 | A8 | rows 7 and 8 |
+| [ ] | A11 | A12 | rows 11 and 12 |
+| [ ] | A12 | A13 | rows 12 and 13 |
+| [ ] | A17 | A18 | rows 17 and 18 |
+| [ ] | A18 | A19 | rows 18 and 19 |
+| [ ] | F6 | F7 | rows 6 and 7 |
+| [ ] | I17 | I18 | rows 17 and 18 |
+| [ ] | I18 | I19 | rows 18 and 19 |
+| [ ] | M3 | O3 | across the cut at N3 |
+| [ ] | M4 | O4 | across the cut at N4 |
+| [ ] | M5 | O5 | across the cut at N5 |
+| [ ] | M8 | O8 | across the cut at N8 |
+| [ ] | M9 | O9 | across the cut at N9 |
+| [ ] | M11 | O11 | across the cut at N11 |
+| [ ] | M12 | O12 | across the cut at N12 |
+| [ ] | M13 | O13 | across the cut at N13 |
+| [ ] | O2 | O3 | rows 2 and 3 |
+| [ ] | O5 | O6 | rows 5 and 6 |
+| [ ] | O9 | O10 | rows 9 and 10 |
+| [ ] | O10 | O11 | rows 10 and 11 |
+| [ ] | O11 | O12 | rows 11 and 12 |
+| [ ] | O12 | O13 | rows 12 and 13 |
+| [ ] | O13 | O14 | rows 13 and 14 |
+| [ ] | U6 | W6 | across the cut at V6 |
+| [ ] | U6 | U7 | rows 6 and 7 |
+| [ ] | U20 | W20 | across the cut at V20 |
+| [ ] | W5 | Y5 | across the cut at X5 |
+| [ ] | W9 | W10 | rows 9 and 10 |
+| [ ] | W10 | W11 | rows 10 and 11 |
+| [ ] | W13 | Y13 | across the cut at X13 |
+| [ ] | W19 | W20 | rows 19 and 20 |
+| [ ] | W20 | W21 | rows 20 and 21 |
+| [ ] | Y4 | Y5 | rows 4 and 5 |
+| [ ] | Y5 | Y6 | rows 5 and 6 |
+| [ ] | Y17 | Y18 | rows 17 and 18 |
