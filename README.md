@@ -1,7 +1,7 @@
 # MzPedal
 
-**A guitar multi-effect pedal** on a Raspberry Pi Zero 2 W: a **drive**, a **modulation**, a
-**delay** and a **reverb**, in that order, each on or off on its own. Nothing in it follows a
+**A guitar multi-effect pedal** on a Raspberry Pi Zero 2 W: a **noise gate**, a **drive**, a
+**modulation**, a **delay** and a **reverb**, in that order, each on or off on its own. Nothing in it follows a
 clock or a tempo: it is set by its knobs, and played.
 
 **Where it is:** the program runs headless, takes the guitar in from a sound card and puts
@@ -13,6 +13,11 @@ and the screen - is next, and will send the same commands.
 
 ## The effects
 
+- **Noise gate**: first, so the hiss and whine the input picks up between notes are not driven
+  up with the guitar. It listens through a low-pass, so a high whine counts for less than a note,
+  opens at once, and closes over its release when the guitar falls 6 dB under the threshold.
+  The delay and the reverb still ring out after it. Set the threshold on the screen (GATE
+  THRESH shows what the gate hears, live): just over where the bar sits with the strings muted.
 - **Drive**: `od`, an overdrive in a Tube Screamer's way - the lows kept out of the clipping
   and the guitar mixed back under it; `dist`, a harder clip with more of the lows in; `fuzz`,
   the most gain and a lopsided clip. The clip is antialiased, so turned right up it does not
@@ -36,6 +41,7 @@ A control alone says where it is; an effect's name alone shows all of it:
 
 | | |
 |---|---|
+| `gate` on, off or toggle; `gate-thresh` -90 to -20 dB, `gate-release` 20-1000 ms | the guitar quieter than the threshold is shut out; how long it takes to close |
 | `drive` on, off or toggle; `drive-type` od, dist or fuzz | |
 | `drive-gain` 0-100, `drive-tone` 0-100, `drive-level` -24-12 dB | how hard; dark to bright; its output |
 | `mod` on, off or toggle; `mod-type` chorus, flanger, vibrato or phaser | |

@@ -61,6 +61,9 @@ const Panel::Item Panel::items[] = {
     { "REVERB DECAY", "reverb-decay", Item::Number, 1,     "%" },
     { "REVERB TONE",  "reverb-tone",  Item::Number, 1,     "%" },
     { "REVERB PRE",   "reverb-pre",   Item::Number, 1,     "MS" },
+    { "GATE",         "gate",         Item::Toggle, 0,     "" },
+    { "GATE THRESH",  "gate-thresh",  Item::Number, 1,     "DB" },
+    { "GATE RELEASE", "gate-release", Item::Number, 10,    "MS" },
 };
 const int Panel::itemCount = (int) (sizeof items / sizeof items[0]);
 
@@ -276,7 +279,33 @@ void Panel::drawEdit(Screen& s)
     const Item& item = items[selected];
     s.text(0, 0, item.label);
     s.fill(0, 10, 128, 1);
+    if (std::string(item.control) == "gate-thresh")
+    {
+        drawGateMeter(s);
+        return;
+    }
     s.centred(26, shown(item), 2);
+    s.centred(56, "PUSH: BACK");
+}
+
+//
+// The gate's threshold is set by ear and by eye: the screen shows what the gate hears, live, with
+// the threshold marked across it. Set it just over where the bar sits with the guitar silent.
+//
+void Panel::drawGateMeter(Screen& s)
+{
+    s.centred(14, shown(items[selected]), 2);
+
+    // -90 dB to 0 dB across the bar
+    auto at = [] (float db) { return 2 + (int) std::lround(124.0f * std::clamp((db + 90.0f) / 90.0f, 0.0f, 1.0f)); };
+    const float heard = pedal.inputLevel();
+    s.frame(0, 32, 128, 10);
+    s.fill(2, 34, at(heard) - 2, 6);
+    const int mark = at(pedal.settings().gate.threshold);
+    for (int y = 30; y < 44; ++y) s.set(mark, y, y <= 32 || y >= 41 || ! s.get(mark, y));   // inverted across the bar
+
+    s.text(0, 46, "IN " + std::to_string((int) std::lround(std::max(heard, -99.0f))) + "DB");
+    s.right(46, ! pedal.settings().gate.on ? "OFF" : pedal.gateOpen() ? "OPEN" : "SHUT");
     s.centred(56, "PUSH: BACK");
 }
 

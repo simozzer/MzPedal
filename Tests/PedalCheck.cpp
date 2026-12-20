@@ -114,6 +114,7 @@ namespace
     {
         Settings s;
         s.drive.on = s.mod.on = s.delay.on = s.reverb.on = false;
+        s.gate.on = false;
         return s;
     }
 
@@ -477,6 +478,67 @@ static void reverb()
     }
 }
 
+//============================================================================== the gate
+
+static void gate()
+{
+    std::printf("\nTHE GATE\n");
+
+    auto plus = [] (std::vector<float> a, const std::vector<float>& b) { for (size_t i = 0; i < a.size(); ++i) a[i] += b[i]; return a; };
+    auto gated = [] (bool on, float threshold = -60.0f)
+    {
+        Settings s = allOff();
+        s.gate.on = on;
+        s.gate.threshold = threshold;
+        return s;
+    };
+
+    // a whine, as the Pi puts on the input, under the threshold: shut out
+    const auto whine = sine(3000.0, 0.0005f, 1.0);   // -66 dB
+    {
+        Pedal p;
+        start(p, gated(true));
+        const auto out = play(p, whine);
+        const float left = peak(out, (size_t) (0.5 * fs));
+        check(left < 1e-5f, "a whine under the threshold is shut out", fmt("%.0f dB", 20 * std::log10(std::max(left, 1e-9f))));
+    }
+    {
+        Pedal p;
+        start(p, gated(false));
+        const auto out = play(p, whine);
+        check(peak(out, (size_t) (0.5 * fs)) > 0.00049f, "switched off, it lets it through");
+    }
+
+    // a high whine over the threshold is heard through the low-pass, under it
+    {
+        Pedal p;
+        start(p, gated(true));
+        const auto out = play(p, sine(9000.0, 0.0018f, 1.0));   // -55 dB
+        check(peak(out, (size_t) (0.5 * fs)) < 1e-5f, "a high whine a little over it is shut out too");
+    }
+
+    // a note over the whine: the gate opens on the pick, the note comes through whole, and when
+    // it has died away the gate closes on the whine again
+    {
+        const auto x = plus(guitar({ { 0.2, 110.0, 0.3f } }, 6.0), sine(3000.0, 0.0005f, 6.0));
+        Pedal p;
+        start(p, gated(true));
+        const auto out = play(p, x);
+
+        float apart = 0.0f;
+        for (size_t i = (size_t) (0.21 * fs); i < (size_t) (1.2 * fs); ++i) apart = std::max(apart, std::fabs(out[i] - x[i]));
+        check(apart < 0.003f, "a note opens it at once, and comes through whole", fmt("%.4f apart at most", apart));
+        check(p.gateOpen() == false && peak(out, (size_t) (5.5 * fs)) < 1e-5f, "and when it has died away, it shuts on the whine again");
+        check(finite(out) && largestStep(out) < largestStep(x) + 0.01f, "without a click either way",
+              fmt("largest step %.3f", largestStep(out)));
+    }
+
+    Pedal p;
+    Commands c(p);
+    check(c.run("gate-thresh -45") == "gate-thresh -45" && p.settings().gate.threshold == -45.0f, "its threshold is set in dB");
+    check(c.run("gate-thresh -5") == "gate-thresh -20", "and held to its range");
+}
+
 //============================================================================== the commands
 
 static void commands()
@@ -651,6 +713,7 @@ int main(int argc, char** argv)
     modulation();
     delay();
     reverb();
+    gate();
     commands();
     panelChecks();
 

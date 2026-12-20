@@ -231,6 +231,7 @@ void Hardware::inputs()
     Quadrature encoder;
     Debounce pushed, delayPressed, onPressed;
     int nextKnob = 0;
+    unsigned tick = 0;
     int relayWas = -1, ledWas = -1;
     auto wake = std::chrono::steady_clock::now();
 
@@ -245,9 +246,10 @@ void Hardware::inputs()
         const bool delaySw = delayPressed.feed(! (bits & 8), now);
         const bool onSw = onPressed.feed(! (bits & 16), now);
 
-        // a knob each ms: all eight a hundred times a second or so
+        // a knob every other ms: all eight sixty times a second, and the bus left free half the time
         int raw = -1;
-        if (knobBoard) raw = knobBoard->knob(Panel::knobs[nextKnob].channel);
+        const bool knobTime = (++tick & 1) == 0;
+        if (knobBoard && knobTime) raw = knobBoard->knob(Panel::knobs[nextKnob].channel);
 
         bool relay = false, led = false;
         {
@@ -260,7 +262,7 @@ void Hardware::inputs()
             relay = panel.relay();
             led = panel.delayLed();
         }
-        nextKnob = (nextKnob + 1) % 8;
+        if (knobTime) nextKnob = (nextKnob + 1) % 8;
 
         if (gpio && ((int) relay != relayWas || (int) led != ledWas))
         {
@@ -278,11 +280,19 @@ void Hardware::inputs()
 
 void Hardware::screen()
 {
+    // the screen just switched on is given a moment before anything is drawn on it: what is
+    // sent too soon can land half-drawn
+    std::this_thread::sleep_for(std::chrono::milliseconds(150));
+
     Screen frame;
     uint8_t sent[Screen::width * Screen::pages] {};
     bool any = false;
-    std::vector<uint8_t> data(1 + Screen::width);
-    data[0] = 0x40;   // what follows is pixels
+    int refresh = 0;   // the page sent again whether it changed or not, one each frame
+
+    // a page in one write: where it goes, each command byte marked as one (0x80), then its pixels
+    std::vector<uint8_t> data = { 0x80, 0x21, 0x80, 0, 0x80, Screen::width - 1, 0x80, 0x22, 0x80, 0, 0x80, 0, 0x40 };
+    const size_t header = data.size();
+    data.resize(header + Screen::width);
 
     while (running)
     {
@@ -291,17 +301,19 @@ void Hardware::screen()
             panel.draw(frame, nowMs());
         }
 
-        // only the pages that changed: a whole screen takes a tenth of a second at 100 kHz
+        // the pages that changed - a whole screen takes a tenth of a second at 100 kHz - and one
+        // more each time round whatever, so a page that went wrong is put right within a second
         for (int p = 0; p < Screen::pages && running; ++p)
         {
             uint8_t* was = sent + p * Screen::width;
-            if (any && std::memcmp(was, frame.page(p), Screen::width) == 0) continue;
-            const uint8_t where[] = { 0x00, 0x21, 0, Screen::width - 1, 0x22, (uint8_t) p, (uint8_t) p };
-            std::memcpy(data.data() + 1, frame.page(p), Screen::width);
-            if (display->write(where, sizeof where) && display->write(data))
-                std::memcpy(was, frame.page(p), Screen::width);
+            if (any && p != refresh && std::memcmp(was, frame.page(p), Screen::width) == 0) continue;
+            data[9] = data[11] = (uint8_t) p;
+            std::memcpy(data.data() + header, frame.page(p), Screen::width);
+            if (display->write(data)) std::memcpy(was, frame.page(p), Screen::width);
+            else std::memset(was, 0xAA, Screen::width);   // not sent: send it again next time
         }
         any = true;
+        refresh = (refresh + 1) % Screen::pages;
 
         std::this_thread::sleep_for(std::chrono::milliseconds(40));
     }

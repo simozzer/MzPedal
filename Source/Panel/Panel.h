@@ -83,6 +83,7 @@ private:
     void drawHome(Screen&);
     void drawMenu(Screen&);
     void drawEdit(Screen&);
+    void drawGateMeter(Screen&);   // GATE THRESH: what the gate hears, against where it is set
 
     pedal::Pedal& pedal;
     pedal::Commands& commands;

@@ -63,6 +63,52 @@ namespace dsp
     }
 }
 
+//============================================================================== Gate
+
+void Gate::prepare(double sampleRate, const GateSettings& s)
+{
+    fs = sampleRate;
+    keyA = lowPass(2000.0, fs);
+    key1 = key2 = env = 0.0f;
+    envFall = (float) std::exp(-1.0 / (0.03 * fs));    // the peak falls away over 30 ms
+    holdFor = (int) (0.05 * fs);                       // and the gate stays open 50 ms after it
+    hold = 0;
+    isOpen = true;
+    gain = 1.0f;
+    attackK = (float) (1.0 - std::exp(-1.0 / (0.0005 * fs)));   // opens in about a millisecond
+    through.prepare(fs, 0.01);
+    through.reset(s.on ? 1.0f : 0.0f);
+}
+
+void Gate::process(float* x, int n, const GateSettings& s)
+{
+    const float opens = dbToGain(std::clamp(s.threshold, -100.0f, 0.0f));
+    const float closes = opens * 0.5f;   // 6 dB under: a note dying past it does not chatter
+    // closed to -40 dB in the release time
+    const float releaseK = (float) (1.0 - std::exp(-4.6 / (std::max(1.0f, s.release) * 0.001 * fs)));
+    through.set(s.on ? 1.0f : 0.0f);
+
+    for (int i = 0; i < n; ++i)
+    {
+        key1 += (x[i] - key1) * keyA;
+        key2 += (key1 - key2) * keyA;
+        const float a = std::fabs(key2);
+        env = a > env ? a : env * envFall;
+
+        if (env >= opens) { isOpen = true; hold = holdFor; }
+        else if (env < closes) { if (hold > 0) --hold; else isOpen = false; }
+
+        const float target = isOpen ? 1.0f : 0.0f;
+        gain += (target - gain) * (target > gain ? attackK : releaseK);
+        x[i] *= 1.0f + through.next() * (gain - 1.0f);
+    }
+}
+
+float Gate::level() const
+{
+    return 20.0f * std::log10(std::max(env, 1e-5f));
+}
+
 //============================================================================== Drive
 //
 // The guitar high-passed - how much of its low end reaches the clipping is most of what tells

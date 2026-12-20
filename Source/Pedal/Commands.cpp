@@ -61,6 +61,10 @@ namespace
         };
 
         static const std::vector<Control> table = {
+            toggle("gate", "the noise gate: on, off or toggle", [] (S& s) -> bool& { return s.gate.on; }),
+            plain("gate-thresh", "the guitar quieter than this is shut out, -90 to -20 dB", -90, -20, [] (S& s) -> float& { return s.gate.threshold; }),
+            plain("gate-release", "how long it takes to close, 20 to 1000 ms", 20, 1000, [] (S& s) -> float& { return s.gate.release; }),
+
             toggle("drive", "the drive: on, off or toggle", [] (S& s) -> bool& { return s.drive.on; }),
             { "drive-type", "od, dist or fuzz: an overdrive, a distortion or a fuzz", 0, 2, { "od", "dist", "fuzz" },
               [] (const S& s) { return (float) s.drive.type; },

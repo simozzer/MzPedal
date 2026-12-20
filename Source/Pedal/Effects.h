@@ -10,13 +10,20 @@ namespace pedal
 
 //
 // The pedal's four effects, in the order the guitar goes through them: drive, modulation,
-// delay, reverb. Each is mono, works in place on a block, and takes its settings at the top of
+// delay, reverb - with a noise gate before them all. Each is mono, works in place on a block, and takes its settings at the top of
 // every block; anything that would click if it jumped - a gain, a mix, a delay time - glides.
 //
 // Each can be switched on and off on its own, without a click: the drive and the modulation
 // fade out over 10 ms; the delay and the reverb stop taking the guitar in, and what they hold
 // rings out, as a delay pedal's trails do.
 //
+
+struct GateSettings
+{
+    bool on = true;
+    float threshold = -60.0f; // dB of full scale: the guitar quieter than this is shut out
+    float release = 150.0f;   // ms: how long it takes to close once the guitar has gone
+};
 
 enum class DriveType { Overdrive, Distortion, Fuzz };
 enum class ModType { Chorus, Flanger, Vibrato, Phaser };
@@ -90,6 +97,32 @@ namespace dsp
         unsigned mask = 0, at = 0;
     };
 }
+
+//
+// A NOISE GATE, first, so that the hiss and whine the input picks up between notes are not
+// driven up to a scream. It listens to the guitar through a low-pass - the noise is mostly high,
+// the notes mostly low - opens at once on a note over the threshold, holds a moment, and closes
+// over the release once the guitar falls 6 dB under it. Shut, nothing goes on; what the delay
+// and the reverb hold still rings out after it.
+//
+class Gate
+{
+public:
+    void prepare(double fs, const GateSettings&);
+    void process(float* x, int n, const GateSettings&);
+
+    float level() const;            // what it hears, dB of full scale: for a meter
+    bool open() const { return isOpen; }
+
+private:
+    double fs = 48000.0;
+    float keyA = 0.0f, key1 = 0.0f, key2 = 0.0f;   // the low-passes it listens through
+    float env = 0.0f, envFall = 0.0f;              // the guitar's peak, falling away
+    int hold = 0, holdFor = 0;
+    bool isOpen = true;
+    float gain = 1.0f, attackK = 0.0f;
+    dsp::Glide through;
+};
 
 class Drive
 {

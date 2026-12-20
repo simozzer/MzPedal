@@ -17,6 +17,7 @@ namespace pedal
 //
 struct Settings
 {
+    GateSettings gate;
     DriveSettings drive;
     ModSettings mod;
     DelaySettings delay;
@@ -27,8 +28,8 @@ struct Settings
 };
 
 //
-// A guitar multi-effect: one guitar in, mono, through a drive, a modulation, a delay and a
-// reverb, each on or off on its own, then a level.
+// A guitar multi-effect: one guitar in, mono, through a noise gate, a drive, a modulation, a
+// delay and a reverb, each on or off on its own, then a level.
 //
 // The bypass is a soft one: the effects fade out over 5 ms and the guitar comes straight
 // through, so it never clicks. (On the pedal, the relay's true bypass is around all of it.)
@@ -49,12 +50,17 @@ public:
     Settings settings() const;
     unsigned revision() const { return changes.load(); }   // goes up with every change
 
+    // what the gate hears, dB of full scale, and whether it is open: for the screen
+    float inputLevel() const { return heard.load(); }
+    bool gateOpen() const { return gateIsOpen.load(); }
+
     // the delay the effects make, in samples: none
     static constexpr int latency() { return 0; }
 
 private:
     void run(float* x, int n, const Settings&);
 
+    Gate gate;
     Drive drive;
     Modulation mod;
     Delay delay;
@@ -70,6 +76,8 @@ private:
     Settings wanted, current;
     std::atomic<bool> fresh { true };
     std::atomic<unsigned> changes { 0 };
+    std::atomic<float> heard { -100.0f };
+    std::atomic<bool> gateIsOpen { true };
 
     float through = 1.0f, throughStep = 0.0f;   // how much of the effects is heard; the bypass fades it
 };
