@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(MzPedal VERSION 0.1.0 LANGUAGES C CXX)
+project(MzPedal VERSION 0.2.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -14,7 +14,9 @@ set(JUCE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../JUCE" CACHE PATH "Where JUCE is ch
 set(ENGINE_SOURCES
     Source/Pedal/Pedal.cpp
     Source/Pedal/Effects.cpp
-    Source/Pedal/Commands.cpp)
+    Source/Pedal/Commands.cpp
+    Source/Panel/Panel.cpp
+    Source/Panel/Screen.cpp)
 
 set(ENGINE_INCLUDES Source)
 
@@ -52,6 +54,9 @@ if(PEDAL_APP)
 
     set_target_properties(MzPedal PROPERTIES OUTPUT_NAME "mzpedal")   # the name it is run by
     target_sources(MzPedal PRIVATE Source/Main.cpp ${ENGINE_SOURCES})
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        target_sources(MzPedal PRIVATE Source/Panel/Hardware.cpp)   # the Pi's GPIO and I2C
+    endif()
     target_include_directories(MzPedal PRIVATE ${ENGINE_INCLUDES})
 
     target_compile_definitions(MzPedal PRIVATE

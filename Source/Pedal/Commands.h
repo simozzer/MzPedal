@@ -5,7 +5,9 @@
 
 #include "Pedal.h"
 
+#include <mutex>
 #include <string>
+#include <vector>
 
 namespace pedal
 {
@@ -25,8 +27,15 @@ class Commands
 public:
     explicit Commands(Pedal& p) : pedal(p) {}
 
-    // runs one line, and says what it did - or why it could not
+    // runs one line, and says what it did - or why it could not. Any thread: one runs at a time,
+    // so a knob and a terminal changing two controls at once both get their way.
     std::string run(const std::string& line);
+
+    // one control's value as it is typed - "380", "fuzz", "on" - or empty if there is no such
+    std::string get(const std::string& control) const;
+
+    // the words a control takes - "od", "dist", "fuzz" - or none if it takes a number
+    static std::vector<std::string> choices(const std::string& control);
 
     // every control as a line to set it, to save
     std::string save() const;
@@ -38,6 +47,7 @@ public:
 
 private:
     Pedal& pedal;
+    std::mutex running;
 };
 
 } // namespace pedal

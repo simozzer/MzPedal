@@ -144,6 +144,7 @@ std::string Commands::run(const std::string& line)
 {
     const auto w = words(line);
     if (w.empty()) return {};
+    const std::lock_guard<std::mutex> hold(running);
     const std::string& what = w[0];
     const std::string value = w.size() > 1 ? w[1] : std::string();
 
@@ -199,6 +200,22 @@ std::string Commands::run(const std::string& line)
     }
 
     return "no such command: " + what + " (help lists them)";
+}
+
+std::string Commands::get(const std::string& control) const
+{
+    const Settings s = pedal.settings();
+    if (control == "bypass") return s.bypass ? "on" : "off";
+    for (const auto& c : controls())
+        if (control == c.name) return valueOf(c, s);
+    return {};
+}
+
+std::vector<std::string> Commands::choices(const std::string& control)
+{
+    for (const auto& c : controls())
+        if (control == c.name) return { c.choices.begin(), c.choices.end() };
+    return {};
 }
 
 std::string Commands::save() const

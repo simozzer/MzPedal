@@ -6,6 +6,10 @@ Progress through [wiring-sheet.md](wiring-sheet.md), what has been fixed, and wh
 
 - **1. Power.** U+ 5.1 V, VREF 5.86 V (12 V supply).
 - **2. The Pi alone.** `get_throttled` 0x0 after 5 minutes of load; 66 °C at most.
+  Again after the U1 fix: 0x0, U+ 5.11 V under load, about 40 °C.
+- **3. Audio (December 2026).** With the drive off the guitar sounds like plain guitar, at
+  about its own level, with no whine: the whine and the low level came from the mirrored U1,
+  not a ground loop. The drive works. See below for how it was found.
 
 ## Fixed so far
 
@@ -17,6 +21,17 @@ Progress through [wiring-sheet.md](wiring-sheet.md), what has been fixed, and wh
 - **The Codec Zero set up for AUX IN and AUX OUT:**
   `sudo alsactl restore -f Pi-Codec/Codec_Zero_AUXIN_record_and_HP_playback.state`, then
   `sudo alsactl store`. The "use case configuration" errors it prints are harmless.
+- **A bridge on the hub joined the ON footswitch line to the relay line** (A9/A10, X9/X10):
+  the switch test read the relay output back as presses. Cut; both footswitches now give one
+  clean press and release each (`~/switchtest.sh`, a loop on `pinctrl` that toggles the LEDs).
+- **The knobs are wired in a different order** from the wiring sheet, and it is to be dealt
+  with in software, not by rewiring. Seen from the front, the top row is A3 A2 A1 A0 and the
+  bottom row A7 A6 A5 A4 (the sheet has A0..A3 and A4..A7, left to right). The knob code must
+  read them in that order. All eight read the full range (`~/knobtest.py`).
+- **The panel software is written** (`Source/Panel/`, December 2026): checked on the Pi with
+  `PedalCheck`, and its hardware found there (GPIO, the knobs at 0x48, the screen at 0x3D).
+  To install: a GitHub build, then the release's package on the Pi.
+- **The screen is at 0x3D**, not 0x3C. I2C was switched on with `raspi-config nonint do_i2c 0`.
 - **The block size raised from 32 to 128** in `/etc/default/mzpedal`.
 
 The wiring is solid-core wire, so the joints are glued and the boards are moved on a card.
@@ -42,22 +57,52 @@ level and the slow tone: maybe a cracked joint, or the TL071 not sitting at VREF
 Commands to the program go through sudo: `echo <command> | sudo tee /run/mzpedal/control`.
 Check that the level was put back to `level 0` after the −24 test.
 
+## Found: the main board was built mirrored (December 2026)
+
+The low level, and the buffer's output stuck near 11 V, came from **U1 sitting mirror-image in
+its socket**. The board had been lettered from the copper side, where the columns run
+backwards; every part went in by hole name, so every connection was right, except the TL071's
+pins: with its notch at the top, pin 1 landed in Z14 instead of W14. The chip then had the 9 V on
+an input and no ground, so it stayed cold and its output read near the supply.
+
+On the way, these turned out **not** to be the cause: the TL071 itself (several read the same),
+the socket, C6 (ceramic is fine), the latch-up theory, and the strip check (all passed).
+Learned too: flux residue near pin 3 (rows 14-21) can leak enough to shift it: clean with IPA.
+Never solder with the power on: one chip may have been damaged that way; it is set aside.
+
+On this mirrored board the relay K1's two contact sets swap places, which works, but its coil is
+reversed: check on the bench whether the TQ2-5V clicks with 5 V on pin 10 and 0 V on pin 1.
+
+**Deciding between:**
+- **Rebuild the main board** on new stripboard, lettered from the component side (column A on
+  the left there), and checked against the drawing before each step.
+- **Keep this board, with U1 on a small adapter board** wired by pin number: pin 2 to W15,
+  3 to W16, 4 to W17, 6 to Z16, 7 to Z15; pins 1, 5 and 8 not connected. The same for K1 if
+  its coil cares which way round it is.
+
+**Done for now: kept this board, with U1's legs bent back** so the chip sits mirrored to suit
+it. On the bare board (DC jack only) VREF reads 5.88 V and Z16 5.9 V. On the way, R1 turned out
+to be 100k, not 10k, which had put VREF at 1 V; it is now 10k. K1's coil polarity is still to
+check.
+
+**The effects path works** (bent-leg U1, links D5–D6 and G5–G6): the guitar goes silent when
+the service stops, and the fuzz is obvious. It had sounded clean because `bypass on`, from the
+whine tests, was saved in the settings; `bypass off` fixed it. At `drive-gain 100` the guitar
+squeals (the pickups hear the amp) and there is some low hum with the input unplugged.
+
+A two-sided version of the board diagrams (component side and copper side, pin 1 marked) is
+kept in `git stash` as "two-sided board diagrams", if wanted later.
+
+The meter (Schneider IMT23112): diode and beep are one setting, "1" means open, a diode shows
+its drop in mV; on volts its input is about 1 MOhm, so pin 3 (fed through 2M2) reads low.
+
 ## Next tests
 
-1. **The Codec Zero wires:** power off, continuity, wiggling each wire, probing the pads on
-   the Codec Zero itself:
-   P1 hole 1 → AF10, P1 hole 3 → AF10, P1 hole 2 → AD22, P2 hole 1 → AF12, P2 hole 2 → AE22.
-   P1 holes 1–2 and P2 holes 1–2 must not beep.
-2. **The TL071's DC voltages**, from A22: Z16 (pin 6) and W16 (pin 3) about 5.9 V; Z15 (pin 7)
-   about 11.7 V.
-3. **The level into the Codec Zero:** `sudo systemctl stop mzpedal`, then
-   `arecord -D hw:Zero -f S32_LE -r 48000 -c 2 -d 10 -V stereo /dev/null` while strumming
-   hard. A few % means the input side is weak; 30% or more means the output side is.
-   Then `sudo systemctl start mzpedal`.
-4. **The ground loop:** the Pi on a separate USB phone charger instead of the buck, with the
-   main board still on 12 V. The whine going away confirms it.
-5. **If it all checks out:** raise `Aux Volume` (63 is +15 dB) and `Headphone Volume`
-   (63 is +6 dB) in `alsamixer -c Zero`, then `sudo alsactl store`.
+Stage 4: the relay in K1 in place of the links. It must be a TQ2-5V, not a latching TQ2-L.
 
-Then on to stage 4: the relay in K1 in place of the links (pin 1 at D3). It must be a
-TQ2-5V, not a latching TQ2-L.
+1. **The relay's coil, on the bench first:** 5 V on pin 1 and 0 V on pin 10 should make it
+   click; then the other way round. If it clicks only one way, its coil cares which way round
+   it is, and on this mirrored board a relay sitting notch-up has it backwards: pin 1 must
+   reach D3 and pin 10 G3 (bent legs or a small adapter, as for U1).
+2. **In the board:** with the Pi running, the relay test from A15 to A8 clicks, and the
+   footswitch then swaps between clean guitar and the effects.

@@ -25,6 +25,7 @@
 #include <thread>
 
 #if JUCE_LINUX
+ #include "Panel/Hardware.h"
  #include <pthread.h>
  #include <sched.h>
  #include <sys/mman.h>
@@ -50,7 +51,7 @@ struct Options
     double rate = 48000.0;
     int buffer = 64;
     int input = 0;   // which input the guitar is on, from 0
-    bool list = false, help = false;
+    bool list = false, help = false, panel = true;
     juce::File settings = juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory)
                               .getChildFile("MzPedal").getChildFile("settings.txt");
 };
@@ -70,6 +71,7 @@ Options parse(int argc, char* argv[])
         else if (a == "--buffer" && more) o.buffer = juce::String(argv[++i]).getIntValue();
         else if (a == "--input" && more) o.input = juce::jmax(0, juce::String(argv[++i]).getIntValue() - 1);
         else if (a == "--control" && more) o.control = argv[++i];
+        else if (a == "--no-panel") o.panel = false;
         else if (a == "--settings" && more) o.settings = juce::File::getCurrentWorkingDirectory().getChildFile(argv[++i]);
         else { say("not understood: " + a + " (--help says what is)"); o.help = true; }
     }
@@ -87,6 +89,7 @@ const char* usage =
     "  --input <n>          which input the guitar is on, from 1 (1)\n"
     "  --settings <file>    where the settings are kept\n"
     "  --control <pipe>     Linux: commands from a named pipe too, for the service\n"
+    "  --no-panel           Linux: leave the Pi's knobs, footswitches, relay and screen alone\n"
     "\n"
     "Then type commands, one a line; help lists them.";
 
@@ -363,6 +366,17 @@ int main(int argc, char* argv[])
                     }
                 }).detach();
             }
+        }
+       #endif
+
+       #if JUCE_LINUX
+        // the Pi's panel: the knobs, footswitches, encoder, relay and screen, as many as are there
+        panel::Hardware hardware(pedal, commands);
+        if (o.panel)
+        {
+            std::string found;
+            const bool any = hardware.start(found);
+            say(juce::String(any ? "panel: " : "no panel: ") + juce::String(found));
         }
        #endif
 

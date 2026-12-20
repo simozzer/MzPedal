@@ -199,10 +199,18 @@ write the card. To play, Wi-Fi can stay on or be turned off; nothing needs it.
 
 ## The software for it
 
-The program already runs the effects and the commands. Still to come, for this hardware:
-reading the knobs (the ADS7830, with its internal reference left off), the encoder and the
-footswitches; the relay, the LEDs and the screen. The Pi needs, in
-`/boot/firmware/config.txt`:
+The program runs the panel itself (`Source/Panel/`): the knobs (the ADS7830, with its internal
+reference left off), the encoder, the footswitches, the relay, the DELAY LED and the screen
+(0x3C or 0x3D, whichever answers). It says in the journal what it found at start; whatever is
+missing, the rest still works. `--no-panel` leaves all of it alone.
+
+- **The knobs** each set their control, always: where they are at start wins over what was saved.
+  Which ADS7830 input each knob is on is the table at the top of `Source/Panel/Panel.cpp`.
+- **The encoder:** turn it for the menu; push on an effect to switch it, on anything else to
+  change it (turn, then push to go back). Left alone for 10 seconds, the screen goes home.
+- **ON** is `bypass toggle`: off, the relay lets go - the true bypass. **DELAY** is `delay toggle`.
+
+The Pi needs I2C on - `sudo raspi-config nonint do_i2c 0`, or in `/boot/firmware/config.txt`:
 
     dtparam=i2c_arm=on
 

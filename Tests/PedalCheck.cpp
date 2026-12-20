@@ -8,6 +8,7 @@
 //     PedalCheck --bench    and how much of one core the pedal takes - run it on the Pi
 //
 
+#include "Panel/Panel.h"
 #include "Pedal/Commands.h"
 #include "Pedal/Pedal.h"
 
@@ -518,6 +519,100 @@ static void commands()
     check(failed == 0 && d.save() == saved, "saved settings read back as they were", fmt("%d lines failed", failed));
 }
 
+//============================================================================== the panel
+
+static void panelChecks()
+{
+    std::printf("\nTHE PANEL\n");
+
+    Pedal p;
+    Commands c(p);
+    panel::Panel ui(p, c);
+    panel::Ms t = 1000;
+
+    // the knobs: GAIN, LEVEL and TIME, by where each is in the panel's order
+    ui.knob(0, 255, t);
+    ui.knob(3, 0, t);
+    ui.knob(4, 0, t);
+    check(c.get("drive-gain") == "100" && c.get("level") == "-24" && c.get("delay-time") == "20",
+          "each knob's first reading sets its control", c.get("drive-gain") + ", " + c.get("level") + ", " + c.get("delay-time"));
+    check(panel::Panel::knobValue(4, 255) == "2000" && panel::Panel::knobValue(4, 128) == "202"
+          && panel::Panel::knobValue(3, 170) == "0",
+          "TIME runs 20 ms to 2 s, LEVEL -24 to +12 dB", panel::Panel::knobValue(4, 128) + " ms half way");
+
+    ui.knob(1, 128, t);
+    const unsigned before = p.revision();
+    for (int i = 0; i < 50; ++i) ui.knob(1, 128 + (i % 3) - 1, t += 5);   // a count either way: noise
+    check(p.revision() == before, "a knob's noise sends nothing");
+    for (int i = 0; i < 50; ++i) ui.knob(1, 200, t += 5);
+    check(c.get("drive-tone") == "78", "and a real turn does", c.get("drive-tone"));
+    for (int i = 0; i < 50; ++i) ui.knob(1, 0, t += 5);
+    check(c.get("drive-tone") == "0", "all the way to each end", c.get("drive-tone"));
+
+    // the encoder: the first turn shows the menu, at DRIVE; pushed, the drive switches
+    t += 20000;
+    c.run("drive off");
+    ui.turn(1, t += 100);
+    ui.push(t += 100);
+    check(p.settings().drive.on, "the encoder pushed on an effect switches it");
+    ui.turn(1, t += 100);   // DRIVE TYPE
+    ui.push(t += 100);
+    c.run("drive-type od");
+    ui.turn(1, t += 100);
+    check(c.get("drive-type") == "dist", "turned on a choice, it moves to the next", c.get("drive-type"));
+    ui.turn(-2, t += 100);
+    check(c.get("drive-type") == "fuzz", "and round from the first to the last", c.get("drive-type"));
+    ui.push(t += 100);
+    ui.turn(1, t += 100);   // DRIVE LEVEL
+    ui.push(t += 100);
+    c.run("drive-level 0");
+    ui.turn(3, t += 200);
+    check(c.get("drive-level") == "1.5", "turned on a number, it moves by its step", c.get("drive-level"));
+    ui.turn(1, t += 10);
+    check(c.get("drive-level") == "3.5", "and further for a fast turn", c.get("drive-level"));
+
+    // the footswitches, and what they light
+    c.run("bypass off");
+    ui.onSwitch(t += 100);
+    check(p.settings().bypass && ! ui.relay(), "ON bypasses the pedal, and lets the relay go");
+    ui.onSwitch(t += 100);
+    check(! p.settings().bypass && ui.relay(), "and brings it back, with the relay");
+    c.run("delay off");
+    ui.delaySwitch(t += 100);
+    check(p.settings().delay.on && ui.delayLed(), "DELAY switches the delay, and its LED");
+
+    // the screen
+    check(panel::Screen::fontIsWhole(), "every character of the font is 5 x 7");
+    panel::Screen s;
+    ui.draw(s, t += 5000);
+    const int menu = s.lit();
+    ui.draw(s, t += 20000);
+    check(menu > 200 && s.lit() > 200, "the screen draws the menu, and home when left alone",
+          fmt("%d and %d pixels", menu, s.lit()));
+
+    // the encoder's switches, a click at a time
+    panel::Quadrature q;
+    int clicks = 0;
+    const bool cw[][2] = { { 1, 1 }, { 0, 1 }, { 0, 0 }, { 1, 0 }, { 1, 1 } };
+    for (int n = 0; n < 3; ++n)
+        for (const auto& ab : cw) clicks += q.feed(ab[0], ab[1]);
+    check(clicks == 3, "three clicks clockwise count three", fmt("%d", clicks));
+    clicks = 0;
+    for (int n = 0; n < 2; ++n)
+        for (int i = 4; i >= 0; --i) clicks += q.feed(cw[i][0], cw[i][1]);
+    check(clicks == -2, "two back count minus two", fmt("%d", clicks));
+    clicks = q.feed(0, 1) + q.feed(1, 1) + q.feed(0, 1) + q.feed(1, 1);
+    check(clicks == 0, "a click not quite made counts nothing", fmt("%d", clicks));
+
+    panel::Debounce d(15);
+    int presses = 0;
+    panel::Ms m = 0;
+    for (int i = 0; i < 10; ++i) presses += d.feed(i % 2 == 0, m += 1);   // a switch's bounce
+    for (int i = 0; i < 30; ++i) presses += d.feed(true, m += 1);
+    for (int i = 0; i < 30; ++i) presses += d.feed(false, m += 1);
+    check(presses == 1, "a footswitch bouncing as it closes is one press", fmt("%d", presses));
+}
+
 //============================================================================== the bench
 
 static void bench()
@@ -557,6 +652,7 @@ int main(int argc, char** argv)
     delay();
     reverb();
     commands();
+    panelChecks();
 
     if (argc > 1 && std::strcmp(argv[1], "--bench") == 0) bench();
 
