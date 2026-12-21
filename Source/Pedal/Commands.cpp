@@ -28,6 +28,7 @@ namespace
         std::vector<const char*> choices;   // none: a number
         std::function<float(const Settings&)> get;
         std::function<void(Settings&, float)> set;
+        bool saved = true;                  // false: the pedal always starts with it as it was made
     };
 
     const std::vector<const char*> offOn = { "off", "on" };
@@ -96,6 +97,17 @@ namespace
             plain("reverb-pre", "the gap before it, 0 to 100 ms", 0, 100, [] (S& s) -> float& { return s.reverb.predelay; }),
 
             plain("level", "the pedal's output, -24 to +12 dB", -24, 12, [] (S& s) -> float& { return s.level; }),
+
+            [&toggle] {
+                auto c = toggle("metro", "the metronome: on, off or toggle (it always starts off)", [] (S& s) -> bool& { return s.metro.on; });
+                c.saved = false;
+                return c;
+            }(),
+            plain("metro-bpm", "its tempo, 30 to 300 beats a minute", 30, 300, [] (S& s) -> float& { return s.metro.bpm; }),
+            { "metro-beats", "beats in a bar, 1 to 12: the first is accented (1, none)", 1, 12, {},
+              [] (const S& s) { return s.metro.beats; },
+              [] (S& s, float v) { s.metro.beats = (float) std::lround(v); } },
+            plain("metro-level", "how loud it clicks, -40 to 0 dB", -40, 0, [] (S& s) -> float& { return s.metro.level; }),
         };
         return table;
     }
@@ -226,7 +238,8 @@ std::string Commands::save() const
 {
     const Settings s = pedal.settings();
     std::string out = "# MzPedal's settings: each line a command, as typed at the pedal\n";
-    for (const auto& c : controls()) out += std::string(c.name) + " " + valueOf(c, s) + "\n";
+    for (const auto& c : controls())
+        if (c.saved) out += std::string(c.name) + " " + valueOf(c, s) + "\n";
     out += std::string("bypass ") + (s.bypass ? "on" : "off") + "\n";
     return out;
 }

@@ -57,6 +57,9 @@ void Pedal::prepare(double sampleRate, int block)
     reverb.prepare(fs, current.reverb);
     level.prepare(fs, 0.02);
     level.reset(std::pow(10.0f, current.level / 20.0f));
+    tuner.prepare(fs);
+    metronome.prepare(fs);
+    heardAll = tuning ? 0.0f : 1.0f;
 
     throughStep = (float) (1.0 / (0.005 * fs));
     through = current.bypass ? 0.0f : 1.0f;
@@ -95,6 +98,7 @@ void Pedal::process(const float* in, float* out, int n)
     {
         const int len = std::min(n - done, maxBlock);
         std::copy(in + done, in + done + len, wet.begin());
+        tuner.feed(wet.data(), len);
         run(wet.data(), len, current);
 
         // the bypass: the effects faded in or out, the guitar under them
@@ -104,6 +108,15 @@ void Pedal::process(const float* in, float* out, int n)
             const float dry = in[done + i];
             through = target > through ? std::min(target, through + throughStep) : std::max(target, through - throughStep);
             out[done + i] = dry + (wet[(size_t) i] - dry) * through;
+        }
+
+        // the clicks over it all, and all of it silenced while tuning
+        metronome.process(out + done, len, current.metro);
+        const float all = tuning.load() ? 0.0f : 1.0f;
+        for (int i = 0; i < len; ++i)
+        {
+            heardAll = all > heardAll ? std::min(all, heardAll + throughStep) : std::max(all, heardAll - throughStep);
+            out[done + i] *= heardAll;
         }
         done += len;
     }

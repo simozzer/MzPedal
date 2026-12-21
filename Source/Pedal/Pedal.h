@@ -4,6 +4,7 @@
 #pragma once
 
 #include "Effects.h"
+#include "Practice.h"
 
 #include <atomic>
 #include <mutex>
@@ -22,6 +23,7 @@ struct Settings
     ModSettings mod;
     DelaySettings delay;
     ReverbSettings reverb;
+    MetronomeSettings metro;
 
     float level = 0.0f;   // the output, dB
     bool bypass = false;
@@ -29,7 +31,8 @@ struct Settings
 
 //
 // A guitar multi-effect: one guitar in, mono, through a noise gate, a drive, a modulation, a
-// delay and a reverb, each on or off on its own, then a level.
+// delay and a reverb, each on or off on its own, then a level. Besides them, a tuner and a
+// metronome (Practice.h).
 //
 // The bypass is a soft one: the effects fade out over 5 ms and the guitar comes straight
 // through, so it never clicks. (On the pedal, the relay's true bypass is around all of it.)
@@ -54,6 +57,16 @@ public:
     float inputLevel() const { return heard.load(); }
     bool gateOpen() const { return gateIsOpen.load(); }
 
+    // the tuner: while tuning the pedal is silent. pitch() from any one thread, not the audio's.
+    void setTuning(bool on) { tuning = on; }
+    bool isTuning() const { return tuning.load(); }
+    Tuner::Pitch pitch() { return tuner.listen(); }
+
+    // the metronome: the next click now, for a tap; the beat it is on, and whether it just clicked
+    void syncBeat() { metronome.sync(); }
+    int beat() const { return metronome.beat(); }
+    bool clicked() const { return metronome.lit(); }
+
     // the delay the effects make, in samples: none
     static constexpr int latency() { return 0; }
 
@@ -66,6 +79,10 @@ private:
     Delay delay;
     Reverb reverb;
     dsp::Glide level;
+    Tuner tuner;
+    Metronome metronome;
+    std::atomic<bool> tuning { false };
+    float heardAll = 1.0f;   // 0 while tuning, faded
 
     double fs = 48000.0;
     int maxBlock = 512;

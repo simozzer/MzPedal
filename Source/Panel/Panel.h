@@ -25,8 +25,13 @@ using Ms = long long;   // a time, in milliseconds, from any fixed start
 //   the knobs       each sets one control, always (Panel::knobs)
 //   the encoder     turn for the menu, then push: an effect switches on or off; anything else
 //                   is chosen, turned, and pushed again to go back. Left alone, back home.
+//                   Held, the modes: the tuner and the metronome; held again, back to the pedal.
 //   ON              the whole pedal in or out: bypass, and with it the relay
-//   DELAY           the delay on or off
+//   DELAY           the delay on or off; in the metronome, a tap of the tempo
+//
+//   the tuner       the note played, and how far off; the pedal silent. Pushed, back.
+//   the metronome   turned, the tempo; pushed, it starts and stops. Its beats and level are in
+//                   the menu. Left, it stops.
 //
 class Panel
 {
@@ -49,7 +54,9 @@ public:
     // what the hardware read; now goes up, in ms
     void knob(int index, int raw, Ms now);   // index into knobs; raw 0-255
     void turn(int detents, Ms now);          // + clockwise
-    void push(Ms now);
+    void push(Ms now);                       // a push and let go
+    void hold(Ms now);                       // a push held
+    void encoderButton(bool down, Ms now);   // the push switch as it is: tells a push from a hold
     void onSwitch(Ms now);
     void delaySwitch(Ms now);
 
@@ -62,7 +69,7 @@ public:
     static std::string knobValue(int index, int raw);
 
 private:
-    enum class Mode { Home, Menu, Edit };
+    enum class Mode { Home, Menu, Edit, Modes, Tuner, Metronome };
 
     struct Item
     {
@@ -84,6 +91,12 @@ private:
     void drawMenu(Screen&);
     void drawEdit(Screen&);
     void drawGateMeter(Screen&);   // GATE THRESH: what the gate hears, against where it is set
+    void drawModes(Screen&);
+    void drawTuner(Screen&, Ms now);
+    void drawMetronome(Screen&);
+    void enter(int modeIndex);     // from the modes' list
+    void leave();                  // back to the pedal
+    void tap(Ms now);
 
     pedal::Pedal& pedal;
     pedal::Commands& commands;
@@ -99,6 +112,21 @@ private:
 
     std::string message;
     Ms messageUntil = 0;
+
+    // the push switch
+    bool buttonDown = false, buttonHeld = false;
+    Ms buttonSince = 0;
+
+    int modeSelected = 0;
+
+    // the tuner's reading, steadied
+    int tunerNote = -1;
+    float tunerCents = 0.0f, tunerHz = 0.0f;
+    Ms tunerHeard = -100000;
+
+    // the metronome's taps, the last few
+    Ms taps[5] {};
+    int tapCount = 0;
 };
 
 //

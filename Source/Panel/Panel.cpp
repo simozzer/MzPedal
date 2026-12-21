@@ -18,6 +18,15 @@ namespace
     constexpr Ms messageShowsFor = 1200;  // a footswitch's
     constexpr Ms backHomeAfter = 10000;   // the menu, left alone
     constexpr Ms fastTurn = 60;           // clicks closer than this move a number further
+    constexpr Ms holdFor = 600;           // the encoder held this long is a hold, not a push
+    constexpr Ms tapsApart = 2000;        // a tap longer than this after the last starts again
+    constexpr Ms tunerKeeps = 400;        // a note still shown this long after it was last heard
+
+    // the modes the encoder's hold reaches
+    const char* const modeNames[] = { "TUNER", "METRONOME" };
+    constexpr int modeCount = (int) (sizeof modeNames / sizeof modeNames[0]);
+
+    const char* const noteNames[] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
 
     std::string number(float v)
     {
@@ -64,6 +73,8 @@ const Panel::Item Panel::items[] = {
     { "GATE",         "gate",         Item::Toggle, 0,     "" },
     { "GATE THRESH",  "gate-thresh",  Item::Number, 1,     "DB" },
     { "GATE RELEASE", "gate-release", Item::Number, 10,    "MS" },
+    { "CLICK BEATS",  "metro-beats",  Item::Number, 1,     "" },
+    { "CLICK LEVEL",  "metro-level",  Item::Number, 1,     "DB" },
 };
 const int Panel::itemCount = (int) (sizeof items / sizeof items[0]);
 
@@ -129,6 +140,14 @@ void Panel::turn(int detents, Ms now)
         case Mode::Home: mode = Mode::Menu; break;   // the first turn shows the menu where it was left
         case Mode::Menu: selected = ((selected + detents) % itemCount + itemCount) % itemCount; break;
         case Mode::Edit: change(items[selected], detents, fast); break;
+        case Mode::Modes: modeSelected = std::clamp(modeSelected + detents, 0, modeCount - 1); break;
+        case Mode::Tuner: break;
+        case Mode::Metronome:
+        {
+            const float bpm = std::strtof(commands.get("metro-bpm").c_str(), nullptr);
+            send("metro-bpm", number(std::round(bpm) + (float) (detents * fast)));
+            break;
+        }
     }
 }
 
@@ -146,7 +165,58 @@ void Panel::push(Ms now)
             else mode = Mode::Edit;
             break;
         case Mode::Edit: mode = Mode::Menu; break;
+        case Mode::Modes: enter(modeSelected); break;
+        case Mode::Tuner: leave(); break;
+        case Mode::Metronome: send("metro", "toggle"); break;
     }
+}
+
+void Panel::hold(Ms now)
+{
+    lastInput = now;
+    knobUntil = 0;
+    messageUntil = 0;
+
+    switch (mode)
+    {
+        case Mode::Home:
+        case Mode::Menu:
+        case Mode::Edit: mode = Mode::Modes; break;
+        case Mode::Modes:
+        case Mode::Tuner:
+        case Mode::Metronome: leave(); break;
+    }
+}
+
+void Panel::encoderButton(bool down, Ms now)
+{
+    if (down && ! buttonDown) { buttonSince = now; buttonHeld = false; }
+    if (down && ! buttonHeld && now - buttonSince >= holdFor) { buttonHeld = true; hold(now); }
+    if (! down && buttonDown && ! buttonHeld) push(now);
+    buttonDown = down;
+}
+
+void Panel::enter(int index)
+{
+    if (index == 0)
+    {
+        pedal.setTuning(true);
+        tunerNote = -1;
+        tunerHeard = -100000;
+        mode = Mode::Tuner;
+    }
+    else
+    {
+        tapCount = 0;
+        mode = Mode::Metronome;
+    }
+}
+
+void Panel::leave()
+{
+    if (mode == Mode::Tuner) pedal.setTuning(false);
+    if (mode == Mode::Metronome && commands.get("metro") == "on") send("metro", "off");
+    mode = Mode::Home;
 }
 
 void Panel::onSwitch(Ms now)
@@ -158,9 +228,36 @@ void Panel::onSwitch(Ms now)
 
 void Panel::delaySwitch(Ms now)
 {
+    if (mode == Mode::Metronome)
+    {
+        tap(now);
+        return;
+    }
     commands.run("delay toggle");
     message = pedal.settings().delay.on ? "DELAY ON" : "DELAY OFF";
     messageUntil = now + messageShowsFor;
+}
+
+//
+// The tempo from the last few taps, each within two seconds of the one before; and the click
+// put on the tap, and started if it was not going.
+//
+void Panel::tap(Ms now)
+{
+    lastInput = now;
+    if (tapCount > 0 && now - taps[tapCount - 1] > tapsApart) tapCount = 0;
+    if (tapCount == 5)
+    {
+        std::copy(taps + 1, taps + 5, taps);
+        tapCount = 4;
+    }
+    taps[tapCount++] = now;
+    if (tapCount < 2) return;
+
+    const double apart = (double) (taps[tapCount - 1] - taps[0]) / (tapCount - 1);
+    send("metro-bpm", number((float) std::round(60000.0 / apart)));
+    if (commands.get("metro") != "on") send("metro", "on");
+    pedal.syncBeat();
 }
 
 void Panel::change(const Item& item, int detents, int fast)
@@ -192,8 +289,18 @@ void Panel::change(const Item& item, int detents, int fast)
 
 //============================================================================== what goes out
 
-bool Panel::relay() const { return ! pedal.settings().bypass; }
-bool Panel::delayLed() const { return pedal.settings().delay.on; }
+// the relay holds the Pi in while the tuner listens or the metronome clicks, even bypassed: the
+// soft bypass then passes the guitar through clean
+bool Panel::relay() const
+{
+    const auto s = pedal.settings();
+    return ! s.bypass || mode == Mode::Tuner || s.metro.on;
+}
+bool Panel::delayLed() const
+{
+    if (mode == Mode::Metronome) return pedal.clicked();   // in the metronome it flashes the beat
+    return pedal.settings().delay.on;
+}
 
 std::string Panel::shown(const Item& item) const
 {
@@ -221,13 +328,18 @@ void Panel::draw(Screen& s, Ms now)
         return;
     }
 
-    if (mode != Mode::Home && now - lastInput > backHomeAfter) mode = Mode::Home;
+    // the menus, left alone, go home; the tuner and the metronome stay until they are left
+    const bool menu = mode == Mode::Menu || mode == Mode::Edit || mode == Mode::Modes;
+    if (menu && now - lastInput > backHomeAfter) mode = Mode::Home;
 
     switch (mode)
     {
         case Mode::Home: drawHome(s); break;
         case Mode::Menu: drawMenu(s); break;
         case Mode::Edit: drawEdit(s); break;
+        case Mode::Modes: drawModes(s); break;
+        case Mode::Tuner: drawTuner(s, now); break;
+        case Mode::Metronome: drawMetronome(s); break;
     }
 }
 
@@ -307,6 +419,105 @@ void Panel::drawGateMeter(Screen& s)
     s.text(0, 46, "IN " + std::to_string((int) std::lround(std::max(heard, -99.0f))) + "DB");
     s.right(46, ! pedal.settings().gate.on ? "OFF" : pedal.gateOpen() ? "OPEN" : "SHUT");
     s.centred(56, "PUSH: BACK");
+}
+
+//============================================================================== the modes
+
+void Panel::drawModes(Screen& s)
+{
+    s.text(0, 0, "MODES");
+    s.fill(0, 10, 128, 1);
+    for (int i = 0; i < modeCount; ++i)
+    {
+        const int y = 16 + i * 12;
+        const bool here = i == modeSelected;
+        if (here) s.fill(0, y - 1, 128, 10);
+        s.text(2, y, modeNames[i], 1, ! here);
+    }
+    s.centred(56, "PUSH: GO  HOLD: BACK");
+}
+
+//
+// The note nearest what is played, with how far off it is: a needle, in cents, against the
+// middle. Steadied over a few readings, and still shown a moment after the note has gone.
+//
+void Panel::drawTuner(Screen& s, Ms now)
+{
+    s.text(0, 0, "TUNER");
+    s.right(0, "A440");
+    s.fill(0, 10, 128, 1);
+
+    const auto p = pedal.pitch();
+    if (p.found)
+    {
+        const float midi = 69.0f + 12.0f * std::log2(p.hz / 440.0f);
+        const int note = (int) std::lround(midi);
+        const float cents = (midi - (float) note) * 100.0f;
+        if (note != tunerNote || now - tunerHeard > tunerKeeps) { tunerNote = note; tunerCents = cents; tunerHz = p.hz; }
+        else { tunerCents += (cents - tunerCents) * 0.3f; tunerHz += (p.hz - tunerHz) * 0.3f; }
+        tunerHeard = now;
+    }
+
+    // the scale: -50 to +50 cents, the middle marked tall
+    const int y = 44;
+    s.fill(4, y, 121, 1);
+    for (int c = -50; c <= 50; c += 25)
+    {
+        const int x = 64 + c * 6 / 5;
+        if (c == 0) s.fill(x, y - 6, 1, 13);
+        else s.fill(x, y - 2, 1, 5);
+    }
+
+    if (tunerNote < 0 || now - tunerHeard > tunerKeeps)
+    {
+        s.centred(14, "-", 3);
+        s.centred(56, "PLAY A NOTE");
+        return;
+    }
+
+    s.centred(14, std::string(noteNames[((tunerNote % 12) + 12) % 12]) + std::to_string(tunerNote / 12 - 1), 3);
+    const int x = 64 + (int) std::lround(std::clamp(tunerCents, -50.0f, 50.0f) * 1.2f);
+    s.fill(x - 1, y - 5, 3, 11);
+
+    const int off = (int) std::lround(tunerCents);
+    if (std::abs(off) <= 2) s.centred(56, "IN TUNE");
+    else
+    {
+        char text[32];
+        std::snprintf(text, sizeof text, "%+dC", off);
+        s.text(0, 56, text);
+        std::snprintf(text, sizeof text, "%.1fHZ", tunerHz);
+        s.right(56, text);
+    }
+}
+
+void Panel::drawMetronome(Screen& s)
+{
+    const bool on = commands.get("metro") == "on";
+    s.text(0, 0, "METRONOME");
+    s.right(0, on ? "ON" : "OFF");
+    s.fill(0, 10, 128, 1);
+
+    // the tempo, large
+    const std::string bpm = commands.get("metro-bpm");
+    const int w = Screen::textWidth(bpm, 3);
+    const int x = (128 - w - 4 - Screen::textWidth("BPM")) / 2;
+    s.text(x, 14, bpm, 3);
+    s.text(x + w + 4, 28, "BPM");
+
+    // a box for each beat of the bar, the one playing filled
+    const int beats = std::clamp(std::atoi(commands.get("metro-beats").c_str()), 1, 12);
+    const int bw = std::min(14, (124 - (beats - 1) * 2) / beats);
+    const int left = (128 - (beats * bw + (beats - 1) * 2)) / 2;
+    for (int i = 0; i < beats; ++i)
+    {
+        const int bx = left + i * (bw + 2);
+        if (on && i == pedal.beat() % beats) s.fill(bx, 40, bw, 9);
+        else s.frame(bx, 40, bw, 9);
+    }
+
+    s.text(0, 56, on ? "PUSH:STOP" : "PUSH:START");
+    s.right(56, "TAP:DELAY");
 }
 
 //============================================================================== the encoder and the switches

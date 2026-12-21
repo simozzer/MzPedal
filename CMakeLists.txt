@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(MzPedal VERSION 0.2.1 LANGUAGES C CXX)
+project(MzPedal VERSION 0.3.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -15,6 +15,7 @@ set(ENGINE_SOURCES
     Source/Pedal/Pedal.cpp
     Source/Pedal/Effects.cpp
     Source/Pedal/Commands.cpp
+    Source/Pedal/Practice.cpp
     Source/Panel/Panel.cpp
     Source/Panel/Screen.cpp)
 

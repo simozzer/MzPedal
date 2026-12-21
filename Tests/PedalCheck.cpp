@@ -539,6 +539,113 @@ static void gate()
     check(c.run("gate-thresh -5") == "gate-thresh -20", "and held to its range");
 }
 
+//============================================================================== the tuner and the metronome
+
+static void practice()
+{
+    std::printf("\nTHE TUNER AND THE METRONOME\n");
+
+    // each open string, half a second after it is picked
+    {
+        double worst = 0.0;
+        std::string detail;
+        bool all = true;
+        for (const double hz : { 82.41, 110.0, 146.83, 196.0, 246.94, 329.63 })
+        {
+            Pedal p;
+            start(p, allOff());
+            play(p, guitar({ { 0.0, hz, 0.3f } }, 0.5));
+            const auto heard = p.pitch();
+            const double cents = heard.found ? 1200.0 * std::log2(heard.hz / hz) : 1e9;
+            all = all && heard.found;
+            if (std::fabs(cents) > std::fabs(worst)) { worst = cents; detail = fmt("%.2f Hz, %+.1f cents", hz, cents); }
+        }
+        check(all && std::fabs(worst) < 3.0, "the tuner finds each open string to within 3 cents", detail);
+    }
+    {
+        Pedal p;
+        start(p, allOff());
+        play(p, noise(0.0005f, 0.5));
+        check(! p.pitch().found, "and finds nothing in the hiss between notes");
+    }
+    {
+        Pedal p;
+        start(p, allOff());
+        p.setTuning(true);
+        const auto out = play(p, guitar({ { 0.0, 110.0, 0.3f } }, 0.5));
+        check(peak(out, (size_t) (0.01 * fs)) == 0.0f, "tuning, the pedal is silent");
+    }
+
+    // the metronome at 120: a click each half second, the first of the bar higher and louder
+    {
+        Pedal p;
+        Settings s = allOff();
+        s.metro.on = true;
+        s.metro.bpm = 120.0f;
+        s.metro.beats = 4.0f;
+        s.metro.level = 0.0f;
+        start(p, s);
+        const auto out = play(p, std::vector<float>((size_t) (2.1 * fs), 0.0f));
+        std::vector<double> at;
+        size_t quiet = 100000;
+        for (size_t i = 0; i < out.size(); ++i)
+        {
+            if (std::fabs(out[i]) > 0.01f && quiet > (size_t) (0.1 * fs)) at.push_back((double) i / fs);
+            quiet = std::fabs(out[i]) > 0.001f ? 0 : quiet + 1;
+        }
+        bool even = at.size() == 5;
+        for (size_t i = 0; even && i < at.size(); ++i) even = std::fabs(at[i] - 0.5 * (double) i) < 0.001;
+        check(even, "the metronome at 120 clicks every half second", fmt("%d clicks", (int) at.size()));
+        const float first = peak(out, 0, (size_t) (0.05 * fs)), second = peak(out, (size_t) (0.5 * fs), (size_t) (0.55 * fs));
+        check(first > second * 1.2f, "the first of the bar louder", fmt("%.2f and %.2f", first, second));
+    }
+    {
+        Pedal p;
+        Commands c(p);
+        c.run("metro on");
+        c.run("metro-bpm 140");
+        const std::string saved = c.save();
+        check(saved.find("\nmetro on") == std::string::npos && saved.find("metro-bpm 140") != std::string::npos,
+              "its tempo is saved, but not that it was going");
+    }
+
+    // the panel: held, the modes; pushed, the tuner; pushed again, back
+    {
+        Pedal p;
+        Commands c(p);
+        panel::Panel ui(p, c);
+        panel::Ms t = 1000;
+        auto press = [&] (panel::Ms forMs) { ui.encoderButton(true, t); for (panel::Ms m = 0; m < forMs; m += 10) ui.encoderButton(true, t += 10); ui.encoderButton(false, t += 10); };
+
+        press(700);
+        press(100);
+        check(p.isTuning(), "the encoder held, then pushed, opens the tuner");
+        c.run("bypass on");
+        check(ui.relay(), "and holds the relay in, even bypassed, to hear the guitar");
+        c.run("bypass off");
+        panel::Screen s;
+        ui.draw(s, t += 40);
+        check(s.lit() > 50, "which draws", fmt("%d pixels", s.lit()));
+        press(100);
+        check(! p.isTuning(), "and pushed again, leaves it");
+
+        press(700);
+        ui.turn(1, t += 100);
+        press(100);
+        for (int i = 0; i < 4; ++i) ui.delaySwitch(t += 500);
+        check(c.get("metro") == "on" && c.get("metro-bpm") == "120", "in the metronome, DELAY taps the tempo, and starts it",
+              c.get("metro-bpm"));
+        ui.turn(2, t += 200);
+        check(c.get("metro-bpm") == "122", "turned, the tempo moves", c.get("metro-bpm"));
+        ui.draw(s, t += 40);
+        check(s.lit() > 50, "which draws", fmt("%d pixels", s.lit()));
+        press(700);
+        check(c.get("metro") == "off", "and held, it stops and goes back to the pedal");
+        ui.delaySwitch(t += 100);
+        check(c.get("delay") == "off", "where DELAY is the delay's again", c.get("delay"));
+    }
+}
+
 //============================================================================== the commands
 
 static void commands()
@@ -714,6 +821,7 @@ int main(int argc, char** argv)
     delay();
     reverb();
     gate();
+    practice();
     commands();
     panelChecks();
 

@@ -1,8 +1,8 @@
 # MzPedal
 
 **A guitar multi-effect pedal** on a Raspberry Pi Zero 2 W: a **noise gate**, a **drive**, a
-**modulation**, a **delay** and a **reverb**, in that order, each on or off on its own. Nothing in it follows a
-clock or a tempo: it is set by its knobs, and played.
+**modulation**, a **delay** and a **reverb**, in that order, each on or off on its own, set by its knobs and
+played; and, to practise with, a **tuner** and a **metronome**.
 
 **Where it is:** the program runs headless, takes the guitar in from a sound card and puts
 the pedal out, and is driven by typed commands. The hardware is designed - a Pi Zero 2 W and a
@@ -31,6 +31,18 @@ and the screen - is next, and will send the same commands.
 Switched off, the drive and the modulation fade out over 10 ms; the delay and the reverb stop
 taking the guitar in, and what they hold rings out.
 
+## The tuner and the metronome
+
+Hold the encoder down for a moment for the modes; push to choose one; hold again to go back
+to the pedal.
+
+- **Tuner**: the note played, large, and a needle in cents, A = 440 Hz. The pedal is silent while
+  it listens. Push to leave.
+- **Metronome**: a click, higher on the first beat of the bar. Turn for the tempo, push to start
+  and stop, or tap the tempo on the **DELAY** footswitch: the click starts on the taps, and the
+  DELAY LED flashes the beat. Its beats in a bar and its level are in the menu (CLICK BEATS,
+  CLICK LEVEL). Leaving it stops it; the tempo is kept.
+
 ## The commands
 
 One a line, typed at the program, or sent to it while it runs as a service:
@@ -52,6 +64,8 @@ A control alone says where it is; an effect's name alone shows all of it:
 | `reverb` on, off or toggle | |
 | `reverb-decay` 0-100, `reverb-tone` 0-100, `reverb-mix` 0-100, `reverb-pre` 0-100 ms | 0.3 s to 10 s; dark to bright; how loud; the gap before it |
 | `level` -24-12 dB | the pedal's output |
+| `metro` on, off or toggle; `metro-bpm` 30-300 | the metronome, and its tempo (`metro` itself is never saved) |
+| `metro-beats` 1-12, `metro-level` -40-0 dB | beats in a bar, the first accented; how loud it clicks |
 | `bypass` on, off or toggle | a soft bypass: faded over 5 ms, never a click |
 | `show`, `status`, `save`, `help`, `quit` | everything; the sound card, CPU and dropouts |
 

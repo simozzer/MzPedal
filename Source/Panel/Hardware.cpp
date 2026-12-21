@@ -242,7 +242,7 @@ void Hardware::inputs()
         unsigned bits = 0x1F;   // all open, as the pull-ups hold them
         if (gpio && ! gpio->read(bits)) bits = 0x1F;
         const int clicks = encoder.feed(bits & 1, bits & 2);
-        const bool push = pushed.feed(! (bits & 4), now);
+        pushed.feed(! (bits & 4), now);
         const bool delaySw = delayPressed.feed(! (bits & 8), now);
         const bool onSw = onPressed.feed(! (bits & 16), now);
 
@@ -255,7 +255,7 @@ void Hardware::inputs()
         {
             const std::lock_guard<std::mutex> hold(lock);
             if (clicks != 0) panel.turn(clicks, now);
-            if (push) panel.push(now);
+            panel.encoderButton(pushed.down(), now);   // a push on letting go, or a hold
             if (delaySw) panel.delaySwitch(now);
             if (onSw) panel.onSwitch(now);
             if (raw >= 0) panel.knob(nextKnob, raw, now);
