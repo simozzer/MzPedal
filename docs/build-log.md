@@ -96,6 +96,64 @@ kept in `git stash` as "two-sided board diagrams", if wanted later.
 The meter (Schneider IMT23112): diode and beep are one setting, "1" means open, a diode shows
 its drop in mV; on volts its input is about 1 MOhm, so pin 3 (fed through 2M2) reads low.
 
+## The SD card is read-only (December 2026)
+
+Since v0.4.0 the Pi runs with Raspberry Pi OS's **overlay file system**, so pulling the power
+cannot corrupt the card: the card (`/dev/mmcblk0p2`) is mounted read-only under
+`/media/root-ro`, and everything written after boot goes to RAM and is lost at power-off. The
+boot partition is read-only too. Set up with `sudo raspi-config nonint do_overlayfs 0`, which
+installed `overlayroot` and put `overlayroot=tmpfs` at the front of `/boot/firmware/cmdline.txt`.
+
+What that means:
+- **The pedal's settings are not saved:** each boot starts from the settings saved before the
+  overlay went on. Changes made on the encoder last until the power goes. (The knobs set
+  their controls from where they sit, at every boot, as always.)
+- The system's logs start again at each boot.
+- The Wi-Fi networks, the home one and the phone's hotspot (WP20), were saved before, so they
+  stay.
+
+**To check:** `findmnt /` shows `overlayroot`; `sudo raspi-config nonint get_overlay_now` says 0.
+
+**To install a new release, or change anything for good:**
+1. `sudo raspi-config nonint do_overlayfs 1`, then `sudo reboot`: the card is writable again.
+   (Running it again once rebooted also makes the boot partition writable, which an `apt
+   upgrade` of the kernel needs.)
+2. Install the release, and set the pedal's settings as they should start.
+3. `sudo raspi-config nonint do_overlayfs 0`, then `sudo reboot`: read-only again.
+
+## The whine was the Pi's own wake-ups (December 2026)
+
+With the panel in, a steady high whine was there with nothing plugged in, and scrolling on the
+screen broke it up. Recordings of the Codec Zero's input (`arecord`, then `sox ... stats` in
+bands), with the program stopped and a guitar plugged in, its strings held:
+
+| on the Pi, nothing else running | 200 Hz-2 kHz | 2-8 kHz | 8-20 kHz |
+|---|---|---|---|
+| nothing | −59 dB | −72 | −73 |
+| waking every 0.5 ms, doing nothing | −59 | −63 | −60 |
+| a knob read every 2 ms (the panel, v0.4.0) | −52 | −61 | −63 |
+| a knob read every 25 ms | −58 | −69 | −70 |
+| a screen page every 40 ms (the panel, v0.4.0) | −58 | −68 | −70 |
+| a screen page every second | −59 | −73 | −73 |
+| the screen lit or dark | no difference | | |
+
+So every regular wake of the Pi, and every burst on the I2C bus, is a pulse of current that
+reaches the Codec Zero (through the shared power and ground, or the bus it sits on), and is
+heard as a tone at its rate. It is the same with the guitar plugged in or not, so it is not
+picked up at the input jack. The fuzz and the output level then make it loud, and above the
+gate's threshold it holds the gate open.
+
+The panel (v0.4.1) now sleeps while nothing is touched: woken by the encoder's and switches'
+edges, it reads all eight knobs at once five times a second, redraws the screen four times a
+second, and resends an unchanged page once a second. While anything is touched it runs as
+before. The panel alone, recorded the same way: v0.4.0 −52 / −61 / −61 dB, v0.4.1 −54 / −70 /
+−71, nothing −57 / −71 / −72.
+
+What is left is the audio itself: a burst of work each block (375 a second at 128 samples).
+Electrical cures, if it is still heard: a ferrite or 10 µH and 470 µF on the 5 V into the Pi,
+with 100 nF by it; the Codec Zero's grounds to the main board by one route only; 100 Ω in
+series in SDA and SCL at the Pi, to the hub.
+
 ## Next tests
 
 Stage 4: the relay in K1 in place of the links. It must be a TQ2-5V, not a latching TQ2-L.

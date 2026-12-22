@@ -324,6 +324,12 @@ void Panel::change(const Item& item, int detents, int fast)
 
 //============================================================================== what goes out
 
+bool Panel::moving() const
+{
+    return mode == Mode::Tuner || mode == Mode::Metronome || mode == Mode::Looper
+        || (mode == Mode::Edit && std::string(items[selected].control) == "gate-thresh");
+}
+
 // the relay holds the Pi in while the tuner listens, the metronome clicks or the looper is in use,
 // even bypassed: the soft bypass then passes the guitar through clean
 bool Panel::relay() const

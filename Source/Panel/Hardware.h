@@ -6,6 +6,7 @@
 #include "Panel.h"
 
 #include <atomic>
+#include <condition_variable>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -17,7 +18,7 @@ namespace panel
 //
 // The panel's hardware on the Raspberry Pi, Linux only, and the threads that run it:
 //
-//   the encoder, its push and the footswitches   GPIO inputs, pulled up, sampled every ms
+//   the encoder, its push and the footswitches   GPIO inputs, pulled up: woken by their edges, then sampled every ms
 //   the relay and the DELAY LED                  GPIO outputs
 //   the knobs                                    an ADS7830 at 0x48, on I2C bus 1
 //   the screen                                   an SSD1306 at 0x3C or 0x3D, on the same bus
@@ -48,6 +49,8 @@ private:
     std::unique_ptr<I2c> knobBoard, display;
 
     std::mutex lock;   // the panel, between the two threads
+    std::condition_variable screenWake;   // the screen thread, woken when the panel is touched
+    Ms touched = -100000;                 // when it last was, under the lock
     Panel panel;
     std::atomic<bool> running { false };
     std::thread inputThread, screenThread;

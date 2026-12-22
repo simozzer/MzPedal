@@ -3,14 +3,17 @@
 
 #include "Hardware.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <vector>
 
 #include <fcntl.h>
 #include <linux/gpio.h>
 #include <linux/i2c-dev.h>
+#include <poll.h>
 #include <sys/ioctl.h>
 #include <unistd.h>
 
@@ -58,6 +61,7 @@ namespace
 struct Hardware::Gpio
 {
     int inputsFd = -1, outputsFd = -1;
+    bool edges = false;   // the inputs' edges come as events: see request
     std::string chip;
 
     ~Gpio() { close(); }
@@ -88,14 +92,23 @@ struct Hardware::Gpio
 
     bool request(int chipFd)
     {
+        // the inputs with their edges reported, so the panel can sleep until one moves; without,
+        // if this kernel will not, and the panel looks every ms
         gpio_v2_line_request in {};
         const unsigned inPins[] = { encoderA, encoderB, encoderPush, delaySwitchPin, onSwitchPin };
         for (unsigned i = 0; i < 5; ++i) in.offsets[i] = inPins[i];
         in.num_lines = 5;
         std::strncpy(in.consumer, "mzpedal", sizeof in.consumer - 1);
-        in.config.flags = GPIO_V2_LINE_FLAG_INPUT | GPIO_V2_LINE_FLAG_BIAS_PULL_UP;
-        if (ioctl(chipFd, GPIO_V2_GET_LINE_IOCTL, &in) != 0) return false;
+        in.config.flags = GPIO_V2_LINE_FLAG_INPUT | GPIO_V2_LINE_FLAG_BIAS_PULL_UP
+                        | GPIO_V2_LINE_FLAG_EDGE_RISING | GPIO_V2_LINE_FLAG_EDGE_FALLING;
+        edges = ioctl(chipFd, GPIO_V2_GET_LINE_IOCTL, &in) == 0;
+        if (! edges)
+        {
+            in.config.flags = GPIO_V2_LINE_FLAG_INPUT | GPIO_V2_LINE_FLAG_BIAS_PULL_UP;
+            if (ioctl(chipFd, GPIO_V2_GET_LINE_IOCTL, &in) != 0) return false;
+        }
         inputsFd = in.fd;
+        if (edges) fcntl(inputsFd, F_SETFL, fcntl(inputsFd, F_GETFL) | O_NONBLOCK);
 
         gpio_v2_line_request out {};
         out.offsets[0] = relayPin;
@@ -119,6 +132,17 @@ struct Hardware::Gpio
         v.mask = 0x1F;
         if (ioctl(inputsFd, GPIO_V2_LINE_GET_VALUES_IOCTL, &v) != 0) return false;
         bits = (unsigned) v.bits;
+        return true;
+    }
+
+    // asleep until an input moves or the time is up; true if one moved. Its events are only
+    // a wake-up: the levels are read after, as ever
+    bool wait(int ms)
+    {
+        pollfd p { inputsFd, POLLIN, 0 };
+        if (::poll(&p, 1, ms) <= 0) return false;
+        gpio_v2_line_event e[16];
+        while (::read(inputsFd, e, sizeof e) > 0) {}
         return true;
     }
 
@@ -212,7 +236,11 @@ bool Hardware::start(std::string& found)
 
 void Hardware::stop()
 {
-    running = false;
+    {
+        const std::lock_guard<std::mutex> hold(lock);
+        running = false;
+    }
+    screenWake.notify_all();
     if (inputThread.joinable()) inputThread.join();
     if (screenThread.joinable()) screenThread.join();
 
@@ -231,9 +259,19 @@ void Hardware::inputs()
     Quadrature encoder;
     Debounce pushed, delayPressed, onPressed;
     int nextKnob = 0;
-    unsigned tick = 0;
+    int lastRaw[8] = { -1, -1, -1, -1, -1, -1, -1, -1 };
+    Ms nextKnobAt = 0, knobsMovedAt = -100000, inputMovedAt = 0;
     int relayWas = -1, ledWas = -1;
+    bool moving = false;   // the panel's screen changing by itself: the tuner, metronome, looper
     auto wake = std::chrono::steady_clock::now();
+
+    // Every regular wake of the Pi - and every reading over the bus - is a pulse of current that
+    // the Codec Zero hears, as a whine at its rate (docs/build-log.md). So while nothing is
+    // touched the panel sleeps: woken by an input's edge, or five times a second to read all
+    // eight knobs at once, which is soon enough to notice one turning (and every 25 ms in the
+    // tuner, metronome and looper, for the DELAY LED). Then, while anything moves, it looks
+    // every ms, and reads a knob every 2.
+    constexpr Ms knobSweep = 200, knobBusy = 2, tick = 25, stayBusy = 1000, inputSettles = 100;
 
     while (running)
     {
@@ -246,23 +284,46 @@ void Hardware::inputs()
         delayPressed.feed(! (bits & 8), now);
         const bool onSw = onPressed.feed(! (bits & 16), now);
 
-        // a knob every other ms: all eight sixty times a second, and the bus left free half the time
-        int raw = -1;
-        const bool knobTime = (++tick & 1) == 0;
-        if (knobBoard && knobTime) raw = knobBoard->knob(Panel::knobs[nextKnob].channel);
+        // the knobs: one, turning; all eight, still
+        const bool knobsBusy = now - knobsMovedAt < stayBusy;
+        int raws[8], first = nextKnob, count = 0;
+        if (knobBoard && now >= nextKnobAt)
+        {
+            count = knobsBusy ? 1 : 8;
+            for (int i = 0; i < count; ++i)
+            {
+                const int k = (first + i) % 8;
+                raws[i] = knobBoard->knob(Panel::knobs[k].channel);
+                if (raws[i] >= 0 && lastRaw[k] >= 0 && std::abs(raws[i] - lastRaw[k]) >= 3) knobsMovedAt = now;
+                if (raws[i] >= 0) lastRaw[k] = raws[i];
+            }
+            nextKnob = (first + count) % 8;
+            nextKnobAt = now + (knobsBusy ? knobBusy : knobSweep);
+        }
+
+        // anything held, or just moved, or the knobs turning: the panel is being touched
+        const bool held = (bits & 0x1C) != 0x1C || pushed.down() || delayPressed.down() || onPressed.down();
+        if (clicks != 0) inputMovedAt = now;
+        const bool touching = held || now - inputMovedAt < inputSettles || now - knobsMovedAt < stayBusy;
 
         bool relay = false, led = false;
         {
             const std::lock_guard<std::mutex> hold(lock);
+            if (touching)
+            {
+                if (now - touched > 100) screenWake.notify_one();   // the screen woken from its slow pace
+                touched = now;
+            }
             if (clicks != 0) panel.turn(clicks, now);
             panel.encoderButton(pushed.down(), now);   // a push on letting go, or a hold
             panel.delayButton(delayPressed.down(), now);   // a press at once; in the looper, a hold clears
             if (onSw) panel.onSwitch(now);
-            if (raw >= 0) panel.knob(nextKnob, raw, now);
+            for (int i = 0; i < count; ++i)
+                if (raws[i] >= 0) panel.knob((first + i) % 8, raws[i], now);
             relay = panel.relay();
             led = panel.delayLed();
+            moving = panel.moving();
         }
-        if (knobTime) nextKnob = (nextKnob + 1) % 8;
 
         if (gpio && ((int) relay != relayWas || (int) led != ledWas))
         {
@@ -271,10 +332,24 @@ void Hardware::inputs()
             ledWas = led;
         }
 
-        wake += std::chrono::milliseconds(1);
-        const auto t = std::chrono::steady_clock::now();
-        if (wake < t - std::chrono::milliseconds(20)) wake = t;   // fallen far behind: start again from now
-        std::this_thread::sleep_until(wake);
+        // touched: the next ms. Otherwise asleep till an edge or the next knob. Without edges from
+        // the kernel, every ms as ever
+        const bool busy = ! gpio || ! gpio->edges || touching;
+
+        if (busy)
+        {
+            wake += std::chrono::milliseconds(1);
+            const auto t = std::chrono::steady_clock::now();
+            if (wake < t - std::chrono::milliseconds(20)) wake = t;   // fallen far behind: start again from now
+            std::this_thread::sleep_until(wake);
+        }
+        else
+        {
+            const Ms longest = moving || ! knobBoard ? tick : knobSweep;
+            const int ms = (int) std::clamp<Ms>(knobBoard ? nextKnobAt - nowMs() : longest, 1, longest);
+            if (gpio->wait(ms)) inputMovedAt = nowMs();
+            wake = std::chrono::steady_clock::now();
+        }
     }
 }
 
@@ -287,7 +362,9 @@ void Hardware::screen()
     Screen frame;
     uint8_t sent[Screen::width * Screen::pages] {};
     bool any = false;
-    int refresh = 0;   // the page sent again whether it changed or not, one each frame
+    Ms refreshAt = 0;   // a page sent again whether it changed or not: one a second
+    int refresh = 0;
+    bool live = true;   // redrawn often: see the end of the loop
 
     // a page in one write: where it goes, each command byte marked as one (0x80), then its pixels
     std::vector<uint8_t> data = { 0x80, 0x21, 0x80, 0, 0x80, Screen::width - 1, 0x80, 0x22, 0x80, 0, 0x80, 0, 0x40 };
@@ -299,23 +376,32 @@ void Hardware::screen()
         {
             const std::lock_guard<std::mutex> hold(lock);
             panel.draw(frame, nowMs());
+            live = panel.moving() || nowMs() - touched < 2000;
         }
 
-        // the pages that changed - a whole screen takes a tenth of a second at 100 kHz - and one
-        // more each time round whatever, so a page that went wrong is put right within a second
+        // the pages that changed - a whole screen takes a tenth of a second at 100 kHz - and once a
+        // second one more whatever, so a page that went wrong is put right within eight. Not more
+        // often: each page sent is a burst on the bus that the Codec Zero hears (docs/build-log.md)
+        const Ms now = nowMs();
+        const bool refreshing = now >= refreshAt;
+        if (refreshing) refreshAt = now + 1000;
         for (int p = 0; p < Screen::pages && running; ++p)
         {
             uint8_t* was = sent + p * Screen::width;
-            if (any && p != refresh && std::memcmp(was, frame.page(p), Screen::width) == 0) continue;
+            if (any && ! (refreshing && p == refresh) && std::memcmp(was, frame.page(p), Screen::width) == 0) continue;
             data[9] = data[11] = (uint8_t) p;
             std::memcpy(data.data() + header, frame.page(p), Screen::width);
             if (display->write(data)) std::memcpy(was, frame.page(p), Screen::width);
             else std::memset(was, 0xAA, Screen::width);   // not sent: send it again next time
         }
         any = true;
-        refresh = (refresh + 1) % Screen::pages;
+        if (refreshing) refresh = (refresh + 1) % Screen::pages;
 
-        std::this_thread::sleep_for(std::chrono::milliseconds(40));
+        // 25 frames a second while the panel is touched or the screen moves by itself; else four,
+        // till a touch wakes it. Each frame drawn is a wake of the Pi, and so a pulse of current
+        // that the Codec Zero hears: at 25 a second, a buzz
+        std::unique_lock<std::mutex> hold(lock);
+        if (running) screenWake.wait_for(hold, std::chrono::milliseconds(live ? 40 : 250));
     }
 }
 

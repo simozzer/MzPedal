@@ -68,6 +68,8 @@ public:
     bool relay() const;      // on: the effects in; off: the true bypass
     bool delayLed() const;
     void draw(Screen&, Ms now);
+    bool moving() const;     // a screen that changes by itself - the tuner, the metronome, the looper, the gate meter
+                             // - so redrawn often while it shows
 
     // a knob's value for a reading, as typed: for the checks too
     static std::string knobValue(int index, int raw);
