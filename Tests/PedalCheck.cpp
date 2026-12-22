@@ -1090,6 +1090,104 @@ static void looper()
               "recording two minutes, it plays round", fmt("%.1f s", q.loop().seconds()));
     }
 
+    // counted in, a bar at 120 a minute in 4: four clicks, two seconds, then two bars recorded
+    // from the downbeat, to the sample, and played round by themselves
+    {
+        Settings s = allOff();
+        s.metro.bpm = 120.0f;
+        s.metro.beats = 4.0f;
+        s.loop.countIn = 1.0f;
+        s.loop.bars = 2.0f;
+        Pedal q;
+        start(q, s);
+        const size_t beat = (size_t) (0.5 * fs), count = 4 * beat, bars = 8 * beat;
+        std::vector<float> x(count + 2 * bars, 0.0f);
+        const auto hiss = noise(0.3f, (double) bars / fs, 7);
+        std::copy(hiss.begin(), hiss.end(), x.begin() + (long) count);
+
+        L::State counting = L::Empty, recording = L::Empty;
+        int leftAtStart = 0;
+        const auto out = play(q, x, 64, [&] (long long at) {
+            if (at == 0) q.loopPress();
+            if (at == 64) { counting = q.loop().state(); leftAtStart = q.loop().beatsLeft(); }
+            if (at == (long long) count + 64 * 10) recording = q.loop().state();
+        });
+        check(counting == L::CountingIn && leftAtStart == 4 && recording == L::Recording,
+              "counted in, it counts four beats, then records", fmt("%d to go", leftAtStart));
+
+        int clicks = 0;
+        for (size_t b = 0; b < 4; ++b) clicks += peak(out, b * beat, b * beat + 480) > 0.05f && peak(out, b * beat + 4800, (b + 1) * beat) < 1e-3f;
+        check(clicks == 4 && peak(out, 0, 480) > 1.3f * peak(out, beat, beat + 480),
+              "a click on each beat, the first higher and louder", fmt("%d clicks", clicks));
+
+        float apart = 0.0f;
+        for (size_t k = 0; k < bars; ++k) apart = std::max(apart, std::fabs(out[count + k] - x[count + k]));
+        check(apart < 1e-6f, "recording from the downbeat, without a click over it", fmt("%.2g", apart));
+        check(q.loop().state() == L::Playing && q.loop().seconds() == 4.0 && q.loop().bars() == 2,
+              "two bars long, to the sample, and playing round by itself", fmt("%.6f s", q.loop().seconds()));
+        apart = 0.0f;
+        for (size_t k = (size_t) (0.01 * fs); k < bars - (size_t) (0.01 * fs); ++k)
+            apart = std::max(apart, std::fabs(out[count + bars + k] - hiss[k]));
+        check(apart < 1e-5f, "what was played on the downbeat comes round on it", fmt("%.2g apart", apart));
+    }
+
+    // a press while counting in calls it off; one while so many bars record has them overdub after
+    {
+        Settings s = allOff();
+        s.metro.bpm = 240.0f;
+        s.loop.countIn = 2.0f;
+        s.loop.bars = 1.0f;
+        Pedal q;
+        start(q, s);
+        q.loopPress();
+        play(q, std::vector<float>(4800, 0.0f));
+        q.loopPress();
+        play(q, std::vector<float>(64, 0.0f));
+        const bool off = q.loop().state() == L::Empty;
+
+        s.loop.countIn = 0.0f;
+        q.setSettings(s);
+        q.loopPress();
+        play(q, std::vector<float>(4800, 0.0f));
+        const bool now = q.loop().state() == L::Recording;
+        q.loopPress();
+        play(q, std::vector<float>(64, 0.0f));
+        const bool dubs = q.loop().thenDubs() && q.loop().state() == L::Recording;
+        play(q, std::vector<float>((size_t) fs, 0.0f));
+        check(off && now && dubs && q.loop().state() == L::Overdubbing && q.loop().seconds() == 1.0,
+              "a press counting in calls it off; without a count it records at once; and a press "
+              "while a bar records has it overdub at the end");
+    }
+
+    // the click through the loop: in time with it, round and round, and never recorded
+    {
+        Settings s = allOff();
+        s.metro.bpm = 120.0f;
+        s.metro.beats = 4.0f;
+        s.loop.bars = 1.0f;
+        s.loop.clickAlways = true;
+        Pedal q;
+        start(q, s);
+        const size_t beat = (size_t) (0.5 * fs);
+        std::vector<float> x(12 * beat, 0.0f);
+        const auto out = play(q, x, 64, [&] (long long at) { if (at == 0) q.loopPress(); });
+        float apart = 0.0f;
+        for (size_t k = 0; k < 4 * beat; ++k) apart = std::max(apart, std::fabs(out[4 * beat + k] - out[k]));
+        float apart2 = 0.0f;
+        for (size_t k = 0; k < 4 * beat; ++k) apart2 = std::max(apart2, std::fabs(out[8 * beat + k] - out[k]));
+        check(peak(out, 0, 480) > 0.05f && peak(out, 2 * beat, 2 * beat + 480) > 0.05f && apart < 1e-6f && apart2 < 1e-6f,
+              "the click carries on, on the loop's beats, and none of it was recorded", fmt("%.2g apart", std::max(apart, apart2)));
+    }
+
+    // the commands for it
+    {
+        Pedal q;
+        Commands c(q);
+        check(c.run("loop-count 9") == "loop-count 4" && c.run("loop-bars 2.4") == "loop-bars 2"
+              && c.run("loop-click always") == "loop-click always" && q.settings().loop.clickAlways,
+              "loop-count, loop-bars and loop-click set it up");
+    }
+
     // the panel: LOOPER from the modes; DELAY records and plays; held, clears
     {
         Pedal q;
@@ -1104,6 +1202,24 @@ static void looper()
         press(700);
         ui.turn(2, t += 100);
         press(100);
+
+        // empty, its setup: turned, the count; pushed, the next row; turned, the length
+        ui.turn(1, t += 100);
+        press(100);
+        ui.turn(2, t += 100);
+        panel::Screen setup;
+        ui.draw(setup, t += 40);
+        const bool set = c.get("loop-count") == "1" && c.get("loop-bars") == "2" && setup.lit() > 200;
+        ui.turn(-1, t += 100);
+        press(100);
+        press(100);
+        press(100);
+        press(100);
+        ui.turn(-1, t += 100);
+        check(set && c.get("loop-count") == "0" && c.get("loop-bars") == "1",
+              "empty, it is set up from the encoder: pushed, the next row, turned, that one",
+              c.get("loop-count") + " " + c.get("loop-bars"));
+        c.run("loop-bars 0");
         stamp(50);
         const bool rec = q.loop().state() == L::Recording && ui.delayLed();
         for (int i = 0; i < 100; ++i) play(q, block);

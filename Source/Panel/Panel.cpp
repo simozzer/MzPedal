@@ -20,6 +20,7 @@ namespace
     constexpr Ms fastTurn = 60;           // clicks closer than this move a number further
     constexpr Ms holdFor = 600;           // the encoder held this long is a hold, not a push
     constexpr Ms clearAfter = 1000;       // DELAY held this long in the looper clears it
+    constexpr int loopRows = 5;           // the looper's setup: COUNT IN, LENGTH, TEMPO, BEATS, CLICK
     constexpr Ms tapsApart = 2000;        // a tap longer than this after the last starts again
     constexpr Ms tunerKeeps = 400;        // a note still shown this long after it was last heard
 
@@ -160,8 +161,26 @@ void Panel::turn(int detents, Ms now)
         }
         case Mode::Looper:
         {
-            const float db = std::strtof(commands.get("loop-level").c_str(), nullptr);
-            send("loop-level", number(std::round(db) + (float) detents));
+            if (pedal.loop().state() != pedal::Looper::Empty)
+            {
+                const float db = std::strtof(commands.get("loop-level").c_str(), nullptr);
+                send("loop-level", number(std::round(db) + (float) detents));
+                break;
+            }
+            // empty, its setup: the row being turned
+            auto bump = [&] (const char* control, int by)
+            {
+                const float v = std::strtof(commands.get(control).c_str(), nullptr);
+                send(control, number(std::round(v) + (float) by));   // the pedal holds it to its range
+            };
+            switch (loopRow)
+            {
+                case 0: bump("loop-count", detents); break;
+                case 1: bump("loop-bars", detents); break;
+                case 2: bump("metro-bpm", detents * fast); break;
+                case 3: bump("metro-beats", detents); break;
+                default: send("loop-click", detents > 0 ? "always" : "count"); break;
+            }
             break;
         }
         case Mode::Octave:   // -2, -1, +1, +2: clockwise up
@@ -192,7 +211,10 @@ void Panel::push(Ms now)
         case Mode::Modes: enter(modeSelected); break;
         case Mode::Tuner: leave(); break;
         case Mode::Metronome: send("metro", "toggle"); break;
-        case Mode::Looper: pedal.loopStopOrPlay(); break;
+        case Mode::Looper:   // empty, the next row of its setup; else stop, or play from the top
+            if (pedal.loop().state() == pedal::Looper::Empty) loopRow = (loopRow + 1) % loopRows;
+            else pedal.loopStopOrPlay();
+            break;
         case Mode::Octave:   // the octave alone - a bass, going down - or with the guitar
             send("octave-mix", std::atoi(commands.get("octave-mix").c_str()) >= 75 ? "50" : "100");
             break;
@@ -253,7 +275,11 @@ void Panel::enter(int index)
         tapCount = 0;
         mode = Mode::Metronome;
     }
-    else if (index == 2) mode = Mode::Looper;
+    else if (index == 2)
+    {
+        loopRow = 0;
+        mode = Mode::Looper;
+    }
     else mode = Mode::Octave;
 }
 
@@ -264,8 +290,9 @@ void Panel::leave()
     if (mode == Mode::Looper)
     {
         const auto state = pedal.loop().state();
-        if (state == pedal::Looper::Recording || state == pedal::Looper::Playing || state == pedal::Looper::Overdubbing)
-            pedal.loopStopOrPlay();   // stopped; the loop kept for next time
+        if (state == pedal::Looper::Recording || state == pedal::Looper::Playing || state == pedal::Looper::Overdubbing
+            || state == pedal::Looper::CountingIn)
+            pedal.loopStopOrPlay();   // stopped, the loop kept for next time; or a count called off
     }
     mode = Mode::Home;
 }
@@ -374,6 +401,7 @@ bool Panel::delayLed() const
     if (mode == Mode::Looper)                                // in the looper, lit while it records
     {
         const auto state = pedal.loop().state();
+        if (state == pedal::Looper::CountingIn) return pedal.loop().clicked();   // counting in, it flashes the beat
         return state == pedal::Looper::Recording || state == pedal::Looper::Overdubbing;
     }
     if (mode == Mode::Octave) return pedal.settings().octave.on;   // in the octave, lit while it is on
@@ -602,33 +630,72 @@ void Panel::drawMetronome(Screen& s)
 }
 
 //
-// The looper: what it is doing, large; where it is in the loop, as a bar; how long the loop is;
-// and what DELAY does next.
+// The looper. Empty, its setup: how it counts in, how long the first recording is, the tempo
+// and beats those are in, and whether the click carries on through the loop. Counting in, the
+// beats to go, large. Else what it is doing, large; where it is in the loop, as a bar; how long
+// the loop is, or the bar it is in; and what DELAY does next.
 //
 void Panel::drawLooper(Screen& s)
 {
     using L = pedal::Looper;
     const auto& loop = pedal.loop();
     const L::State state = loop.state();
-    static const char* const big[] = { "EMPTY", "RECORDING", "PLAYING", "OVERDUB", "STOPPED" };
-    static const char* const next[] = { "DELAY:RECORD", "DELAY:PLAY", "DELAY:DUB", "DELAY:PLAY", "DELAY:PLAY" };
+    static const char* const big[] = { "EMPTY", "RECORDING", "PLAYING", "OVERDUB", "STOPPED", "" };
+    static const char* const next[] = { "DELAY:RECORD", "DELAY:PLAY", "DELAY:DUB", "DELAY:PLAY", "DELAY:PLAY", "" };
+    auto bars = [] (int n, const char* none) { return n <= 0 ? std::string(none) : std::to_string(n) + (n == 1 ? " BAR" : " BARS"); };
+    const int barsWanted = std::atoi(commands.get("loop-bars").c_str());
 
     s.text(0, 0, "LOOPER");
-    s.right(0, commands.get("loop-level") + "DB");
+    s.right(0, state == L::CountingIn ? "COUNT IN" : commands.get("loop-level") + "DB");
     s.fill(0, 10, 128, 1);
+
+    if (state == L::Empty)
+    {
+        const std::string rows[loopRows][2] = {
+            { "COUNT IN", bars(std::atoi(commands.get("loop-count").c_str()), "OFF") },
+            { "LENGTH", bars(barsWanted, "FREE") },
+            { "TEMPO", commands.get("metro-bpm") + " BPM" },
+            { "BEATS", commands.get("metro-beats") + " A BAR" },
+            { "CLICK", commands.get("loop-click") == "always" ? "ALWAYS" : "COUNT ONLY" },
+        };
+        for (int i = 0; i < loopRows; ++i)
+        {
+            const int y = 13 + i * 9;
+            const bool here = i == loopRow;
+            if (here) s.fill(0, y - 1, 128, 9);
+            s.text(2, y, rows[i][0], 1, ! here);
+            s.text(126 - Screen::textWidth(rows[i][1]), y, rows[i][1], 1, ! here);
+        }
+        s.text(0, 57, "DELAY:RECORD");
+        s.right(57, "PUSH:NEXT");
+        return;
+    }
+
+    if (state == L::CountingIn)
+    {
+        s.centred(14, std::to_string(std::max(1, loop.beatsLeft())), 3);
+        s.centred(40, "THEN " + bars(barsWanted, "FREE"));
+        s.centred(56, "DELAY OR PUSH:CANCEL");
+        return;
+    }
+
     s.centred(16, big[state], 2);
 
-    // the bar: how far round, or, recording, how much of the two minutes is used
+    // the bar: how far round; recording so many bars, how far to the end; recording free, how
+    // much of the two minutes is used
     s.frame(0, 34, 128, 10);
-    const double filled = state == L::Recording ? loop.seconds() / L::longest : state == L::Empty ? 0.0 : loop.through();
+    const bool free = loop.bars() == 0;
+    const double filled = state == L::Recording && free ? loop.seconds() / L::longest : loop.through();
     s.fill(2, 36, (int) std::lround(124.0 * std::clamp(filled, 0.0, 1.0)), 6);
 
     char text[32];
-    std::snprintf(text, sizeof text, "%.1fS", loop.seconds());
+    if (free) std::snprintf(text, sizeof text, "%.1fS", loop.seconds());
+    else std::snprintf(text, sizeof text, "BAR %d/%d", std::min(loop.bar(), loop.bars()), loop.bars());
     s.text(0, 47, text);
-    if (state != L::Empty) s.right(47, "HOLD DELAY:CLEAR");
-    s.text(0, 56, next[state]);
-    if (state != L::Empty) s.right(56, state == L::Stopped ? "PUSH:PLAY" : "PUSH:STOP");
+    const bool ending = state == L::Recording && ! free;   // so many bars: it ends by itself
+    s.right(47, ending ? (loop.thenDubs() ? "THEN DUB" : "THEN PLAY") : "HOLD:CLEAR");
+    s.text(0, 56, ending ? (loop.thenDubs() ? "DELAY:PLAY" : "DELAY:DUB") : next[state]);
+    s.right(56, state == L::Stopped ? "PUSH:PLAY" : "PUSH:STOP");
 }
 
 //

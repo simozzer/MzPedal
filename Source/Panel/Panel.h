@@ -35,6 +35,8 @@ using Ms = long long;   // a time, in milliseconds, from any fixed start
 //                   the menu. Left, it stops.
 //   the looper      DELAY records, plays, overdubs, plays; held, clears. Pushed, it stops and
 //                   plays from the top; turned, the loop's level. Left, it stops; the loop is kept.
+//                   Empty, it is set up: pushed, the next of COUNT IN, LENGTH, TEMPO, BEATS and
+//                   CLICK; turned, that one.
 //
 class Panel
 {
@@ -128,6 +130,7 @@ private:
     Ms delaySince = 0;
 
     int modeSelected = 0;
+    int loopRow = 0;          // the looper, empty: the row of its setup being turned
 
     // the tuner's reading, steadied
     int tunerNote = -1;

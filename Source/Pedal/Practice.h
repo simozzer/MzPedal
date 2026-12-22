@@ -24,7 +24,10 @@ struct MetronomeSettings
 
 struct LooperSettings
 {
-    float level = 0.0f;   // dB: the loop against the guitar
+    float level = 0.0f;       // dB: the loop against the guitar
+    float countIn = 0.0f;     // bars of clicks before it records: 0, none, to 4
+    float bars = 0.0f;        // the loop's length: 0, free (DELAY ends it), or 1 to 16 bars
+    bool clickAlways = false; // the click through the loop too, not only to count in
 };
 
 //
@@ -101,16 +104,24 @@ private:
 // what the pedal plays, effects and all, so the loop keeps its sound whatever is changed after.
 // Each change happens at the top of the next block; each fades over 5 ms, so none clicks.
 //
+// To be in time, if it is wanted, the first recording can be counted in - a bar or more of
+// clicks, at the metronome's tempo and beats, recording from the downbeat after them - and it
+// can be of so many bars, when it stops recording by itself, to the sample, and plays round. A
+// press while it counts in calls it off; a press while a loop of so many bars records has it
+// overdub, not play, when it gets to the end. The click can carry on through the loop, in time
+// with it. It is heard, never recorded.
+//
 class Looper
 {
 public:
-    enum State { Empty, Recording, Playing, Overdubbing, Stopped };
+    enum State { Empty, Recording, Playing, Overdubbing, Stopped, CountingIn };
     static constexpr double longest = 120.0;   // seconds
 
     void prepare(double fs);   // sets the memory aside: not on the audio thread
 
-    // audio thread: records x, and adds the loop to it
-    void process(float* x, int n, const LooperSettings&);
+    // audio thread: records x, and adds the loop, and the click, to it; the tempo and the beats
+    // in a bar are the metronome's
+    void process(float* x, int n, const LooperSettings&, const MetronomeSettings&);
 
     // any thread
     void press() { request = Press; }
@@ -119,11 +130,19 @@ public:
 
     State state() const { return (State) stateNow.load(); }
     double seconds() const { return (double) lengthNow.load() / fs; }   // its length; while recording, so far
-    double through() const;                                              // where it is, 0 to 1
+    double through() const;     // where it is, 0 to 1; recording so many bars, how far to the end
+    int beatsLeft() const { return beatsLeftNow.load(); }   // counting in, the beats to go
+    int bar() const { return barNow.load(); }               // the bar it is in, from 1
+    int bars() const { return barsNow.load(); }             // the bars it is to be; 0, free
+    bool thenDubs() const { return thenDubNow.load(); }     // recording so many bars, it overdubs after
+    bool clicked() const { return clickedNow.load(); }      // it clicked in the last tenth of a second
 
 private:
     enum Request { None, Press, StopPlay, Clear };
-    void finish();   // the recording ended: its length set, its ends faded
+    void begin(const LooperSettings&, const MetronomeSettings&);   // counting in, or recording
+    void finish();                // the recording ended: its length set, its ends faded
+    void clickIf(long long at);   // a click, if a beat falls on this sample of the count or the loop
+    float click();                // the click, sample by sample
 
     double fs = 48000.0;
     std::vector<float> loop;
@@ -131,7 +150,17 @@ private:
     State current = Empty;
     float playGain = 0.0f, dubGain = 0.0f, step = 0.0f, level = 1.0f;
 
-    std::atomic<int> request { None }, stateNow { Empty }, lengthNow { 0 }, atNow { 0 };
+    double beatLength = 24000.0;  // samples: set as each loop begins, and kept with it
+    int beatsInBar = 4, target = 0, barCount = 0;
+    long long counted = 0, countLength = 0;
+    bool clickThrough = false, thenDub = false;
+    float clickLevel = 0.0f, clickAmp = 0.0f, clickDecay = 0.0f;
+    double clickPhase = 0.0, clickStep = 0.0;
+    long long sinceClick = 1 << 30;
+
+    std::atomic<int> request { None }, stateNow { Empty }, lengthNow { 0 }, atNow { 0 }, targetNow { 0 };
+    std::atomic<int> beatsLeftNow { 0 }, barNow { 1 }, barsNow { 0 };
+    std::atomic<bool> thenDubNow { false }, clickedNow { false };
 };
 
 } // namespace pedal

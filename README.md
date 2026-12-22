@@ -62,6 +62,16 @@ to the pedal.
   and again to play from the top; turn it for the loop's level. It records what the pedal
   plays, effects and all, so the loop keeps its sound when they are changed. The DELAY LED is
   lit while it records. Leaving it stops the loop, which is kept until cleared.
+
+  To start and end the first recording in time, set it up while the looper is empty: push the
+  encoder to move down the list and turn it to change the line picked. **COUNT IN** is off, or
+  one to four bars of clicks before it records, from the downbeat after them; while it counts,
+  the screen shows the beats to go, the LED flashes them, and DELAY or a push calls it off.
+  **LENGTH** is free (DELAY ends it, as without) or one to sixteen bars: it stops recording by
+  itself at the end of the last bar, to the sample, and plays round - or, if DELAY was
+  pressed while it recorded, goes straight on to overdub. **TEMPO** and **BEATS** are the metronome's.
+  **CLICK** is for the count only, or always: on through the loop, in time with it. The click is
+  heard, never recorded.
 - **Octave**: turn for which, from two octaves down to two up; push for the octave alone or
   with the guitar; **DELAY** switches it on and off, and its LED is lit while it is on. It stays
   as it is when the mode is left, so it plays with everything else, and the home screen shows
@@ -94,6 +104,7 @@ A control alone says where it is; an effect's name alone shows all of it:
 | `metro` on, off or toggle; `metro-bpm` 30-300 | the metronome, and its tempo (`metro` itself is never saved) |
 | `metro-beats` 1-12, `metro-level` -40-0 dB | beats in a bar, the first accented; how loud it clicks |
 | `loop` press, stop, play or clear; `loop-level` -24-6 dB | the looper: press is DELAY's (record, play, overdub, play); the loop's level |
+| `loop-count` 0-4, `loop-bars` 0-16, `loop-click` count or always | bars counted in (0, none); the first recording's bars (0, free); the click for the count only, or through the loop |
 | `bypass` on, off or toggle | a soft bypass: faded over 5 ms, never a click |
 | `show`, `status`, `save`, `help`, `quit` | everything; the sound card, CPU and dropouts |
 

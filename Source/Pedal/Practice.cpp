@@ -166,15 +166,43 @@ void Looper::prepare(double sampleRate)
     current = Empty;
     playGain = dubGain = 0.0f;
     step = (float) (1.0 / (0.005 * fs));
+    target = barCount = 0;
+    thenDub = false;
+    clickAmp = 0.0f;
+    clickDecay = (float) std::exp(-1.0 / (0.008 * fs));   // as the metronome's: over 8 ms
+    sinceClick = 1 << 30;
     request = None;
     stateNow = Empty;
-    lengthNow = atNow = 0;
+    lengthNow = atNow = targetNow = 0;
+    beatsLeftNow = barsNow = 0;
+    barNow = 1;
+    thenDubNow = clickedNow = false;
 }
 
 double Looper::through() const
 {
+    const int t = targetNow.load();
+    if (stateNow.load() == Recording && t > 0) return (double) lengthNow.load() / t;
     const int n = lengthNow.load();
     return n > 0 ? (double) atNow.load() / n : 0.0;
+}
+
+void Looper::begin(const LooperSettings& s, const MetronomeSettings& m)
+{
+    beatLength = 60.0 * fs / std::clamp(m.bpm, 30.0f, 300.0f);
+    beatsInBar = std::clamp((int) std::lround(m.beats), 1, 12);
+    clickLevel = std::pow(10.0f, std::clamp(m.level, -60.0f, 0.0f) / 20.0f) * 0.5f;
+    clickThrough = s.clickAlways;
+    thenDub = false;
+
+    const double bar = beatLength * beatsInBar;
+    barCount = std::clamp((int) std::lround(s.bars), 0, 16);
+    target = barCount > 0 ? (int) std::min<double>((double) loop.size(), std::round(barCount * bar)) : 0;
+
+    at = length = 0;
+    counted = 0;
+    countLength = (long long) std::llround(std::clamp((int) std::lround(s.countIn), 0, 4) * bar);
+    current = countLength > 0 ? CountingIn : Recording;
 }
 
 void Looper::finish()
@@ -190,7 +218,28 @@ void Looper::finish()
     at = 0;
 }
 
-void Looper::process(float* x, int n, const LooperSettings& s)
+void Looper::clickIf(long long where)
+{
+    const long long beat = std::llround((double) where / beatLength);
+    if (std::llround((double) beat * beatLength) != where) return;
+    const bool first = beat % beatsInBar == 0 && beatsInBar > 1;
+    clickStep = twoPi * (first ? 1600.0 : 1000.0) / fs;
+    clickPhase = 0.0;
+    clickAmp = clickLevel * (first ? 1.0f : 0.7f);
+    sinceClick = 0;
+}
+
+float Looper::click()
+{
+    ++sinceClick;
+    if (clickAmp <= 1e-5f) return 0.0f;
+    const float v = clickAmp * (float) std::sin(clickPhase);
+    clickPhase += clickStep;
+    clickAmp *= clickDecay;
+    return v;
+}
+
+void Looper::process(float* x, int n, const LooperSettings& s, const MetronomeSettings& m)
 {
     if (loop.empty()) return;
 
@@ -200,8 +249,12 @@ void Looper::process(float* x, int n, const LooperSettings& s)
         case Press:
             switch (current)
             {
-                case Empty:       at = length = 0; current = Recording; break;
-                case Recording:   finish(); current = length > 0 ? Playing : Empty; break;
+                case Empty:       begin(s, m); break;
+                case CountingIn:  current = Empty; break;   // called off
+                case Recording:
+                    if (target > 0) thenDub = ! thenDub;   // so many bars: it ends by itself
+                    else { finish(); current = length > 0 ? Playing : Empty; }
+                    break;
                 case Playing:     current = Overdubbing; break;
                 case Overdubbing: current = Playing; break;
                 case Stopped:     at = 0; current = Playing; break;
@@ -211,6 +264,7 @@ void Looper::process(float* x, int n, const LooperSettings& s)
             switch (current)
             {
                 case Empty:       break;
+                case CountingIn:  current = Empty; break;
                 case Recording:   finish(); current = length > 0 ? Stopped : Empty; break;
                 case Playing:
                 case Overdubbing: current = Stopped; break;
@@ -220,6 +274,7 @@ void Looper::process(float* x, int n, const LooperSettings& s)
         case Clear:
             current = Empty;
             length = at = 0;
+            target = barCount = 0;
             playGain = dubGain = 0.0f;
             break;
     }
@@ -230,30 +285,60 @@ void Looper::process(float* x, int n, const LooperSettings& s)
 
     for (int i = 0; i < n; ++i)
     {
+        if (current == CountingIn)
+        {
+            if (counted < countLength)
+            {
+                clickIf(counted++);
+                x[i] += click();
+                continue;
+            }
+            current = Recording;   // the downbeat: it records from this very sample
+        }
+
         if (current == Recording)
         {
+            if (clickThrough) clickIf(at);
             loop[(size_t) at++] = x[i];
-            if (at == (int) loop.size()) { finish(); current = Playing; }   // full: round it goes
+            x[i] += click();   // heard, not recorded
+            if (at == (int) loop.size() || at == target)   // full, or so many bars: round it goes
+            {
+                finish();
+                current = thenDub ? Overdubbing : Playing;
+            }
             continue;
         }
-        if (length == 0) continue;
+
+        if (clickThrough && length > 0 && current != Stopped) clickIf(at);   // its click, on the beat
+        const float heard = click();   // a count called off, or a loop stopped, lets its click ring out
+        if (length == 0) { x[i] += heard; continue; }
 
         playGain = play > playGain ? std::min(play, playGain + step) : std::max(play, playGain - step);
         dubGain = dub > dubGain ? std::min(dub, dubGain + step) : std::max(dub, dubGain - step);
         level += (wantLevel - level) * step;
 
         // stopped and faded out: back to the top, and nothing to do
-        if (playGain == 0.0f && current == Stopped) { at = 0; continue; }
+        if (playGain == 0.0f && current == Stopped) { at = 0; x[i] += heard; continue; }
 
         const float was = loop[(size_t) at];
         if (dubGain > 0.0f) loop[(size_t) at] = was + x[i] * dubGain;
-        x[i] += was * playGain * level;
+        x[i] += was * playGain * level + heard;
         if (++at >= length) at = 0;
     }
 
     stateNow = current;
     lengthNow = current == Recording ? at : length;
     atNow = at;
+    targetNow = target;
+    barsNow = barCount;
+    thenDubNow = thenDub;
+    clickedNow = sinceClick < (long long) (0.1 * fs);
+
+    const double bar = beatLength * beatsInBar;
+    if (current == CountingIn)
+        beatsLeftNow = (int) std::ceil((double) (countLength - counted) / beatLength - 1e-9);
+    else beatsLeftNow = 0;
+    barNow = current == Empty ? 1 : 1 + (int) ((double) at / bar);
 }
 
 } // namespace pedal

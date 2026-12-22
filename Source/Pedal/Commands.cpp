@@ -128,6 +128,15 @@ namespace
               [] (S& s, float v) { s.metro.beats = (float) std::lround(v); } },
             plain("metro-level", "how loud it clicks, -40 to 0 dB", -40, 0, [] (S& s) -> float& { return s.metro.level; }),
             plain("loop-level", "the looper's loop against the guitar, -24 to +6 dB", -24, 6, [] (S& s) -> float& { return s.loop.level; }),
+            { "loop-count", "bars of clicks before the first recording, to start in time: 0 (none) to 4", 0, 4, {},
+              [] (const S& s) { return s.loop.countIn; },
+              [] (S& s, float v) { s.loop.countIn = (float) std::lround(v); } },
+            { "loop-bars", "the first recording's length in bars, at the metronome's tempo and beats: 0 (free: DELAY ends it) to 16", 0, 16, {},
+              [] (const S& s) { return s.loop.bars; },
+              [] (S& s, float v) { s.loop.bars = (float) std::lround(v); } },
+            { "loop-click", "the looper's click: only to count in, or always, through the loop too (it is never recorded)", 0, 1, { "count", "always" },
+              [] (const S& s) { return s.loop.clickAlways ? 1.0f : 0.0f; },
+              [] (S& s, float v) { s.loop.clickAlways = v > 0.5f; } },
         };
         return table;
     }
@@ -162,7 +171,7 @@ namespace
     // the looper as it is: "loop playing, 4.2 s"
     std::string loopShown(const Pedal& p)
     {
-        static const char* const names[] = { "empty", "recording", "playing", "overdubbing", "stopped" };
+        static const char* const names[] = { "empty", "recording", "playing", "overdubbing", "stopped", "counting in" };
         const auto& l = p.loop();
         char text[64];
         std::snprintf(text, sizeof text, "loop %s, %.1f s", names[l.state()], l.seconds());
