@@ -1,8 +1,8 @@
 # MzPedal
 
-**A guitar multi-effect pedal** on a Raspberry Pi Zero 2 W: a **noise gate**, an **octave**, a
-**drive**, a **modulation**, a **delay** and a **reverb**, in that order, each on or off on its own,
-set by its knobs and played; and, to practise with, a **tuner**, a **metronome** and a **looper**.
+**A guitar multi-effect pedal** on a Raspberry Pi Zero 2 W: a **noise gate**, an **octave**, an
+**auto-wah**, a **drive**, a **bit crusher**, a **modulation**, a **delay** and a **reverb** (with a
+**shimmer**), in that order, each on or off on its own, set by its knobs and played; and, to practise with, a **tuner**, a **metronome** and a **looper**.
 
 **Where it is:** the program runs headless, takes the guitar in from a sound card and puts
 the pedal out, and is driven by typed commands. The hardware is designed - a Pi Zero 2 W and a
@@ -22,15 +22,25 @@ and the screen - is next, and will send the same commands.
   one up, with the guitar, a twelve-string. Chords too. The guitar is read back from a short
   delay line slower or faster than it went in, and each time the read head must jump back it
   lands where the wave matches what it is playing, so a held note stays one steady note. It is
-  5 to 35 ms behind the guitar. Set from its mode (below).- **Drive**: `od`, an overdrive in a Tube Screamer's way - the lows kept out of the clipping
+  5 to 35 ms behind the guitar. Set from its mode (below).
+- **Auto-wah**: a resonant filter whose peak follows how hard the strings are hit - up with the
+  pick, down as the note dies - so each note says "wow". In the menu: WAH, and WAH SENS (how
+  much playing opens it), WAH RANGE (how far up it goes) and WAH RES (how sharp, and so how
+  vocal, its peak is). With the octave down, a synth bass.
+- **Drive**: `od`, an overdrive in a Tube Screamer's way - the lows kept out of the clipping
   and the guitar mixed back under it; `dist`, a harder clip with more of the lows in; `fuzz`,
   the most gain and a lopsided clip. The clip is antialiased, so turned right up it does not
   fizz.
+- **Bit crusher**: after the drive, the sound held down to a lower sample rate - so the highs
+  fold back as clangy, metallic tones - and to fewer bits, for the grit of an old sampler or a
+  game console. In the menu: CRUSH, CRUSH BITS (2 to 16), CRUSH RATE (0.5 to 48 kHz) and CRUSH
+  MIX.
 - **Modulation**: `chorus`, `flanger`, `vibrato` or `phaser`.
 - **Delay**: up to two seconds, each repeat darker than the last. Turned, the time glides
   there as a tape's does; `wobble` is a tape's wow. At full feedback the repeats run away, but
   never past full scale.
-- **Reverb**: a feedback delay network, 0.3 s to 10 s.
+- **Reverb**: a feedback delay network, 0.3 s to 10 s. **SHIMMER** in the menu feeds its tail back
+  an octave up, so it rises, octave on octave, into a glowing pad as it fades.
 
 Switched off, the drive and the modulation fade out over 10 ms; the delay and the reverb stop
 taking the guitar in, and what they hold rings out.
@@ -68,8 +78,10 @@ A control alone says where it is; an effect's name alone shows all of it:
 |---|---|
 | `gate` on, off or toggle; `gate-thresh` -90 to -20 dB, `gate-release` 20-1000 ms | the guitar quieter than the threshold is shut out; how long it takes to close |
 | `octave` on, off or toggle; `octave-shift` -2, -1, +1 or +2; `octave-mix` 0-100 | which octave; the guitar to all octave (100 with -1: a bass) |
+| `wah` on, off or toggle; `wah-sens`, `wah-range`, `wah-res` 0-100 | how much playing opens it; how far up; how sharp its peak |
 | `drive` on, off or toggle; `drive-type` od, dist or fuzz | |
 | `drive-gain` 0-100, `drive-tone` 0-100, `drive-level` -24-12 dB | how hard; dark to bright; its output |
+| `crush` on, off or toggle; `crush-bits` 2-16, `crush-rate` 0.5-48 kHz, `crush-mix` 0-100 | the bits and sample rate it is held down to; how much |
 | `mod` on, off or toggle; `mod-type` chorus, flanger, vibrato or phaser | |
 | `mod-rate` 0.05-10 Hz, `mod-depth` 0-100 | how fast and how far it sweeps |
 | `mod-fdbk` 0-100, `mod-mix` 0-100 | the flanger's and the phaser's feedback; the guitar to all modulated |
@@ -77,6 +89,7 @@ A control alone says where it is; an effect's name alone shows all of it:
 | `delay-fdbk` 0-100, `delay-tone` 0-100, `delay-mix` 0-100, `delay-wobble` 0-100 | how many repeats; their tone; how loud; a tape's wow |
 | `reverb` on, off or toggle | |
 | `reverb-decay` 0-100, `reverb-tone` 0-100, `reverb-mix` 0-100, `reverb-pre` 0-100 ms | 0.3 s to 10 s; dark to bright; how loud; the gap before it |
+| `reverb-shimmer` 0-100 | the tail fed back an octave up |
 | `level` -24-12 dB | the pedal's output |
 | `metro` on, off or toggle; `metro-bpm` 30-300 | the metronome, and its tempo (`metro` itself is never saved) |
 | `metro-beats` 1-12, `metro-level` -40-0 dB | beats in a bar, the first accented; how loud it clicks |

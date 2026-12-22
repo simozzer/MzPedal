@@ -72,6 +72,11 @@ namespace
               [] (S& s, float v) { s.octave.shift = (int) std::lround(v); } },
             percent("octave-mix", "the guitar to all octave, 0 to 100: at 100, with -1, a bass", [] (S& s) -> float& { return s.octave.mix; }),
 
+            toggle("wah", "the auto-wah: on, off or toggle", [] (S& s) -> bool& { return s.wah.on; }),
+            percent("wah-sens", "how hard the playing must be to open it, 0 to 100: higher opens it sooner", [] (S& s) -> float& { return s.wah.sens; }),
+            percent("wah-range", "how far up it sweeps, 0 to 100", [] (S& s) -> float& { return s.wah.range; }),
+            percent("wah-res", "how sharp its peak is - how much it quacks - 0 to 100", [] (S& s) -> float& { return s.wah.res; }),
+
             toggle("drive", "the drive: on, off or toggle", [] (S& s) -> bool& { return s.drive.on; }),
             { "drive-type", "od, dist or fuzz: an overdrive, a distortion or a fuzz", 0, 2, { "od", "dist", "fuzz" },
               [] (const S& s) { return (float) s.drive.type; },
@@ -79,6 +84,13 @@ namespace
             percent("drive-gain", "how hard it is driven, 0 to 100", [] (S& s) -> float& { return s.drive.gain; }),
             percent("drive-tone", "dark to bright, 0 to 100", [] (S& s) -> float& { return s.drive.tone; }),
             plain("drive-level", "its output, -24 to +12 dB", -24, 12, [] (S& s) -> float& { return s.drive.level; }),
+
+            toggle("crush", "the bit crusher: on, off or toggle", [] (S& s) -> bool& { return s.crush.on; }),
+            { "crush-bits", "2 to 16: fewer is grittier", 2, 16, {},
+              [] (const S& s) { return s.crush.bits; },
+              [] (S& s, float v) { s.crush.bits = (float) std::lround(v); } },
+            plain("crush-rate", "the sample rate it is held down to, 0.5 to 48 kHz", 0.5f, 48, [] (S& s) -> float& { return s.crush.rate; }),
+            percent("crush-mix", "the guitar to all crushed, 0 to 100", [] (S& s) -> float& { return s.crush.mix; }),
 
             toggle("mod", "the modulation: on, off or toggle", [] (S& s) -> bool& { return s.mod.on; }),
             { "mod-type", "chorus, flanger, vibrato or phaser", 0, 3, { "chorus", "flanger", "vibrato", "phaser" },
@@ -101,6 +113,7 @@ namespace
             percent("reverb-tone", "dark to bright, 0 to 100", [] (S& s) -> float& { return s.reverb.tone; }),
             percent("reverb-mix", "the guitar to all reverb, 0 to 100", [] (S& s) -> float& { return s.reverb.mix; }),
             plain("reverb-pre", "the gap before it, 0 to 100 ms", 0, 100, [] (S& s) -> float& { return s.reverb.predelay; }),
+            percent("reverb-shimmer", "its tail fed back an octave up, rising and glowing, 0 to 100", [] (S& s) -> float& { return s.reverb.shimmer; }),
 
             plain("level", "the pedal's output, -24 to +12 dB", -24, 12, [] (S& s) -> float& { return s.level; }),
 

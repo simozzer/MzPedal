@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <cmath>
 #include <vector>
 
 namespace pedal
@@ -30,6 +31,22 @@ struct OctaveSettings
     bool on = false;
     int shift = 1;          // which: 0 two octaves down, 1 one down, 2 one up, 3 two up
     float mix = 1.0f;       // 0 the guitar alone, 1 the octave alone - a bass, with one down
+};
+
+struct WahSettings
+{
+    bool on = false;
+    float sens = 0.5f;      // how hard the playing must be to open it, 0 to 1: higher opens it sooner
+    float range = 0.6f;     // how far up it sweeps, 0 to 1: 200 Hz to as high as 6.4 kHz
+    float res = 0.6f;       // how sharp its peak is - how much it quacks - 0 to 1
+};
+
+struct CrushSettings
+{
+    bool on = false;
+    float bits = 8.0f;      // 2 to 16: fewer is grittier
+    float rate = 12.0f;     // kHz, 0.5 to 48: the sample rate it is held down to
+    float mix = 1.0f;       // 0 to 1
 };
 
 enum class DriveType { Overdrive, Distortion, Fuzz };
@@ -71,6 +88,7 @@ struct ReverbSettings
     float tone = 0.5f;      // dark to bright
     float mix = 0.25f;
     float predelay = 10.0f; // ms
+    float shimmer = 0.0f;   // 0 to 1: the tail fed back an octave up, so it rises and glows
 };
 
 namespace dsp
@@ -82,7 +100,12 @@ namespace dsp
         void prepare(double fs, double seconds);
         void reset(float v) { value = target = v; }
         void set(float v) { target = v; }
-        float next() { value += (target - value) * k; return value; }
+        float next()
+        {
+            value += (target - value) * k;
+            if (std::fabs(target - value) < 1.0e-6f) value = target;   // there: exactly, not ever nearly
+            return value;
+        }
         float get() const { return value; }
 
     private:
@@ -151,6 +174,9 @@ public:
 
     static float ratio(int shift);   // what the pitch is multiplied by: 0.25, 0.5, 2 or 4
 
+    // one sample through the shifter alone, the octave as prepared: for the shimmer
+    float shifted(float in);
+
 private:
     void use(int shift);             // the head's range, the search and the filters, for one octave
     float landing();                 // where the head should jump to: see process
@@ -169,6 +195,42 @@ private:
     float outA = 0.0f, out1 = 0.0f, out2 = 0.0f;  // and after: going down
     float dip = 1.0f, dipStep = 0.0f;             // the octave dipped while it is changed
     dsp::Glide amount;               // how much of the octave is heard: mix, and on or off
+};
+
+//
+// AN AUTO-WAH, after the octave and before the drive, where a wah pedal goes: a resonant filter
+// whose peak follows how hard the strings are hit - up with the pick, down as the note dies -
+// so each note says "wow". It listens to the guitar's own level; SENS sets how much playing
+// opens it, RANGE how far up it goes, RES how sharp, and so how vocal, its peak is.
+//
+class Wah
+{
+public:
+    void prepare(double fs, const WahSettings&);
+    void process(float* x, int n, const WahSettings&);
+
+private:
+    double fs = 48000.0;
+    float env = 0.0f, attackK = 0.0f, releaseK = 0.0f;   // the guitar's level, followed
+    float s1 = 0.0f, s2 = 0.0f;                          // the filter's two states
+    dsp::Glide through, sens, range, res;
+};
+
+//
+// A BIT CRUSHER, after the drive: the sound held down to a lower sample rate - each sample held
+// until the next is taken, so the highs fold back as clangy metallic tones - and to fewer bits,
+// so it steps, with the grit of an old sampler or a game console.
+//
+class Crush
+{
+public:
+    void prepare(double fs, const CrushSettings&);
+    void process(float* x, int n, const CrushSettings&);
+
+private:
+    double fs = 48000.0;
+    float phase = 0.0f, held = 0.0f;
+    dsp::Glide through, mix;
 };
 
 class Drive
@@ -233,7 +295,10 @@ private:
     float damp[lines] {};
     float lastDecay = -1.0f;
     float loss[lines] {};
-    dsp::Glide send, dry, wet, dampA;
+    dsp::Glide send, dry, wet, dampA, shimmer;
+    Octave up;                       // the shimmer: the tail an octave up, fed back in
+    float shimmerLow = 0.0f, shimmerLowA = 0.0f;   // and its lows taken out, so it does not boom
+    float fed = 0.0f;                // what it feeds back, the next sample
 };
 
 } // namespace pedal

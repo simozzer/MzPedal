@@ -657,6 +657,215 @@ static void octave()
     }
 }
 
+//============================================================================== the auto-wah, the crusher, the shimmer
+
+namespace
+{
+    // how bright a stretch is: its slope's energy against its own - more highs, more slope
+    double brightness(const std::vector<float>& x, size_t from, size_t to)
+    {
+        double e = 1e-20, d = 0.0;
+        for (size_t i = from + 1; i < std::min(to, x.size()); ++i)
+        {
+            e += (double) x[i] * x[i];
+            d += (double) (x[i] - x[i - 1]) * (x[i] - x[i - 1]);
+        }
+        return d / e;
+    }
+
+    double amplitudeAt(const std::vector<float>& x, double hz, size_t from, size_t to)
+    {
+        double s = 0, c = 0, n = 0;
+        for (size_t i = from; i < std::min(to, x.size()); ++i)
+        {
+            const double w = 2.0 * pi * hz * (double) i / fs;
+            s += x[i] * std::sin(w);
+            c += x[i] * std::cos(w);
+            ++n;
+        }
+        return 2.0 * std::sqrt(s * s + c * c) / n;
+    }
+
+    double rmsOf(const std::vector<float>& x, size_t from, size_t to)
+    {
+        double e = 0.0;
+        size_t n = 0;
+        for (size_t i = from; i < std::min(to, x.size()); ++i, ++n) e += (double) x[i] * x[i];
+        return std::sqrt(e / (double) std::max<size_t>(n, 1));
+    }
+}
+
+static void wahCrushShimmer()
+{
+    std::printf("\nTHE AUTO-WAH\n");
+    const size_t ms = (size_t) (fs / 1000.0);
+    {
+        Settings s = allOff();
+        s.wah.res = 1.0f;
+        Pedal p;
+        start(p, s);
+        const auto x = guitar({ { 0.1, 110.0, 0.5f } }, 0.5);
+        const auto out = play(p, x);
+        float apart = 0.0f;
+        for (size_t i = 0; i < x.size(); ++i) apart = std::max(apart, std::fabs(out[i] - x[i]));
+        check(apart == 0.0f, "off, the guitar comes through untouched", fmt("%.2g apart", apart));
+    }
+    {
+        Settings s = allOff();
+        s.wah.on = true;
+        Pedal p;
+        start(p, s);
+        const auto x = guitar({ { 0.1, 110.0, 0.6f } }, 2.0);
+        const auto out = play(p, x);
+        // brighter than the guitar as the string is struck, darker as it dies: it says "wow"
+        const size_t a0 = 105 * ms, a1 = 160 * ms, t0 = 1500 * ms, t1 = 1900 * ms;
+        const double attack = brightness(out, a0, a1) / brightness(x, a0, a1);
+        const double tail = brightness(out, t0, t1) / brightness(x, t0, t1);
+        check(attack > 2.0 * tail, "open as the string is struck, closing as it dies",
+              fmt("%.2f as bright as the guitar at first, %.2f at the end", attack, tail));
+        const double db = 20.0 * std::log10(rmsOf(out, a0, t1) / rmsOf(x, a0, t1));
+        check(finite(out) && std::fabs(db) < 6.0, "about as loud as the guitar", fmt("%+.1f dB", db));
+    }
+    {
+        auto opened = [] (float sens)
+        {
+            Settings s = allOff();
+            s.wah.on = true;
+            s.wah.sens = sens;
+            Pedal p;
+            start(p, s);
+            const auto x = guitar({ { 0.1, 147.0, 0.15f } }, 0.6);
+            const auto out = play(p, x);
+            return brightness(out, (size_t) (0.12 * fs), (size_t) (0.3 * fs));
+        };
+        const double low = opened(0.1f), high = opened(0.9f);
+        check(high > 1.5 * low, "more SENS, a soft note opens it further", fmt("%.3f against %.3f", high, low));
+    }
+    {
+        Settings s = allOff();
+        s.wah.on = true;
+        s.wah.sens = s.wah.range = s.wah.res = 1.0f;
+        Pedal p;
+        start(p, s);
+        auto x = guitar({ { 0.05, 82.4, 1.0f }, { 0.4, 330.0, 1.0f } }, 1.0);
+        for (auto& v : x) v = std::clamp(v * 2.0f, -1.0f, 1.0f);
+        const auto out = play(p, x);
+        check(finite(out) && peak(out) < 4.0f, "all the way up, hit hard: it rings, but holds", fmt("peak %.2f", peak(out)));
+    }
+    {
+        Settings s = allOff();
+        Pedal p;
+        start(p, s);
+        const auto x = sine(196.0, 0.5f, 1.0);
+        const auto out = play(p, x, 64, [&] (long long at)
+        {
+            if (at == (long long) (0.3 * fs) / 64 * 64) { s.wah.on = true; p.setSettings(s); }
+            if (at == (long long) (0.7 * fs) / 64 * 64) { s.wah.on = false; p.setSettings(s); }
+        });
+        check(finite(out) && largestStep(out) < 0.08f, "on and off mid-note: no click", fmt("largest step %.3f", largestStep(out)));
+    }
+
+    std::printf("\nTHE BIT CRUSHER\n");
+    {
+        Settings s = allOff();
+        s.crush.bits = 2.0f;
+        Pedal p;
+        start(p, s);
+        const auto x = guitar({ { 0.1, 110.0, 0.5f } }, 0.5);
+        const auto out = play(p, x);
+        float apart = 0.0f;
+        for (size_t i = 0; i < x.size(); ++i) apart = std::max(apart, std::fabs(out[i] - x[i]));
+        check(apart == 0.0f, "off, the guitar comes through untouched", fmt("%.2g apart", apart));
+    }
+    auto crushed = [] (float bits, float rate, float mix, const std::vector<float>& x)
+    {
+        Settings s = allOff();
+        s.crush.on = true;
+        s.crush.bits = bits;
+        s.crush.rate = rate;
+        s.crush.mix = mix;
+        Pedal p;
+        start(p, s);
+        return play(p, x);
+    };
+    {
+        const auto x = sine(220.0, 0.6f, 0.5);
+        const auto out = crushed(4, 48, 1.0f, x);
+        bool onSteps = true;
+        for (size_t i = (size_t) (0.1 * fs); i < out.size(); ++i)
+            onSteps = onSteps && std::fabs(out[i] * 8.0f - std::round(out[i] * 8.0f)) < 1e-4f;
+        check(onSteps, "4 bits: every sample on one of its steps, an eighth apart");
+    }
+    {
+        const auto out = crushed(16, 6, 1.0f, sine(220.0, 0.6f, 0.6));
+        int changes = 0;
+        for (size_t i = (size_t) (0.2 * fs) + 1; i < (size_t) (0.5 * fs); ++i) changes += out[i] != out[i - 1];
+        check(std::abs(changes - 1800) < 20, "6 kHz: a new sample 6000 times a second", fmt("%d in 0.3 s", changes));
+    }
+    {
+        const auto x = guitar({ { 0.1, 110.0, 0.5f } }, 0.5);
+        const auto out = crushed(16, 48, 1.0f, x);
+        float apart = 0.0f;
+        for (size_t i = (size_t) (0.1 * fs); i < x.size(); ++i) apart = std::max(apart, std::fabs(out[i] - x[i]));
+        check(apart <= 1.0f / 32768.0f, "16 bits at 48 kHz: as good as the guitar", fmt("%.2g apart", apart));
+    }
+    {
+        const auto x = sine(220.0, 0.6f, 0.5);
+        const auto full = crushed(3, 4, 1.0f, x), half = crushed(3, 4, 0.5f, x);
+        float apart = 0.0f;
+        for (size_t i = (size_t) (0.1 * fs); i < x.size(); ++i)
+            apart = std::max(apart, std::fabs(half[i] - 0.5f * (x[i] + full[i])));
+        check(apart < 1e-4f, "half mix: half the guitar, half crushed", fmt("%.2g apart", apart));
+    }
+
+    std::printf("\nTHE SHIMMER\n");
+    auto tailOf = [] (float shimmer, float decay, double seconds, float level)
+    {
+        Settings s = allOff();
+        s.reverb.on = true;
+        s.reverb.mix = 1.0f;
+        s.reverb.decay = decay;
+        s.reverb.shimmer = shimmer;
+        Pedal p;
+        start(p, s);
+        auto x = sine(220.0, level, seconds);
+        for (size_t i = (size_t) (0.4 * fs); i < x.size(); ++i) x[i] = 0.0f;   // a note, then nothing
+        return play(p, x);
+    };
+    {
+        const auto plain = tailOf(0.0f, 0.5f, 3.0, 0.3f), shim = tailOf(0.7f, 0.5f, 3.0, 0.3f);
+        const size_t t0 = (size_t) (1.0 * fs), t1 = (size_t) (2.0 * fs);
+        auto up = [&] (const std::vector<float>& y)
+        {
+            return (amplitudeAt(y, 440.0, t0, t1) + amplitudeAt(y, 880.0, t0, t1)) / (amplitudeAt(y, 220.0, t0, t1) + 1e-9);
+        };
+        check(up(shim) > 5.0 * up(plain) && up(shim) > 0.3, "the tail rises an octave, and another",
+              fmt("an octave or two up, %.2f of the note itself; without it %.3f", up(shim), up(plain)));
+    }
+    {
+        // a loud note held into the longest reverb builds up whatever the shimmer; with it all the
+        // way up, no louder than that, and dying away, not running away
+        const auto y = tailOf(1.0f, 1.0f, 14.0, 0.9f), without = tailOf(0.0f, 1.0f, 14.0, 0.9f);
+        const double early = rmsOf(y, (size_t) (3.0 * fs), (size_t) (4.0 * fs));
+        const double late = rmsOf(y, (size_t) (13.0 * fs), (size_t) (14.0 * fs));
+        check(finite(y) && peak(y) < 1.75f * peak(without) && late < early, "all the way up, the longest decay: it never runs away",
+              fmt("peak %.2f (%.2f without); %.3f at 3 s, %.4f at 13 s", peak(y), peak(without), early, late));
+    }
+    {
+        Settings s = allOff();
+        s.reverb.on = true;
+        Pedal p;
+        start(p, s);
+        const auto x = sine(196.0, 0.5f, 1.4);
+        const auto out = play(p, x, 64, [&] (long long at)
+        {
+            if (at == (long long) (0.4 * fs) / 64 * 64) { s.reverb.shimmer = 1.0f; p.setSettings(s); }
+            if (at == (long long) (0.9 * fs) / 64 * 64) { s.reverb.shimmer = 0.0f; p.setSettings(s); }
+        });
+        check(finite(out) && largestStep(out) < 0.08f, "turned up and down mid-note: no click", fmt("largest step %.3f", largestStep(out)));
+    }
+}
+
 //============================================================================== the gate
 
 static void gate()
@@ -985,10 +1194,12 @@ static void panelChecks()
     for (int i = 0; i < 50; ++i) ui.knob(1, 0, t += 5);
     check(c.get("drive-tone") == "0", "all the way to each end", c.get("drive-tone"));
 
-    // the encoder: the first turn shows the menu, at DRIVE; pushed, the drive switches
+    // the encoder: the first turn shows the menu, at its top (WAH and its settings), four more
+    // reach DRIVE; pushed, the drive switches
     t += 20000;
     c.run("drive off");
     ui.turn(1, t += 100);
+    ui.turn(4, t += 100);
     ui.push(t += 100);
     check(p.settings().drive.on, "the encoder pushed on an effect switches it");
     ui.turn(1, t += 100);   // DRIVE TYPE
@@ -1063,7 +1274,8 @@ static void bench()
     {
         Pedal p;
         Settings s;
-        s.drive.on = s.mod.on = s.delay.on = s.reverb.on = s.octave.on = true;
+        s.drive.on = s.mod.on = s.delay.on = s.reverb.on = s.octave.on = s.wah.on = s.crush.on = true;
+        s.reverb.shimmer = 0.5f;
         s.drive.type = DriveType::Fuzz;
         s.mod.type = ModType::Phaser;
         p.setSettings(s);
@@ -1181,6 +1393,7 @@ int main(int argc, char** argv)
     reverb();
     gate();
     octave();
+    wahCrushShimmer();
     practice();
     looper();
     commands();

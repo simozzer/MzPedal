@@ -52,7 +52,9 @@ void Pedal::prepare(double sampleRate, int block)
 
     gate.prepare(fs, current.gate);
     octave.prepare(fs, current.octave);
+    wah.prepare(fs, current.wah);
     drive.prepare(fs, current.drive);
+    crush.prepare(fs, current.crush);
     mod.prepare(fs, current.mod);
     delay.prepare(fs, current.delay);
     reverb.prepare(fs, current.reverb);
@@ -109,7 +111,7 @@ void Pedal::process(const float* in, float* out, int n)
         {
             const float dry = in[done + i];
             through = target > through ? std::min(target, through + throughStep) : std::max(target, through - throughStep);
-            out[done + i] = dry + (wet[(size_t) i] - dry) * through;
+            out[done + i] = dry * (1.0f - through) + wet[(size_t) i] * through;   // exact at either end
         }
 
         // the loop over it, recorded from it; the clicks over that, not recorded; and all of it
@@ -133,7 +135,9 @@ void Pedal::run(float* x, int n, const Settings& s)
     gateIsOpen = gate.open();
 
     octave.process(x, n, s.octave);
+    wah.process(x, n, s.wah);
     drive.process(x, n, s.drive);
+    crush.process(x, n, s.crush);
     mod.process(x, n, s.mod);
     delay.process(x, n, s.delay);
     reverb.process(x, n, s.reverb);

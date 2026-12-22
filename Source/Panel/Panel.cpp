@@ -56,9 +56,17 @@ const Panel::Knob Panel::knobs[8] = {
 
 // what the encoder reaches: everything the knobs do not
 const Panel::Item Panel::items[] = {
+    { "WAH",          "wah",          Item::Toggle, 0,     "" },
+    { "WAH SENS",     "wah-sens",     Item::Number, 1,     "%" },
+    { "WAH RANGE",    "wah-range",    Item::Number, 1,     "%" },
+    { "WAH RES",      "wah-res",      Item::Number, 1,     "%" },
     { "DRIVE",        "drive",        Item::Toggle, 0,     "" },
     { "DRIVE TYPE",   "drive-type",   Item::Choice, 0,     "" },
     { "DRIVE LEVEL",  "drive-level",  Item::Number, 0.5f,  "DB" },
+    { "CRUSH",        "crush",        Item::Toggle, 0,     "" },
+    { "CRUSH BITS",   "crush-bits",   Item::Number, 1,     "" },
+    { "CRUSH RATE",   "crush-rate",   Item::Number, 0.5f,  "KHZ" },
+    { "CRUSH MIX",    "crush-mix",    Item::Number, 1,     "%" },
     { "MOD",          "mod",          Item::Toggle, 0,     "" },
     { "MOD TYPE",     "mod-type",     Item::Choice, 0,     "" },
     { "MOD RATE",     "mod-rate",     Item::Number, 0.05f, "HZ" },
@@ -71,6 +79,7 @@ const Panel::Item Panel::items[] = {
     { "REVERB DECAY", "reverb-decay", Item::Number, 1,     "%" },
     { "REVERB TONE",  "reverb-tone",  Item::Number, 1,     "%" },
     { "REVERB PRE",   "reverb-pre",   Item::Number, 1,     "MS" },
+    { "SHIMMER",      "reverb-shimmer", Item::Number, 1,   "%" },
     { "GATE",         "gate",         Item::Toggle, 0,     "" },
     { "GATE THRESH",  "gate-thresh",  Item::Number, 1,     "DB" },
     { "GATE RELEASE", "gate-release", Item::Number, 10,    "MS" },

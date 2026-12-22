@@ -20,7 +20,9 @@ struct Settings
 {
     GateSettings gate;
     OctaveSettings octave;
+    WahSettings wah;
     DriveSettings drive;
+    CrushSettings crush;
     ModSettings mod;
     DelaySettings delay;
     ReverbSettings reverb;
@@ -32,9 +34,9 @@ struct Settings
 };
 
 //
-// A guitar multi-effect: one guitar in, mono, through a noise gate, an octave, a drive, a
-// modulation, a delay and a reverb, each on or off on its own, then a level. Besides them, a
-// tuner, a metronome and a looper (Practice.h).
+// A guitar multi-effect: one guitar in, mono, through a noise gate, an octave, an auto-wah, a
+// drive, a bit crusher, a modulation, a delay and a reverb, each on or off on its own, then a
+// level. Besides them, a tuner, a metronome and a looper (Practice.h).
 //
 // The bypass is a soft one: the effects fade out over 5 ms and the guitar comes straight
 // through, so it never clicks. (On the pedal, the relay's true bypass is around all of it.)
@@ -83,7 +85,9 @@ private:
 
     Gate gate;
     Octave octave;
+    Wah wah;
     Drive drive;
+    Crush crush;
     Modulation mod;
     Delay delay;
     Reverb reverb;

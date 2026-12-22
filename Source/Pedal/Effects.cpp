@@ -211,11 +211,41 @@ float Octave::landing()
     return (float) (last - best) + (head - (float) at);   // the head's fraction of a sample kept
 }
 
+float Octave::shifted(float in)
+{
+    // into the line: darkened first, if it is going up
+    in1 += inA * (in - in1);
+    in2 += inA * (in1 - in2);
+    line.push(in2);
+
+    // the head, and, while it jumps, the head it is fading to
+    const float drift = 1.0f - r;   // the head's drift a sample: further behind going down
+    head += drift;
+    float wet = line.read(head);
+    if (fadeAt >= 0)
+    {
+        next += drift;
+        const float t = (float) fadeAt / (float) fadeFor;
+        const float g = 0.5f - 0.5f * std::cos(3.14159265f * t);
+        wet += g * (line.read(next) - wet);
+        if (++fadeAt >= fadeFor) { head = next; fadeAt = -1; }
+    }
+    else if (r < 1.0f ? head >= furthest : head <= nearest)
+    {
+        next = landing();
+        fadeAt = 0;
+    }
+
+    // darkened after, if it went down
+    out1 += outA * (wet - out1);
+    out2 += outA * (out1 - out2);
+    return out2;
+}
+
 void Octave::process(float* x, int n, const OctaveSettings& s)
 {
     const int want = std::clamp(s.shift, 0, 3);
     amount.set(s.on ? std::clamp(s.mix, 0.0f, 1.0f) : 0.0f);
-    const float drift = 1.0f - r;   // the head's drift a sample: further behind going down
 
     // off, and faded out: the line only kept up, so it is ready to come in, and the guitar left be
     if (! s.on && amount.get() < 1.0e-6f)
@@ -233,33 +263,7 @@ void Octave::process(float* x, int n, const OctaveSettings& s)
     for (int i = 0; i < n; ++i)
     {
         const float dry = x[i];
-
-        // into the line: darkened first, if it is going up
-        in1 += inA * (dry - in1);
-        in2 += inA * (in1 - in2);
-        line.push(in2);
-
-        // the head, and, while it jumps, the head it is fading to
-        head += drift;
-        float wet = line.read(head);
-        if (fadeAt >= 0)
-        {
-            next += drift;
-            const float t = (float) fadeAt / (float) fadeFor;
-            const float g = 0.5f - 0.5f * std::cos(3.14159265f * t);
-            wet += g * (line.read(next) - wet);
-            if (++fadeAt >= fadeFor) { head = next; fadeAt = -1; }
-        }
-        else if (r < 1.0f ? head >= furthest : head <= nearest)
-        {
-            next = landing();
-            fadeAt = 0;
-        }
-
-        // darkened after, if it went down
-        out1 += outA * (wet - out1);
-        out2 += outA * (out1 - out2);
-        wet = out2;
+        const float wet = shifted(dry);
 
         // another octave chosen: dipped, changed at the bottom of the dip, and brought back
         if (want != shift)
@@ -271,6 +275,98 @@ void Octave::process(float* x, int n, const OctaveSettings& s)
 
         const float m = amount.next();
         x[i] = dry + m * (dip * wet - dry);
+    }
+}
+
+//============================================================================== Wah
+
+void Wah::prepare(double sampleRate, const WahSettings& s)
+{
+    fs = sampleRate;
+    attackK = (float) (1.0 - std::exp(-1.0 / (0.004 * fs)));    // it opens in a few ms, with the pick
+    releaseK = (float) (1.0 - std::exp(-1.0 / (0.15 * fs)));    // and closes as the note dies
+    env = s1 = s2 = 0.0f;
+    for (auto* g : { &sens, &range, &res }) g->prepare(fs, 0.02);
+    through.prepare(fs, 0.01);
+    sens.reset(s.sens);
+    range.reset(s.range);
+    res.reset(s.res);
+    through.reset(s.on ? 1.0f : 0.0f);
+}
+
+void Wah::process(float* x, int n, const WahSettings& s)
+{
+    through.set(s.on ? 1.0f : 0.0f);
+    sens.set(std::clamp(s.sens, 0.0f, 1.0f));
+    range.set(std::clamp(s.range, 0.0f, 1.0f));
+    res.set(std::clamp(s.res, 0.0f, 1.0f));
+    if (! s.on && through.get() < 1.0e-6f) { env = 0.0f; return; }   // off and faded: the guitar left be
+
+    const float pi = 3.14159265f;
+    const float highest = 0.45f * (float) fs;
+    for (int i = 0; i < n; ++i)
+    {
+        const float dry = x[i];
+
+        // how open: the guitar's level, turned up by SENS (0 to +36 dB) and eased into 0 to 1
+        const float rect = std::fabs(dry);
+        env += (rect > env ? attackK : releaseK) * (rect - env);
+        const float boost = 4.0f * std::exp2(5.98f * sens.next());   // 10^(1.8 sens)
+        const float open = 1.0f - std::exp(-env * boost);
+
+        // where the peak is: from 200 Hz up as many as five octaves, as RANGE allows
+        const float hz = std::min(highest, 200.0f * std::exp2(5.0f * range.next() * open));
+        const float q = 0.7f + 9.3f * res.next();
+
+        // a state-variable filter (trapezoidal, so it sweeps without zipper or blow-up): its
+        // low-pass, resonant at the peak, with its band-pass over it for the wah's vowel
+        const float g = std::tan(pi * hz / (float) fs), k = 1.0f / q;
+        const float a1 = 1.0f / (1.0f + g * (g + k)), a2 = g * a1, a3 = g * a2;
+        const float v3 = dry - s2;
+        const float v1 = a1 * s1 + a2 * v3;
+        const float v2 = s2 + a2 * s1 + a3 * v3;
+        s1 = 2.0f * v1 - s1;
+        s2 = 2.0f * v2 - s2;
+        const float wet = (v2 + 2.0f * k * v1) / (1.0f + 0.15f * q);   // about as loud whatever RES is
+
+        x[i] = dry + through.next() * (wet - dry);
+    }
+}
+
+//============================================================================== Crush
+
+void Crush::prepare(double sampleRate, const CrushSettings& s)
+{
+    fs = sampleRate;
+    phase = 1.0f;   // a sample taken at once
+    held = 0.0f;
+    through.prepare(fs, 0.01);
+    mix.prepare(fs, 0.02);
+    through.reset(s.on ? 1.0f : 0.0f);
+    mix.reset(std::clamp(s.mix, 0.0f, 1.0f));
+}
+
+void Crush::process(float* x, int n, const CrushSettings& s)
+{
+    through.set(s.on ? 1.0f : 0.0f);
+    mix.set(std::clamp(s.mix, 0.0f, 1.0f));
+    if (! s.on && through.get() < 1.0e-6f) return;
+
+    // the steps: 2^(bits - 1) each side of nothing; and how often a sample is taken
+    const float steps = std::exp2(std::clamp(s.bits, 2.0f, 16.0f) - 1.0f);
+    const float take = std::min(1.0f, std::clamp(s.rate, 0.5f, 48.0f) * 1000.0f / (float) fs);
+
+    for (int i = 0; i < n; ++i)
+    {
+        const float dry = x[i];
+        phase += take;
+        if (phase >= 1.0f)
+        {
+            phase -= std::floor(phase);
+            held = std::clamp(std::round(dry * steps) / steps, -1.0f, 1.0f);
+        }
+        const float m = through.next() * mix.next();
+        x[i] = dry * (1.0f - m) + held * m;   // at full mix, exactly what was held
     }
 }
 
@@ -622,6 +718,15 @@ void Reverb::prepare(double sampleRate, const ReverbSettings& s)
     wet.reset(wetOf(s.mix));
     dampA.reset(reverbTone(s, fs));
     lastDecay = -1.0f;
+
+    OctaveSettings oneUp;
+    oneUp.on = true;
+    oneUp.shift = 2;
+    up.prepare(fs, oneUp);
+    shimmer.prepare(fs, 0.05);
+    shimmer.reset(std::clamp(s.shimmer, 0.0f, 1.0f));
+    shimmerLow = fed = 0.0f;
+    shimmerLowA = lowPass(400.0, fs);
 }
 
 void Reverb::process(float* x, int n, const ReverbSettings& s)
@@ -631,6 +736,7 @@ void Reverb::process(float* x, int n, const ReverbSettings& s)
     dry.set(dryOf(mix));
     wet.set(wetOf(mix));
     dampA.set(reverbTone(s, fs));
+    shimmer.set(std::clamp(s.shimmer, 0.0f, 1.0f));
 
     if (s.decay != lastDecay)
     {
@@ -646,7 +752,7 @@ void Reverb::process(float* x, int n, const ReverbSettings& s)
         const float sent = send.next();
 
         pre.push(in);
-        float v = pre.tap(predelay) * sent;
+        float v = pre.tap(predelay) * sent + fed;   // and the shimmer: the tail, an octave up
         for (int k = 0; k < diffusers; ++k)
         {
             const float delayed = diffuser[k].tap(diffuserLength[k]);
@@ -667,6 +773,19 @@ void Reverb::process(float* x, int n, const ReverbSettings& s)
         }
         const float spread = sum * (2.0f / lines);
         for (int j = 0; j < lines; ++j) line[j].push(out[j] - spread + ((j & 1) ? -v : v));
+
+        // the shimmer, for the next sample: what is heard of the tail, an octave up, its lows
+        // taken out, held under full scale, and fed back in - so each time round it climbs
+        // another octave, and darkens and fades as it goes
+        const float sh = shimmer.next();
+        if (sh > 1.0e-4f)
+        {
+            float u = up.shifted(0.3f * heard);
+            shimmerLow += shimmerLowA * (u - shimmerLow);
+            u -= shimmerLow;
+            fed = std::tanh(0.4f * sh * u);
+        }
+        else fed = 0.0f;
 
         x[i] = in * (1.0f + sent * (dry.next() - 1.0f)) + 0.3f * heard * wet.next();
     }
