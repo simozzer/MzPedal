@@ -2,7 +2,8 @@
 # Installed as /etc/default/mzpedal; after changing it:  sudo systemctl restart mzpedal
 #
 # --device   the sound card, by any part of its name: mzpedal --list shows them
-# --buffer   samples a block: 64 is about 1.3 ms at 48 kHz; 32 if the Pi keeps up, 128 if not
+# --buffer   samples a block: 256 is about 5.3 ms at 48 kHz. Smaller is less delay, but more
+#            wake-ups, which the Codec Zero hears as a faint whine
 # --periods  blocks the sound card holds, 2 to 8 (4 if not given). The delay through the pedal is
 #            mostly these: 128 x 2 is about half of 128 x 4. Fewer leaves less time to spare -
 #            dropouts, heard as clicks, mean one more. Each block is a wake-up the codec can hear
@@ -11,7 +12,7 @@
 #
 # A name with a space in it will not do here - give a part of it without one.
 
-MZPEDAL_ARGS="--rate 48000 --buffer 64 --input 1"
+MZPEDAL_ARGS="--rate 48000 --buffer 256 --periods 2 --input 1"
 
 # The settings' own small partition, checked and mounted at /var/lib/mzpedal at each boot by
 # mzpedal-store.service; made again, empty, if it cannot be put right. Without it, a plain

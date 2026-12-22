@@ -171,6 +171,22 @@ Electrical cures, if it is still heard: a ferrite or 10 µH and 470 µF on the 5
 with 100 nF by it; the Codec Zero's grounds to the main board by one route only; 100 Ω in
 series in SDA and SCL at the Pi, to the hub.
 
+## Blocks and periods: less delay, less whine (v0.9.0, December 2026)
+
+JUCE always asks ALSA for four periods, so at 128 samples the sound card held 512, and the
+pedal reported 16 ms through it. Tried by ear, on this pedal:
+
+| Blocks | Periods | Delay reported | Heard |
+|---|---|---|---|
+| 128 | 4 | 16.0 ms | as it was |
+| 64 | 4 | 8.0 ms | more background noise: twice the wake-ups |
+| 128 | 2 | 5.3 ms | tight, no dropouts, the noise as it was |
+| 256 | 2 | 10.7 ms | **less noise, and the delay not felt: kept** |
+
+The build patches JUCE to ask for `MZPEDAL_ALSA_PERIODS`, which `--periods` sets. CPU barely
+moves with the block size (19.4% of one core at 128, 19.8% at 32, everything on), so the
+choice is the whine's, not the Pi's. Set in /etc/default/mzpedal: `--buffer 256 --periods 2`.
+
 ## Next tests
 
 Stage 4: the relay in K1 in place of the links. It must be a TQ2-5V, not a latching TQ2-L.
