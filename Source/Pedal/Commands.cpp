@@ -108,6 +108,7 @@ namespace
               [] (const S& s) { return s.metro.beats; },
               [] (S& s, float v) { s.metro.beats = (float) std::lround(v); } },
             plain("metro-level", "how loud it clicks, -40 to 0 dB", -40, 0, [] (S& s) -> float& { return s.metro.level; }),
+            plain("loop-level", "the looper's loop against the guitar, -24 to +6 dB", -24, 6, [] (S& s) -> float& { return s.loop.level; }),
         };
         return table;
     }
@@ -137,6 +138,16 @@ namespace
             w.push_back(s);
         }
         return w;
+    }
+
+    // the looper as it is: "loop playing, 4.2 s"
+    std::string loopShown(const Pedal& p)
+    {
+        static const char* const names[] = { "empty", "recording", "playing", "overdubbing", "stopped" };
+        const auto& l = p.loop();
+        char text[64];
+        std::snprintf(text, sizeof text, "loop %s, %.1f s", names[l.state()], l.seconds());
+        return text;
     }
 
     bool isEffect(const Control& c) { return c.choices == offOn; }
@@ -174,8 +185,18 @@ std::string Commands::run(const std::string& line)
         for (const auto& c : controls())
             if (isEffect(c)) out += group(c.name, s) + "\n";
         out += "level " + number(s.level) + "\n";
+        out += loopShown(pedal) + "\n";
         out += std::string("bypass ") + (s.bypass ? "on" : "off");
         return out;
+    }
+
+    if (what == "loop")
+    {
+        if (value == "press") pedal.loopPress();
+        else if (value == "stop" || value == "play") pedal.loopStopOrPlay();
+        else if (value == "clear") pedal.loopClear();
+        else if (! value.empty()) return "loop: press (record, play, overdub, play), stop, play or clear";
+        return value.empty() ? loopShown(pedal) : "loop " + value;   // done at the top of the next block
     }
 
     if (what == "bypass")
@@ -267,7 +288,8 @@ std::string Commands::help()
         std::snprintf(line, sizeof line, "  %-13s %s\n", c.name, c.help);
         out += line;
     }
-    out += "  bypass        on, off or toggle\n"
+    out += "  loop          press (record, play, overdub, play), stop, play or clear\n"
+           "  bypass        on, off or toggle\n"
            "And:\n"
            "  show          everything\n"
            "  status        the sound card, the CPU it takes and any dropouts\n"

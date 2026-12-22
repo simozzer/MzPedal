@@ -19,11 +19,12 @@ namespace
     constexpr Ms backHomeAfter = 10000;   // the menu, left alone
     constexpr Ms fastTurn = 60;           // clicks closer than this move a number further
     constexpr Ms holdFor = 600;           // the encoder held this long is a hold, not a push
+    constexpr Ms clearAfter = 1000;       // DELAY held this long in the looper clears it
     constexpr Ms tapsApart = 2000;        // a tap longer than this after the last starts again
     constexpr Ms tunerKeeps = 400;        // a note still shown this long after it was last heard
 
     // the modes the encoder's hold reaches
-    const char* const modeNames[] = { "TUNER", "METRONOME" };
+    const char* const modeNames[] = { "TUNER", "METRONOME", "LOOPER" };
     constexpr int modeCount = (int) (sizeof modeNames / sizeof modeNames[0]);
 
     const char* const noteNames[] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
@@ -148,6 +149,12 @@ void Panel::turn(int detents, Ms now)
             send("metro-bpm", number(std::round(bpm) + (float) (detents * fast)));
             break;
         }
+        case Mode::Looper:
+        {
+            const float db = std::strtof(commands.get("loop-level").c_str(), nullptr);
+            send("loop-level", number(std::round(db) + (float) detents));
+            break;
+        }
     }
 }
 
@@ -168,6 +175,7 @@ void Panel::push(Ms now)
         case Mode::Modes: enter(modeSelected); break;
         case Mode::Tuner: leave(); break;
         case Mode::Metronome: send("metro", "toggle"); break;
+        case Mode::Looper: pedal.loopStopOrPlay(); break;
     }
 }
 
@@ -184,7 +192,8 @@ void Panel::hold(Ms now)
         case Mode::Edit: mode = Mode::Modes; break;
         case Mode::Modes:
         case Mode::Tuner:
-        case Mode::Metronome: leave(); break;
+        case Mode::Metronome:
+        case Mode::Looper: leave(); break;
     }
 }
 
@@ -196,6 +205,19 @@ void Panel::encoderButton(bool down, Ms now)
     buttonDown = down;
 }
 
+void Panel::delayButton(bool down, Ms now)
+{
+    if (down && ! delayDown) { delaySince = now; delayHeld = false; delaySwitch(now); }   // at once: a looper must be on time
+    if (down && ! delayHeld && now - delaySince >= clearAfter && mode == Mode::Looper)
+    {
+        delayHeld = true;
+        pedal.loopClear();
+        message = "CLEARED";
+        messageUntil = now + messageShowsFor;
+    }
+    delayDown = down;
+}
+
 void Panel::enter(int index)
 {
     if (index == 0)
@@ -205,17 +227,24 @@ void Panel::enter(int index)
         tunerHeard = -100000;
         mode = Mode::Tuner;
     }
-    else
+    else if (index == 1)
     {
         tapCount = 0;
         mode = Mode::Metronome;
     }
+    else mode = Mode::Looper;
 }
 
 void Panel::leave()
 {
     if (mode == Mode::Tuner) pedal.setTuning(false);
     if (mode == Mode::Metronome && commands.get("metro") == "on") send("metro", "off");
+    if (mode == Mode::Looper)
+    {
+        const auto state = pedal.loop().state();
+        if (state == pedal::Looper::Recording || state == pedal::Looper::Playing || state == pedal::Looper::Overdubbing)
+            pedal.loopStopOrPlay();   // stopped; the loop kept for next time
+    }
     mode = Mode::Home;
 }
 
@@ -231,6 +260,12 @@ void Panel::delaySwitch(Ms now)
     if (mode == Mode::Metronome)
     {
         tap(now);
+        return;
+    }
+    if (mode == Mode::Looper)
+    {
+        lastInput = now;
+        pedal.loopPress();
         return;
     }
     commands.run("delay toggle");
@@ -289,16 +324,24 @@ void Panel::change(const Item& item, int detents, int fast)
 
 //============================================================================== what goes out
 
-// the relay holds the Pi in while the tuner listens or the metronome clicks, even bypassed: the
-// soft bypass then passes the guitar through clean
+// the relay holds the Pi in while the tuner listens, the metronome clicks or the looper is in use,
+// even bypassed: the soft bypass then passes the guitar through clean
 bool Panel::relay() const
 {
     const auto s = pedal.settings();
-    return ! s.bypass || mode == Mode::Tuner || s.metro.on;
+    const auto loop = pedal.loop().state();
+    const bool looping = loop != pedal::Looper::Empty && loop != pedal::Looper::Stopped;
+    return ! s.bypass || mode == Mode::Tuner || s.metro.on || looping;
 }
+
 bool Panel::delayLed() const
 {
     if (mode == Mode::Metronome) return pedal.clicked();   // in the metronome it flashes the beat
+    if (mode == Mode::Looper)                                // in the looper, lit while it records
+    {
+        const auto state = pedal.loop().state();
+        return state == pedal::Looper::Recording || state == pedal::Looper::Overdubbing;
+    }
     return pedal.settings().delay.on;
 }
 
@@ -328,7 +371,7 @@ void Panel::draw(Screen& s, Ms now)
         return;
     }
 
-    // the menus, left alone, go home; the tuner and the metronome stay until they are left
+    // the menus, left alone, go home; the modes stay until they are left
     const bool menu = mode == Mode::Menu || mode == Mode::Edit || mode == Mode::Modes;
     if (menu && now - lastInput > backHomeAfter) mode = Mode::Home;
 
@@ -340,6 +383,7 @@ void Panel::draw(Screen& s, Ms now)
         case Mode::Modes: drawModes(s); break;
         case Mode::Tuner: drawTuner(s, now); break;
         case Mode::Metronome: drawMetronome(s); break;
+        case Mode::Looper: drawLooper(s); break;
     }
 }
 
@@ -518,6 +562,36 @@ void Panel::drawMetronome(Screen& s)
 
     s.text(0, 56, on ? "PUSH:STOP" : "PUSH:START");
     s.right(56, "TAP:DELAY");
+}
+
+//
+// The looper: what it is doing, large; where it is in the loop, as a bar; how long the loop is;
+// and what DELAY does next.
+//
+void Panel::drawLooper(Screen& s)
+{
+    using L = pedal::Looper;
+    const auto& loop = pedal.loop();
+    const L::State state = loop.state();
+    static const char* const big[] = { "EMPTY", "RECORDING", "PLAYING", "OVERDUB", "STOPPED" };
+    static const char* const next[] = { "DELAY:RECORD", "DELAY:PLAY", "DELAY:DUB", "DELAY:PLAY", "DELAY:PLAY" };
+
+    s.text(0, 0, "LOOPER");
+    s.right(0, commands.get("loop-level") + "DB");
+    s.fill(0, 10, 128, 1);
+    s.centred(16, big[state], 2);
+
+    // the bar: how far round, or, recording, how much of the two minutes is used
+    s.frame(0, 34, 128, 10);
+    const double filled = state == L::Recording ? loop.seconds() / L::longest : state == L::Empty ? 0.0 : loop.through();
+    s.fill(2, 36, (int) std::lround(124.0 * std::clamp(filled, 0.0, 1.0)), 6);
+
+    char text[32];
+    std::snprintf(text, sizeof text, "%.1fS", loop.seconds());
+    s.text(0, 47, text);
+    if (state != L::Empty) s.right(47, "HOLD DELAY:CLEAR");
+    s.text(0, 56, next[state]);
+    if (state != L::Empty) s.right(56, state == L::Stopped ? "PUSH:PLAY" : "PUSH:STOP");
 }
 
 //============================================================================== the encoder and the switches

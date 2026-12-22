@@ -156,4 +156,104 @@ void Metronome::process(float* out, int n, const MetronomeSettings& s)
     litNow = s.on && since < (long long) (0.1 * fs);
 }
 
+//============================================================================== Looper
+
+void Looper::prepare(double sampleRate)
+{
+    fs = sampleRate;
+    loop.assign((size_t) (longest * fs), 0.0f);   // touched now, so it is in memory, and locked
+    length = at = 0;
+    current = Empty;
+    playGain = dubGain = 0.0f;
+    step = (float) (1.0 / (0.005 * fs));
+    request = None;
+    stateNow = Empty;
+    lengthNow = atNow = 0;
+}
+
+double Looper::through() const
+{
+    const int n = lengthNow.load();
+    return n > 0 ? (double) atNow.load() / n : 0.0;
+}
+
+void Looper::finish()
+{
+    length = at;
+    const int fade = std::min(length / 4, (int) (0.002 * fs));
+    for (int i = 0; i < fade; ++i)
+    {
+        const float g = (float) i / (float) fade;
+        loop[(size_t) i] *= g;
+        loop[(size_t) (length - 1 - i)] *= g;
+    }
+    at = 0;
+}
+
+void Looper::process(float* x, int n, const LooperSettings& s)
+{
+    if (loop.empty()) return;
+
+    switch ((Request) request.exchange(None))
+    {
+        case None: break;
+        case Press:
+            switch (current)
+            {
+                case Empty:       at = length = 0; current = Recording; break;
+                case Recording:   finish(); current = length > 0 ? Playing : Empty; break;
+                case Playing:     current = Overdubbing; break;
+                case Overdubbing: current = Playing; break;
+                case Stopped:     at = 0; current = Playing; break;
+            }
+            break;
+        case StopPlay:
+            switch (current)
+            {
+                case Empty:       break;
+                case Recording:   finish(); current = length > 0 ? Stopped : Empty; break;
+                case Playing:
+                case Overdubbing: current = Stopped; break;
+                case Stopped:     at = 0; current = Playing; break;
+            }
+            break;
+        case Clear:
+            current = Empty;
+            length = at = 0;
+            playGain = dubGain = 0.0f;
+            break;
+    }
+
+    const float wantLevel = std::pow(10.0f, std::clamp(s.level, -60.0f, 12.0f) / 20.0f);
+    const float play = current == Playing || current == Overdubbing ? 1.0f : 0.0f;
+    const float dub = current == Overdubbing ? 1.0f : 0.0f;
+
+    for (int i = 0; i < n; ++i)
+    {
+        if (current == Recording)
+        {
+            loop[(size_t) at++] = x[i];
+            if (at == (int) loop.size()) { finish(); current = Playing; }   // full: round it goes
+            continue;
+        }
+        if (length == 0) continue;
+
+        playGain = play > playGain ? std::min(play, playGain + step) : std::max(play, playGain - step);
+        dubGain = dub > dubGain ? std::min(dub, dubGain + step) : std::max(dub, dubGain - step);
+        level += (wantLevel - level) * step;
+
+        // stopped and faded out: back to the top, and nothing to do
+        if (playGain == 0.0f && current == Stopped) { at = 0; continue; }
+
+        const float was = loop[(size_t) at];
+        if (dubGain > 0.0f) loop[(size_t) at] = was + x[i] * dubGain;
+        x[i] += was * playGain * level;
+        if (++at >= length) at = 0;
+    }
+
+    stateNow = current;
+    lengthNow = current == Recording ? at : length;
+    atNow = at;
+}
+
 } // namespace pedal

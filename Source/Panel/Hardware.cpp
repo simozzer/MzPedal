@@ -243,7 +243,7 @@ void Hardware::inputs()
         if (gpio && ! gpio->read(bits)) bits = 0x1F;
         const int clicks = encoder.feed(bits & 1, bits & 2);
         pushed.feed(! (bits & 4), now);
-        const bool delaySw = delayPressed.feed(! (bits & 8), now);
+        delayPressed.feed(! (bits & 8), now);
         const bool onSw = onPressed.feed(! (bits & 16), now);
 
         // a knob every other ms: all eight sixty times a second, and the bus left free half the time
@@ -256,7 +256,7 @@ void Hardware::inputs()
             const std::lock_guard<std::mutex> hold(lock);
             if (clicks != 0) panel.turn(clicks, now);
             panel.encoderButton(pushed.down(), now);   // a push on letting go, or a hold
-            if (delaySw) panel.delaySwitch(now);
+            panel.delayButton(delayPressed.down(), now);   // a press at once; in the looper, a hold clears
             if (onSw) panel.onSwitch(now);
             if (raw >= 0) panel.knob(nextKnob, raw, now);
             relay = panel.relay();

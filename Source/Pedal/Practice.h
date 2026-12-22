@@ -11,7 +11,7 @@ namespace pedal
 {
 
 //
-// What the pedal does besides the effects, to practise with: a tuner and a metronome.
+// What the pedal does besides the effects, to practise with: a tuner, a metronome and a looper.
 //
 
 struct MetronomeSettings
@@ -20,6 +20,11 @@ struct MetronomeSettings
     float bpm = 100.0f;
     float beats = 4.0f;   // in a bar, the first accented; 1 for no accent
     float level = -12.0f; // dB
+};
+
+struct LooperSettings
+{
+    float level = 0.0f;   // dB: the loop against the guitar
 };
 
 //
@@ -84,6 +89,49 @@ private:
 
     std::atomic<bool> syncNow { false }, litNow { false };
     std::atomic<int> beatNow { 0 };
+};
+
+//
+// THE LOOPER: a loop of what the pedal plays, held in memory only - two minutes of it, set aside
+// when the pedal starts (the program locks itself in memory, so none of it is ever swapped out
+// to the SD card), and gone when the pedal stops.
+//
+// One footswitch's worth: press to record, again to play it round, again to overdub, again to
+// play; stopOrPlay() stops it and starts it again from the top; clear() empties it. It records
+// what the pedal plays, effects and all, so the loop keeps its sound whatever is changed after.
+// Each change happens at the top of the next block; each fades over 5 ms, so none clicks.
+//
+class Looper
+{
+public:
+    enum State { Empty, Recording, Playing, Overdubbing, Stopped };
+    static constexpr double longest = 120.0;   // seconds
+
+    void prepare(double fs);   // sets the memory aside: not on the audio thread
+
+    // audio thread: records x, and adds the loop to it
+    void process(float* x, int n, const LooperSettings&);
+
+    // any thread
+    void press() { request = Press; }
+    void stopOrPlay() { request = StopPlay; }
+    void clear() { request = Clear; }
+
+    State state() const { return (State) stateNow.load(); }
+    double seconds() const { return (double) lengthNow.load() / fs; }   // its length; while recording, so far
+    double through() const;                                              // where it is, 0 to 1
+
+private:
+    enum Request { None, Press, StopPlay, Clear };
+    void finish();   // the recording ended: its length set, its ends faded
+
+    double fs = 48000.0;
+    std::vector<float> loop;
+    int length = 0, at = 0;
+    State current = Empty;
+    float playGain = 0.0f, dubGain = 0.0f, step = 0.0f, level = 1.0f;
+
+    std::atomic<int> request { None }, stateNow { Empty }, lengthNow { 0 }, atNow { 0 };
 };
 
 } // namespace pedal

@@ -25,13 +25,16 @@ using Ms = long long;   // a time, in milliseconds, from any fixed start
 //   the knobs       each sets one control, always (Panel::knobs)
 //   the encoder     turn for the menu, then push: an effect switches on or off; anything else
 //                   is chosen, turned, and pushed again to go back. Left alone, back home.
-//                   Held, the modes: the tuner and the metronome; held again, back to the pedal.
+//                   Held, the modes: the tuner, the metronome and the looper; held again,
+//                   back to the pedal.
 //   ON              the whole pedal in or out: bypass, and with it the relay
 //   DELAY           the delay on or off; in the metronome, a tap of the tempo
 //
 //   the tuner       the note played, and how far off; the pedal silent. Pushed, back.
 //   the metronome   turned, the tempo; pushed, it starts and stops. Its beats and level are in
 //                   the menu. Left, it stops.
+//   the looper      DELAY records, plays, overdubs, plays; held, clears. Pushed, it stops and
+//                   plays from the top; turned, the loop's level. Left, it stops; the loop is kept.
 //
 class Panel
 {
@@ -57,6 +60,7 @@ public:
     void push(Ms now);                       // a push and let go
     void hold(Ms now);                       // a push held
     void encoderButton(bool down, Ms now);   // the push switch as it is: tells a push from a hold
+    void delayButton(bool down, Ms now);     // DELAY as it is: a press at once, and in the looper a hold
     void onSwitch(Ms now);
     void delaySwitch(Ms now);
 
@@ -69,7 +73,7 @@ public:
     static std::string knobValue(int index, int raw);
 
 private:
-    enum class Mode { Home, Menu, Edit, Modes, Tuner, Metronome };
+    enum class Mode { Home, Menu, Edit, Modes, Tuner, Metronome, Looper };
 
     struct Item
     {
@@ -94,6 +98,7 @@ private:
     void drawModes(Screen&);
     void drawTuner(Screen&, Ms now);
     void drawMetronome(Screen&);
+    void drawLooper(Screen&);
     void enter(int modeIndex);     // from the modes' list
     void leave();                  // back to the pedal
     void tap(Ms now);
@@ -116,6 +121,8 @@ private:
     // the push switch
     bool buttonDown = false, buttonHeld = false;
     Ms buttonSince = 0;
+    bool delayDown = false, delayHeld = false;
+    Ms delaySince = 0;
 
     int modeSelected = 0;
 

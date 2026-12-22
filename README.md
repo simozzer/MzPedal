@@ -2,7 +2,7 @@
 
 **A guitar multi-effect pedal** on a Raspberry Pi Zero 2 W: a **noise gate**, a **drive**, a
 **modulation**, a **delay** and a **reverb**, in that order, each on or off on its own, set by its knobs and
-played; and, to practise with, a **tuner** and a **metronome**.
+played; and, to practise with, a **tuner**, a **metronome** and a **looper**.
 
 **Where it is:** the program runs headless, takes the guitar in from a sound card and puts
 the pedal out, and is driven by typed commands. The hardware is designed - a Pi Zero 2 W and a
@@ -31,7 +31,7 @@ and the screen - is next, and will send the same commands.
 Switched off, the drive and the modulation fade out over 10 ms; the delay and the reverb stop
 taking the guitar in, and what they hold rings out.
 
-## The tuner and the metronome
+## The tuner, the metronome and the looper
 
 Hold the encoder down for a moment for the modes; push to choose one; hold again to go back
 to the pedal.
@@ -42,6 +42,12 @@ to the pedal.
   and stop, or tap the tempo on the **DELAY** footswitch: the click starts on the taps, and the
   DELAY LED flashes the beat. Its beats in a bar and its level are in the menu (CLICK BEATS,
   CLICK LEVEL). Leaving it stops it; the tempo is kept.
+- **Looper**: up to two minutes, held in memory only - never written to the SD card, and gone
+  when the pedal is switched off. **DELAY** records; pressed again, the loop plays round; again,
+  it overdubs; again, it plays. Hold DELAY for a second to clear it. Push the encoder to stop,
+  and again to play from the top; turn it for the loop's level. It records what the pedal
+  plays, effects and all, so the loop keeps its sound when they are changed. The DELAY LED is
+  lit while it records. Leaving it stops the loop, which is kept until cleared.
 
 ## The commands
 
@@ -66,6 +72,7 @@ A control alone says where it is; an effect's name alone shows all of it:
 | `level` -24-12 dB | the pedal's output |
 | `metro` on, off or toggle; `metro-bpm` 30-300 | the metronome, and its tempo (`metro` itself is never saved) |
 | `metro-beats` 1-12, `metro-level` -40-0 dB | beats in a bar, the first accented; how loud it clicks |
+| `loop` press, stop, play or clear; `loop-level` -24-6 dB | the looper: press is DELAY's (record, play, overdub, play); the loop's level |
 | `bypass` on, off or toggle | a soft bypass: faded over 5 ms, never a click |
 | `show`, `status`, `save`, `help`, `quit` | everything; the sound card, CPU and dropouts |
 

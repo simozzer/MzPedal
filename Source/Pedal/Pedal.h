@@ -24,6 +24,7 @@ struct Settings
     DelaySettings delay;
     ReverbSettings reverb;
     MetronomeSettings metro;
+    LooperSettings loop;
 
     float level = 0.0f;   // the output, dB
     bool bypass = false;
@@ -31,8 +32,8 @@ struct Settings
 
 //
 // A guitar multi-effect: one guitar in, mono, through a noise gate, a drive, a modulation, a
-// delay and a reverb, each on or off on its own, then a level. Besides them, a tuner and a
-// metronome (Practice.h).
+// delay and a reverb, each on or off on its own, then a level. Besides them, a tuner, a
+// metronome and a looper (Practice.h).
 //
 // The bypass is a soft one: the effects fade out over 5 ms and the guitar comes straight
 // through, so it never clicks. (On the pedal, the relay's true bypass is around all of it.)
@@ -67,6 +68,12 @@ public:
     int beat() const { return metronome.beat(); }
     bool clicked() const { return metronome.lit(); }
 
+    // the looper: the footswitch, stop or play, clear; and how it is
+    void loopPress() { looper.press(); }
+    void loopStopOrPlay() { looper.stopOrPlay(); }
+    void loopClear() { looper.clear(); }
+    const Looper& loop() const { return looper; }
+
     // the delay the effects make, in samples: none
     static constexpr int latency() { return 0; }
 
@@ -81,6 +88,7 @@ private:
     dsp::Glide level;
     Tuner tuner;
     Metronome metronome;
+    Looper looper;
     std::atomic<bool> tuning { false };
     float heardAll = 1.0f;   // 0 while tuning, faded
 

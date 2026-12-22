@@ -59,6 +59,7 @@ void Pedal::prepare(double sampleRate, int block)
     level.reset(std::pow(10.0f, current.level / 20.0f));
     tuner.prepare(fs);
     metronome.prepare(fs);
+    looper.prepare(fs);
     heardAll = tuning ? 0.0f : 1.0f;
 
     throughStep = (float) (1.0 / (0.005 * fs));
@@ -110,7 +111,9 @@ void Pedal::process(const float* in, float* out, int n)
             out[done + i] = dry + (wet[(size_t) i] - dry) * through;
         }
 
-        // the clicks over it all, and all of it silenced while tuning
+        // the loop over it, recorded from it; the clicks over that, not recorded; and all of it
+        // silenced while tuning
+        looper.process(out + done, len, current.loop);
         metronome.process(out + done, len, current.metro);
         const float all = tuning.load() ? 0.0f : 1.0f;
         for (int i = 0; i < len; ++i)

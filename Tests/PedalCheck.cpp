@@ -646,6 +646,94 @@ static void practice()
     }
 }
 
+//============================================================================== the looper
+
+static void looper()
+{
+    std::printf("\nTHE LOOPER\n");
+    using L = Looper;
+
+    // half a second recorded, then played round; then a sine overdubbed over one pass; then stopped
+    const size_t half = (size_t) (0.5 * fs);
+    std::vector<float> x((size_t) (3.5 * fs), 0.0f);
+    const auto hiss = noise(0.3f, 0.5);
+    const auto tone = sine(440.0, 0.2f, 0.5);
+    std::copy(hiss.begin(), hiss.end(), x.begin());
+    std::copy(tone.begin(), tone.end(), x.begin() + (long) (4 * half));
+
+    Pedal p;
+    start(p, allOff());
+    L::State recording = L::Empty, playing = L::Empty, dubbing = L::Empty;
+    const auto out = play(p, x, 64, [&] (long long at) {
+        if (at == 0) p.loopPress();
+        if (at == 64) recording = p.loop().state();
+        if (at == (long long) half) p.loopPress();
+        if (at == (long long) half + 64) playing = p.loop().state();
+        if (at == (long long) (4 * half)) p.loopPress();
+        if (at == (long long) (4 * half) + 64) dubbing = p.loop().state();
+        if (at == (long long) (5 * half)) p.loopPress();
+        if (at == (long long) (6 * half)) p.loopStopOrPlay();
+    });
+
+    check(recording == L::Recording && playing == L::Playing && dubbing == L::Overdubbing,
+          "DELAY records, plays it round, and overdubs");
+    check(std::fabs(p.loop().seconds() - 0.5) < 1e-9, "the loop is as long as was recorded", fmt("%.4f s", p.loop().seconds()));
+
+    float apart = 0.0f;
+    for (size_t k = (size_t) (0.01 * fs); k < half - (size_t) (0.01 * fs); ++k) apart = std::max(apart, std::fabs(out[half + k] - hiss[k]));
+    check(apart < 1e-5f, "it plays back what was recorded, sample for sample", fmt("%.2g apart", apart));
+    apart = 0.0f;
+    for (size_t k = (size_t) (0.01 * fs); k < half - (size_t) (0.01 * fs); ++k) apart = std::max(apart, std::fabs(out[5 * half + k] - hiss[k] - tone[k]));
+    check(apart < 1e-5f, "and what was overdubbed, over it", fmt("%.2g apart", apart));
+    check(peak(out, 6 * half + (size_t) (0.01 * fs)) == 0.0f && p.loop().state() == L::Stopped, "stopped, it is silent");
+    check(finite(out) && largestStep(out) < 0.7f, "without a click anywhere", fmt("largest step %.3f", largestStep(out)));
+
+    p.loopClear();
+    play(p, std::vector<float>(64, 0.0f));
+    check(p.loop().state() == L::Empty && p.loop().seconds() == 0.0, "cleared, it is empty");
+
+    // two minutes is all there is: recording on, it starts playing round
+    {
+        Pedal q;
+        start(q, allOff());
+        q.loopPress();
+        play(q, std::vector<float>((size_t) ((L::longest + 1.0) * fs), 0.0f));
+        check(q.loop().state() == L::Playing && std::fabs(q.loop().seconds() - L::longest) < 1e-6,
+              "recording two minutes, it plays round", fmt("%.1f s", q.loop().seconds()));
+    }
+
+    // the panel: LOOPER from the modes; DELAY records and plays; held, clears
+    {
+        Pedal q;
+        Commands c(q);
+        panel::Panel ui(q, c);
+        start(q, allOff());
+        panel::Ms t = 1000;
+        const std::vector<float> block(64, 0.0f);
+        auto press = [&] (panel::Ms forMs) { ui.encoderButton(true, t); for (panel::Ms m = 0; m < forMs; m += 10) ui.encoderButton(true, t += 10); ui.encoderButton(false, t += 10); };
+        auto stamp = [&] (panel::Ms forMs) { ui.delayButton(true, t); for (panel::Ms m = 0; m < forMs; m += 10) ui.delayButton(true, t += 10); ui.delayButton(false, t += 10); play(q, block); };
+
+        press(700);
+        ui.turn(2, t += 100);
+        press(100);
+        stamp(50);
+        const bool rec = q.loop().state() == L::Recording && ui.delayLed();
+        for (int i = 0; i < 100; ++i) play(q, block);
+        stamp(50);
+        check(rec && q.loop().state() == L::Playing && ! ui.delayLed(), "from the modes, DELAY records, lit, then plays");
+        panel::Screen s;
+        ui.draw(s, t += 40);
+        check(s.lit() > 100, "which draws", fmt("%d pixels", s.lit()));
+        stamp(1100);
+        check(q.loop().state() == L::Empty, "and DELAY held clears it");
+        const std::string delayWas = c.get("delay");
+        press(700);
+        ui.delayButton(true, t += 100);
+        ui.delayButton(false, t += 50);
+        check(c.get("delay") != delayWas, "held, the encoder goes back to the pedal, where DELAY is the delay's");
+    }
+}
+
 //============================================================================== the commands
 
 static void commands()
@@ -822,6 +910,7 @@ int main(int argc, char** argv)
     reverb();
     gate();
     practice();
+    looper();
     commands();
     panelChecks();
 
