@@ -15,6 +15,7 @@
 
 #include "Pedal/Commands.h"
 #include "Pedal/Pedal.h"
+#include "Pedal/Store.h"
 
 #include <algorithm>
 #include <atomic>
@@ -87,7 +88,7 @@ const char* usage =
     "  --rate <hz>          the sample rate (48000)\n"
     "  --buffer <samples>   the block size: smaller is less delay, if the Pi keeps up (64)\n"
     "  --input <n>          which input the guitar is on, from 1 (1)\n"
-    "  --settings <file>    where the settings are kept\n"
+    "  --settings <file>    where the settings are kept: as <file>-1 and -2, the newer whole one read\n"
     "  --control <pipe>     Linux: commands from a named pipe too, for the service\n"
     "  --no-panel           Linux: leave the Pi's knobs, footswitches, relay and screen alone\n"
     "\n"
@@ -155,13 +156,14 @@ private:
 };
 
 //
-// The message thread's chores, a few times a second: stopping when asked, saving the settings once they have stopped changing, and the status line kept up to date.
+// The message thread's chores, a few times a second: stopping when asked, saving the settings
+// once they have stopped changing, and the status line kept up to date.
 //
 class Chores final : public juce::Timer
 {
 public:
-    Chores(pedal::Pedal& p, pedal::Commands& c, juce::AudioDeviceManager& d, Audio& a, juce::File f)
-        : pedal(p), commands(c), devices(d), audio(a), file(std::move(f)), saved(p.revision())
+    Chores(pedal::Pedal& p, pedal::Commands& c, juce::AudioDeviceManager& d, Audio& a, pedal::Store& s, juce::File f)
+        : pedal(p), commands(c), devices(d), audio(a), store(s), file(std::move(f)), saved(p.revision())
     {
         updateStatus();
         startTimer(250);
@@ -173,12 +175,14 @@ public:
         return statusLine;
     }
 
-    void saveNow()
+    // to the card, as two copies (Store); `always`, even if nothing has changed
+    void saveNow(bool always = true)
     {
+        if (! always && pedal.revision() == saved) return;
         file.getParentDirectory().createDirectory();
-        // written to a file beside it and moved over it, so a power cut leaves one or the other
-        if (! file.replaceWithText(commands.save()))
-            say("could not save the settings to " + file.getFullPathName());
+        const bool ok = store.write(commands.save());
+        if (! ok && ! failedBefore) say("could not save the settings beside " + file.getFullPathName());
+        failedBefore = ! ok;
         saved = pedal.revision();
     }
 
@@ -190,10 +194,11 @@ public:
             return;
         }
 
-        // saved a second after the last change, so turning a knob is not a stream of writes to the card
+        // saved five seconds after the last change - a knob, a menu setting, a footswitch - so
+        // turning a knob is one write to the card, not a stream of them
         const unsigned now = pedal.revision();
         if (now != lastSeen) { lastSeen = now; quietFor = 0; }
-        else if (now != saved && ++quietFor >= 4) saveNow();
+        else if (now != saved && ++quietFor >= saveAfter) saveNow();
 
         updateStatus();
     }
@@ -223,9 +228,12 @@ private:
     pedal::Commands& commands;
     juce::AudioDeviceManager& devices;
     Audio& audio;
+    pedal::Store& store;
     juce::File file;
     unsigned saved, lastSeen = 0;
     int quietFor = 0;
+    bool failedBefore = false;   // a failure said once, not every five seconds
+    static constexpr int saveAfter = 20;   // timer ticks of a quarter of a second: five seconds
     mutable std::mutex statusLock;
     juce::String statusLine;
 };
@@ -264,10 +272,16 @@ int main(int argc, char* argv[])
 
     pedal::Pedal pedal;
     pedal::Commands commands(pedal);
-    if (o.settings.existsAsFile())
+    // the settings, if any whole ones can be found; if not, the defaults, and it starts anyway
+    pedal::Store store(o.settings.getFullPathName().toStdString());
     {
-        const int failed = commands.load(o.settings.loadFileAsString().toStdString());
-        say("settings from " + o.settings.getFullPathName() + (failed > 0 ? " (" + juce::String(failed) + " lines not understood)" : ""));
+        std::string text, said;
+        if (store.read(text, said))
+        {
+            const int failed = commands.load(text);
+            if (failed > 0) said += " (" + std::to_string(failed) + " lines not understood)";
+        }
+        say(juce::String(said));
     }
 
     if (o.type.isNotEmpty()) devices.setCurrentAudioDeviceType(o.type, false);
@@ -318,7 +332,7 @@ int main(int argc, char* argv[])
     std::signal(SIGTERM, onSignal);
 
     {
-        Chores chores(pedal, commands, devices, audio, o.settings);
+        Chores chores(pedal, commands, devices, audio, store, o.settings);
 
         if (auto* d = devices.getCurrentAudioDevice())
             say("MzPedal on " + d->getName() + " - type help for the commands");
@@ -383,7 +397,7 @@ int main(int argc, char* argv[])
         juce::MessageManager::getInstance()->runDispatchLoop();
 
         devices.removeAudioCallback(&audio);
-        chores.saveNow();
+        chores.saveNow(false);   // only if there is something not yet saved
     }
 
     devices.closeAudioDevice();

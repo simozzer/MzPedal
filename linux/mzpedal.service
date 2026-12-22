@@ -6,8 +6,8 @@
 
 [Unit]
 Description=MzPedal, a guitar multi-effect pedal
-After=sound.target
-Wants=sound.target
+After=sound.target mzpedal-store.service
+Wants=sound.target mzpedal-store.service
 
 [Service]
 Type=simple
@@ -17,7 +17,9 @@ EnvironmentFile=-/etc/default/mzpedal
 
 # the CPU at full speed, so the audio never waits for it to wake up
 ExecStartPre=+/bin/sh -c 'for g in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do echo performance > "$g"; done || true'
-ExecStart=/usr/local/bin/mzpedal --control /run/mzpedal/control $MZPEDAL_ARGS
+# the settings on their own small partition, mounted by mzpedal-store.service (a plain folder
+# if there is none); a --settings in MZPEDAL_ARGS, coming after, wins
+ExecStart=/usr/local/bin/mzpedal --control /run/mzpedal/control --settings /var/lib/mzpedal/settings.txt $MZPEDAL_ARGS
 
 RuntimeDirectory=mzpedal
 RuntimeDirectoryMode=0770

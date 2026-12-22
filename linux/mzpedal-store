@@ -1,0 +1,95 @@
+#!/bin/sh
+#
+# MzPedal's settings partition, at every boot, before the pedal starts:
+#
+#   checked, and put right if it can be (e2fsck);
+#   if it cannot - or has never been made - made again, empty (the pedal then starts from its
+#   defaults, and saves into it as before);
+#   mounted at /var/lib/mzpedal, for the pedal's user.
+#
+# The partition is MZPEDAL_STORE in /etc/default/mzpedal, e.g.
+#   MZPEDAL_STORE=/dev/disk/by-partuuid/9b0aacc9-03
+# Without one, or if it is not there, /var/lib/mzpedal is a plain folder: on a read-only card
+# (the overlay) the settings then last until the power goes, and the pedal starts all the same.
+#
+# Run by mzpedal-store.service:   mzpedal-store <user>
+#
+set -u
+
+user=${1:-root}
+where=/var/lib/mzpedal
+largest=$((64 * 1024 * 1024))   # anything bigger is not this partition, and is never touched
+
+MZPEDAL_STORE=
+[ -f /etc/default/mzpedal ] && . /etc/default/mzpedal
+dev=${MZPEDAL_STORE:-}
+
+mkdir -p "$where"
+mountpoint -q "$where" && umount "$where"
+
+if [ -n "$dev" ]; then
+    # the partition's name appears once the kernel has found the card
+    n=0
+    while [ ! -b "$dev" ] && [ $n -lt 50 ]; do sleep 0.1; n=$((n + 1)); done
+
+    if [ ! -b "$dev" ]; then
+        echo "$dev is not there: the settings in $where on the root file system"
+        dev=
+    else
+        size=$(blockdev --getsize64 "$dev" 2>/dev/null || echo 0)
+        if [ "$size" -le 0 ] || [ "$size" -gt "$largest" ]; then
+            echo "$dev is $size bytes: not the settings partition, so it is left alone"
+            dev=
+        elif grep -q "^$(readlink -f "$dev") " /proc/mounts; then
+            echo "$dev is in use elsewhere, so it is left alone"
+            dev=
+        fi
+    fi
+fi
+
+if [ -n "$dev" ]; then
+    opts=noatime,data=journal,errors=remount-ro
+
+    e2fsck -p "$dev"
+    rc=$?
+    if [ $rc -ge 4 ]; then
+        echo "$dev needs more than a quick repair: e2fsck -fy"
+        e2fsck -fy "$dev"
+        rc=$?
+    fi
+    # its own record of itself spoilt: from one of the copies (made with -b 1024 -g 1024, they
+    # are at the start of groups 1, 3 and 5)
+    for backup in 1025 3073 5121; do
+        [ $rc -ge 4 ] || break
+        echo "$dev: trying the copy of its superblock at block $backup"
+        e2fsck -fy -b $backup -B 1024 "$dev"
+        rc=$?
+    done
+
+    if [ $rc -ge 4 ] || ! mount -t ext4 -o "$opts" "$dev" "$where"; then
+        echo "$dev could not be put right (or was never made): made again, empty"
+        if mkfs.ext4 -F -q -L mzpedal -m 0 -b 1024 -g 1024 "$dev" && mount -t ext4 -o "$opts" "$dev" "$where"; then
+            echo "$dev made and mounted"
+        else
+            echo "$dev could not be made: the settings in $where on the root file system"
+        fi
+    else
+        echo "$dev checked and mounted at $where"
+    fi
+fi
+
+chown "$user" "$where"
+chmod 0755 "$where"
+rm -rf "$where/lost+found" 2>/dev/null || true
+
+# once: the settings from before there was a partition, so nothing set is lost
+if ! ls "$where"/settings*.txt >/dev/null 2>&1; then
+    home=$(getent passwd "$user" | cut -d: -f6)
+    old="$home/.config/MzPedal/settings.txt"
+    if [ -n "$home" ] && [ -f "$old" ]; then
+        cp "$old" "$where/settings.txt" && chown "$user" "$where/settings.txt" && sync
+        echo "the settings from $old copied in"
+    fi
+fi
+
+exit 0

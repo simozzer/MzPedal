@@ -103,6 +103,30 @@ one core the pedal takes, at 32, 64 and 128 samples a block. On a desktop PC it 
 To try it at a desk without the service, stop that (`sudo systemctl stop mzpedal`) and run
 `mzpedal --device <part of the card's name>`, typing the commands.
 
+### The settings on a read-only card
+
+The settings are saved five seconds after the last change, as two copies in
+`/var/lib/mzpedal` (`settings-1.txt` and `settings-2.txt`), each ending with a line that
+checks it. A save goes over the older copy, so a power cut while saving leaves the other one
+whole; at start the newest whole copy is read, and with none the pedal starts from its
+defaults.
+
+With the card read-only (Raspberry Pi OS's overlay file system), `/var/lib/mzpedal` would be in
+memory and lost at each power-off. So it can be a small partition of its own, which
+`mzpedal-store.service` checks with `e2fsck` at each boot, repairs if it can, and otherwise
+makes again, empty, before mounting it. A few MB is plenty; a card written by Raspberry Pi
+Imager usually has some unused before its first partition (`sudo sfdisk -F /dev/mmcblk0`
+lists it). With the overlay off, using that space, here sectors 2048 to 16383:
+
+    sudo dd if=/dev/mmcblk0 of=mbr-backup.bin bs=512 count=1     # the partition table, kept
+    echo "2048,14336,83" | sudo sfdisk --append --no-reread /dev/mmcblk0
+    sudo partx -a --nr 3 /dev/mmcblk0
+    sudo blkid -s PARTUUID -o value /dev/mmcblk0p3              # e.g. 9b0aacc9-03
+
+then in `/etc/default/mzpedal`, `MZPEDAL_STORE=/dev/disk/by-partuuid/<that>`, and
+`sudo systemctl restart mzpedal-store mzpedal`: it is made and mounted, and the settings from
+before are copied onto it. `journalctl -u mzpedal-store` says what it found at each boot.
+
 ## Building
 
 Beside this repository: [JUCE](https://github.com/juce-framework/JUCE) 9.0.2 (`../JUCE`).

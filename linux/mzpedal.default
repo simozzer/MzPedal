@@ -8,3 +8,8 @@
 # A name with a space in it will not do here - give a part of it without one.
 
 MZPEDAL_ARGS="--rate 48000 --buffer 64 --input 1"
+
+# The settings' own small partition, checked and mounted at /var/lib/mzpedal at each boot by
+# mzpedal-store.service; made again, empty, if it cannot be put right. Without it, a plain
+# folder. See the README: "The settings on a read-only card".
+#MZPEDAL_STORE=/dev/disk/by-partuuid/xxxxxxxx-03

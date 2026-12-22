@@ -105,9 +105,8 @@ boot partition is read-only too. Set up with `sudo raspi-config nonint do_overla
 installed `overlayroot` and put `overlayroot=tmpfs` at the front of `/boot/firmware/cmdline.txt`.
 
 What that means:
-- **The pedal's settings are not saved:** each boot starts from the settings saved before the
-  overlay went on. Changes made on the encoder last until the power goes. (The knobs set
-  their controls from where they sit, at every boot, as always.)
+- **The pedal's settings** go to a partition of their own, which the overlay does not cover
+  (since v0.5.0; before it, they lasted only until the power went). See below.
 - The system's logs start again at each boot.
 - The Wi-Fi networks, the home one and the phone's hotspot (WP20), were saved before, so they
   stay.
@@ -120,6 +119,21 @@ What that means:
    upgrade` of the kernel needs.)
 2. Install the release, and set the pedal's settings as they should start.
 3. `sudo raspi-config nonint do_overlayfs 0`, then `sudo reboot`: read-only again.
+
+### The settings partition (v0.5.0)
+
+The card had 7 MB unused before the boot partition (sectors 2048 to 16383, all zeros). It is
+now partition 3, `/dev/mmcblk0p3` (PARTUUID `9b0aacc9-03`), named in `/etc/default/mzpedal` as
+`MZPEDAL_STORE`. At each boot `mzpedal-store.service` checks it with `e2fsck`, repairs it if it
+can (from a copy of its superblock if need be), otherwise makes it again, empty, and mounts it
+at `/var/lib/mzpedal`. The pedal saves there five seconds after the last change, as two copies
+that each check themselves, so a power cut while saving leaves the other whole; with no whole
+copy it starts from its defaults. The settings from before (`~/.config/MzPedal/settings.txt`,
+on the read-only card) are copied in whenever the partition is new.
+
+Tried on a pretend partition before it went on the card: blank (made), good (kept), its
+superblock wiped (repaired from the copy, the settings kept), scrambled (made again), and a
+100 MB device (left alone: anything over 64 MB is never touched).
 
 ## The whine was the Pi's own wake-ups (December 2026)
 

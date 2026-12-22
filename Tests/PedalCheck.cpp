@@ -11,6 +11,7 @@
 #include "Panel/Panel.h"
 #include "Pedal/Commands.h"
 #include "Pedal/Pedal.h"
+#include "Pedal/Store.h"
 
 #include <algorithm>
 #include <chrono>
@@ -18,7 +19,10 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
 #include <random>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -900,6 +904,97 @@ static void bench()
     }
 }
 
+//============================================================================== the settings on the card
+
+void store()
+{
+    std::printf("\nthe settings on the card\n");
+    namespace fs = std::filesystem;
+    const fs::path dir = fs::temp_directory_path() / fmt("mzpedal-check-%d", (int) std::random_device {}() & 0xFFFF);
+    fs::remove_all(dir);
+    fs::create_directories(dir);
+    const std::string file = (dir / "settings.txt").string();
+    const std::string one = (dir / "settings-1.txt").string(), two = (dir / "settings-2.txt").string();
+
+    auto slurp = [] (const std::string& p) { std::ifstream in(p, std::ios::binary); std::ostringstream s; s << in.rdbuf(); return s.str(); };
+    auto spit = [] (const std::string& p, const std::string& t) { std::ofstream(p, std::ios::binary | std::ios::trunc) << t; };
+
+    check(Store::crc("123456789") == 0xCBF43926u, "the check is CRC-32", fmt("%08x", Store::crc("123456789")));
+
+    std::string text, said;
+    check(! Store(file).read(text, said), "nothing there: the defaults", said);
+
+    Store s(file);
+    s.read(text, said);
+    check(s.write("drive on\n"), "a first save is written");
+    check(fs::exists(one) && ! fs::exists(two), "to the first copy");
+    check(s.write("drive off\n") && fs::exists(two), "the next to the other");
+    check(! fs::exists(one + ".new") && ! fs::exists(two + ".new"), "and nothing left half-written beside them");
+
+    check(Store(file).read(text, said) && text == "drive off\n", "read back: the newer", said);
+
+    // the newer spoilt, a byte changed: the older is read
+    std::string spoilt = slurp(two);
+    spoilt[2] ^= 0x20;
+    spit(two, spoilt);
+    check(Store(file).read(text, said) && text == "drive on\n", "the newer spoilt: the older is read", said);
+
+    // cut short, as a power cut in the middle of writing it might
+    spit(two, slurp(one).substr(0, 5));
+    check(Store(file).read(text, said) && text == "drive on\n", "the newer cut short: the older is read");
+
+    // the next save goes over the spoilt one, never the good one
+    {
+        Store t(file);
+        t.read(text, said);
+        const std::string good = slurp(one);
+        check(t.write("drive on\nreverb on\n") && slurp(one) == good, "the next save goes over the spoilt copy, not the good one");
+        check(Store(file).read(text, said) && text == "drive on\nreverb on\n", "and is read back", said);
+    }
+
+    // both spoilt: zeros, as a card can leave a file, and a stray line of rubbish
+    spit(one, std::string(300, '\0'));
+    spit(two, "drive on\n# saved 9 00000000\n");
+    check(! Store(file).read(text, said), "both copies spoilt, no plain file: the defaults", said);
+
+    // the plain file, as saved before there were copies
+    spit(file, "drive-gain 70\n");
+    check(Store(file).read(text, said) && text == "drive-gain 70\n", "both spoilt: the plain file, as saved before", said);
+    fs::remove(one);
+    fs::remove(two);
+    check(Store(file).read(text, said) && text == "drive-gain 70\n", "no copies yet: the plain file", said);
+
+    // whatever rubbish is loaded, the pedal starts, and as it would from the defaults
+    {
+        Pedal p;
+        Commands c(p);
+        const std::string before = c.save();
+        std::string junk(4000, '\0');
+        std::mt19937 rng(7);
+        for (auto& ch : junk) ch = (char) (rng() & 0xFF);
+        const int failed = c.load(junk) + c.load(std::string(500, '\0')) + c.load("drive-gain banana\nzzz 4\n");
+        check(failed > 0 && c.save() == before, "rubbish loaded: the defaults kept, nothing broken", fmt("%d lines not understood", failed));
+    }
+
+    // a whole round: every setting saved, and loaded back the same
+    {
+        Pedal p;
+        Commands c(p);
+        c.run("drive-gain 63");
+        c.run("delay on");
+        c.run("gate-thresh -51");
+        Store w(file);
+        w.read(text, said);
+        w.write(c.save());
+        Pedal q;
+        Commands d(q);
+        Store(file).read(text, said);
+        check(d.load(text) == 0 && d.save() == c.save(), "every setting saved and read back the same");
+    }
+
+    fs::remove_all(dir);
+}
+
 int main(int argc, char** argv)
 {
     std::printf("MzPedal's checks\n");
@@ -912,6 +1007,7 @@ int main(int argc, char** argv)
     practice();
     looper();
     commands();
+    store();
     panelChecks();
 
     if (argc > 1 && std::strcmp(argv[1], "--bench") == 0) bench();

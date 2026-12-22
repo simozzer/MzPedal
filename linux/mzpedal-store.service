@@ -1,0 +1,19 @@
+# MzPedal's settings partition: checked, put right or made again, and mounted at
+# /var/lib/mzpedal before the pedal starts. install.sh fills in @USER@.
+#
+#   journalctl -u mzpedal-store      what it found at boot
+
+[Unit]
+Description=MzPedal's settings partition, checked and mounted
+After=local-fs.target
+Before=mzpedal.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/mzpedal-store @USER@
+ExecStop=-/bin/umount /var/lib/mzpedal
+TimeoutStartSec=120
+
+[Install]
+WantedBy=multi-user.target
