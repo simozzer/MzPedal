@@ -75,7 +75,7 @@ public:
     static std::string knobValue(int index, int raw);
 
 private:
-    enum class Mode { Home, Menu, Edit, Modes, Tuner, Metronome, Looper };
+    enum class Mode { Home, Menu, Edit, Modes, Tuner, Metronome, Looper, Octave };
 
     struct Item
     {
@@ -101,6 +101,7 @@ private:
     void drawTuner(Screen&, Ms now);
     void drawMetronome(Screen&);
     void drawLooper(Screen&);
+    void drawOctave(Screen&);
     void enter(int modeIndex);     // from the modes' list
     void leave();                  // back to the pedal
     void tap(Ms now);

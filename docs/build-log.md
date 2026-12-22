@@ -28,6 +28,9 @@ Progress through [wiring-sheet.md](wiring-sheet.md), what has been fixed, and wh
   with in software, not by rewiring. Seen from the front, the top row is A3 A2 A1 A0 and the
   bottom row A7 A6 A5 A4 (the sheet has A0..A3 and A4..A7, left to right). The knob code must
   read them in that order. All eight read the full range (`~/knobtest.py`).
+- **The footswitches are wired the other way round** from the wiring sheet: the switch under
+  the DELAY LED is on BCM 26 (P37) and the one under the ON LED on BCM 16 (P36). Dealt with in
+  software (v0.6.0, `Hardware.cpp`), not by rewiring.
 - **The panel software is written** (`Source/Panel/`, December 2026): checked on the Pi with
   `PedalCheck`, and its hardware found there (GPIO, the knobs at 0x48, the screen at 0x3D).
   To install: a GitHub build, then the release's package on the Pi.

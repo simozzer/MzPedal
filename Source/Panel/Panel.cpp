@@ -24,7 +24,7 @@ namespace
     constexpr Ms tunerKeeps = 400;        // a note still shown this long after it was last heard
 
     // the modes the encoder's hold reaches
-    const char* const modeNames[] = { "TUNER", "METRONOME", "LOOPER" };
+    const char* const modeNames[] = { "TUNER", "METRONOME", "LOOPER", "OCTAVE" };
     constexpr int modeCount = (int) (sizeof modeNames / sizeof modeNames[0]);
 
     const char* const noteNames[] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
@@ -155,6 +155,14 @@ void Panel::turn(int detents, Ms now)
             send("loop-level", number(std::round(db) + (float) detents));
             break;
         }
+        case Mode::Octave:   // -2, -1, +1, +2: clockwise up
+        {
+            const auto shifts = commands.choices("octave-shift");
+            const auto at = std::find(shifts.begin(), shifts.end(), commands.get("octave-shift"));
+            const int i = at == shifts.end() ? 1 : (int) (at - shifts.begin());
+            send("octave-shift", shifts[(size_t) std::clamp(i + detents, 0, (int) shifts.size() - 1)]);
+            break;
+        }
     }
 }
 
@@ -176,6 +184,9 @@ void Panel::push(Ms now)
         case Mode::Tuner: leave(); break;
         case Mode::Metronome: send("metro", "toggle"); break;
         case Mode::Looper: pedal.loopStopOrPlay(); break;
+        case Mode::Octave:   // the octave alone - a bass, going down - or with the guitar
+            send("octave-mix", std::atoi(commands.get("octave-mix").c_str()) >= 75 ? "50" : "100");
+            break;
     }
 }
 
@@ -193,7 +204,8 @@ void Panel::hold(Ms now)
         case Mode::Modes:
         case Mode::Tuner:
         case Mode::Metronome:
-        case Mode::Looper: leave(); break;
+        case Mode::Looper:
+        case Mode::Octave: leave(); break;
     }
 }
 
@@ -232,7 +244,8 @@ void Panel::enter(int index)
         tapCount = 0;
         mode = Mode::Metronome;
     }
-    else mode = Mode::Looper;
+    else if (index == 2) mode = Mode::Looper;
+    else mode = Mode::Octave;
 }
 
 void Panel::leave()
@@ -266,6 +279,12 @@ void Panel::delaySwitch(Ms now)
     {
         lastInput = now;
         pedal.loopPress();
+        return;
+    }
+    if (mode == Mode::Octave)   // the footswitch for it, so it can come in mid-song
+    {
+        lastInput = now;
+        commands.run("octave toggle");
         return;
     }
     commands.run("delay toggle");
@@ -348,6 +367,7 @@ bool Panel::delayLed() const
         const auto state = pedal.loop().state();
         return state == pedal::Looper::Recording || state == pedal::Looper::Overdubbing;
     }
+    if (mode == Mode::Octave) return pedal.settings().octave.on;   // in the octave, lit while it is on
     return pedal.settings().delay.on;
 }
 
@@ -390,12 +410,14 @@ void Panel::draw(Screen& s, Ms now)
         case Mode::Tuner: drawTuner(s, now); break;
         case Mode::Metronome: drawMetronome(s); break;
         case Mode::Looper: drawLooper(s); break;
+        case Mode::Octave: drawOctave(s); break;
     }
 }
 
 void Panel::drawHome(Screen& s)
 {
     s.text(0, 0, "MZPEDAL");
+    if (commands.get("octave") == "on") s.text(50, 0, "OCT" + commands.get("octave-shift"));   // left on after its mode
     s.right(0, commands.get("bypass") == "on" ? "BYPASS" : "ON");
     s.fill(0, 10, 128, 1);
 
@@ -479,7 +501,7 @@ void Panel::drawModes(Screen& s)
     s.fill(0, 10, 128, 1);
     for (int i = 0; i < modeCount; ++i)
     {
-        const int y = 16 + i * 12;
+        const int y = 14 + i * 10;
         const bool here = i == modeSelected;
         if (here) s.fill(0, y - 1, 128, 10);
         s.text(2, y, modeNames[i], 1, ! here);
@@ -598,6 +620,26 @@ void Panel::drawLooper(Screen& s)
     if (state != L::Empty) s.right(47, "HOLD DELAY:CLEAR");
     s.text(0, 56, next[state]);
     if (state != L::Empty) s.right(56, state == L::Stopped ? "PUSH:PLAY" : "PUSH:STOP");
+}
+
+//
+// The octave: which, large; whether it is alone or with the guitar; and what the controls do.
+// It stays as it is when the mode is left, so it can be set here and played with everything else.
+//
+void Panel::drawOctave(Screen& s)
+{
+    const bool on = commands.get("octave") == "on";
+    s.text(0, 0, "OCTAVE");
+    s.right(0, on ? "ON" : "OFF");
+    s.fill(0, 10, 128, 1);
+
+    s.centred(15, commands.get("octave-shift") + " OCT", 3);
+    const bool alone = std::atoi(commands.get("octave-mix").c_str()) >= 100;
+    const bool down = commands.get("octave-shift")[0] == '-';
+    s.centred(42, alone ? (down ? "OCTAVE ONLY: A BASS" : "OCTAVE ONLY") : "WITH THE GUITAR");
+
+    s.text(0, 56, "PUSH:MIX");
+    s.right(56, on ? "DELAY:OFF" : "DELAY:ON");
 }
 
 //============================================================================== the encoder and the switches

@@ -482,6 +482,181 @@ static void reverb()
     }
 }
 
+//============================================================================== the octave
+
+static void octave()
+{
+    std::printf("\nTHE OCTAVE\n");
+
+    // the part of x at hz, as an amplitude
+    auto at = [] (const std::vector<float>& x, double hz, size_t from)
+    {
+        double s = 0, c = 0, n = 0;
+        for (size_t i = from; i < x.size(); ++i)
+        {
+            const double w = 2.0 * pi * hz * (double) i / fs;
+            s += x[i] * std::sin(w);
+            c += x[i] * std::cos(w);
+            ++n;
+        }
+        return 2.0 * std::sqrt(s * s + c * c) / n;
+    };
+    auto rms = [] (const std::vector<float>& x, size_t from)
+    {
+        double e = 0;
+        for (size_t i = from; i < x.size(); ++i) e += (double) x[i] * x[i];
+        return std::sqrt(e / (double) (x.size() - from));
+    };
+
+    {
+        Settings s = allOff();
+        s.octave.shift = 0;
+        s.octave.mix = 1.0f;
+        Pedal p;
+        start(p, s);
+        const auto x = guitar({ { 0.1, 110.0, 0.5f } }, 0.6);
+        const auto out = play(p, x);
+        float apart = 0.0f;
+        for (size_t i = 0; i < x.size(); ++i) apart = std::max(apart, std::fabs(out[i] - x[i]));
+        check(apart == 0.0f, "off, the guitar comes through untouched", fmt("%.2g apart", apart));
+    }
+
+    // each octave: a note in, its pitch out, measured by the pedal's own tuner
+    const char* names[4] = { "two octaves down", "one octave down", "one octave up", "two octaves up" };
+    const double played[4] = { 330.0, 220.0, 220.0, 220.0 };
+    for (int which = 0; which < 4; ++which)
+    {
+        Settings s = allOff();
+        s.octave.on = true;
+        s.octave.shift = which;
+        s.octave.mix = 1.0f;
+        Pedal p;
+        start(p, s);
+        const auto x = sine(played[which], 0.3f, 1.2);
+        const auto out = play(p, x);
+        const size_t from = (size_t) (0.6 * fs);
+
+        Tuner t;
+        t.prepare(fs);
+        t.feed(out.data() + from, (int) (out.size() - from));
+        const auto heard = t.listen();
+        const double want = played[which] * Octave::ratio(which);
+        const double cents = heard.found ? 1200.0 * std::log2(heard.hz / want) : 9999.0;
+        check(heard.found && std::fabs(cents) < 15.0, names[which],
+              fmt("%.0f Hz in, %.1f Hz out (%.0f wanted)", played[which], heard.found ? heard.hz : 0.0f, want));
+
+        const double db = 20.0 * std::log10(rms(out, from) / rms(x, from));
+        check(finite(out) && std::fabs(db) < 3.0, "  and about as loud", fmt("%+.1f dB", db));
+        check(at(out, played[which], from) < 0.05 * 0.3, "  and the note played is gone",
+              fmt("%.1f%% of it left", 100.0 * at(out, played[which], from) / 0.3));
+    }
+
+    // a plucked string, as a guitar's is - dying away, full of harmonics - an octave down
+    {
+        Settings s = allOff();
+        s.octave.on = true;
+        s.octave.shift = 1;
+        s.octave.mix = 1.0f;
+        Pedal p;
+        start(p, s);
+        const auto x = guitar({ { 0.05, 146.8, 0.5f } }, 1.0);
+        const auto out = play(p, x);
+        Tuner t;
+        t.prepare(fs);
+        const size_t from = (size_t) (0.3 * fs);
+        t.feed(out.data() + from, (int) (0.5 * fs));
+        const auto heard = t.listen();
+        const double cents = heard.found ? 1200.0 * std::log2(heard.hz / 73.4) : 9999.0;
+        check(heard.found && std::fabs(cents) < 15.0, "a plucked D string, an octave down",
+              fmt("%.1f Hz out (73.4 wanted)", heard.found ? heard.hz : 0.0f));
+    }
+
+    // two octaves up costs the most - its head jumps most often - and off, it costs next to nothing
+    {
+        const auto x = guitar({ { 0.0, 110.0, 0.5f }, { 0.5, 196.0, 0.5f } }, 1.0);
+        auto cost = [&x] (bool on)
+        {
+            Octave o;
+            OctaveSettings s;
+            s.on = on;
+            s.shift = 3;
+            o.prepare(fs, s);
+            std::vector<float> b(128);
+            const auto t0 = std::chrono::steady_clock::now();
+            for (int k = 0; k < 10; ++k)
+                for (size_t at = 0; at + 128 <= x.size(); at += 128)
+                {
+                    std::copy(x.begin() + (long) at, x.begin() + (long) at + 128, b.begin());
+                    o.process(b.data(), 128, s);
+                }
+            return 100.0 * std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() / 10.0;
+        };
+        const double on = cost(true), off = cost(false);
+        check(on < 10.0 && off < 1.0, "two octaves up, a few % of one core; off, next to none",
+              fmt("%.2f%% on, %.2f%% off, here", on, off));
+    }
+
+    // half and half: the guitar and the octave under it
+    {
+        Settings s = allOff();
+        s.octave.on = true;
+        s.octave.shift = 1;
+        s.octave.mix = 0.5f;
+        Pedal p;
+        start(p, s);
+        const auto x = sine(220.0, 0.3f, 1.2);
+        const auto out = play(p, x);
+        const size_t from = (size_t) (0.6 * fs);
+        const double guitar = at(out, 220.0, from) / 0.3, under = at(out, 110.0, from) / 0.3;
+        check(guitar > 0.4 && guitar < 0.6 && under > 0.25, "mixed half and half: the guitar and the octave both",
+              fmt("guitar %.2f, octave %.2f", guitar, under));
+    }
+
+    // on, another octave, and off, mid-note: no clicks
+    {
+        Settings s = allOff();
+        s.octave.shift = 1;
+        s.octave.mix = 1.0f;
+        Pedal p;
+        start(p, s);
+        const auto x = sine(196.0, 0.5f, 1.6);
+        const auto out = play(p, x, 64, [&] (long long at)
+        {
+            if (at == (long long) (0.3 * fs) / 64 * 64) { s.octave.on = true; p.setSettings(s); }
+            if (at == (long long) (0.7 * fs) / 64 * 64) { s.octave.shift = 2; p.setSettings(s); }
+            if (at == (long long) (1.1 * fs) / 64 * 64) { s.octave.shift = 0; p.setSettings(s); }
+            if (at == (long long) (1.4 * fs) / 64 * 64) { s.octave.on = false; p.setSettings(s); }
+        });
+        check(finite(out) && largestStep(out) < 0.08f, "on, another octave, then off, mid-note: no click",
+              fmt("largest step %.3f (the note's own %.3f)", largestStep(out), largestStep(x)));
+    }
+
+    // chords: two notes in, both an octave down
+    {
+        Settings s = allOff();
+        s.octave.on = true;
+        s.octave.shift = 1;
+        s.octave.mix = 1.0f;
+        Pedal p;
+        start(p, s);
+        auto x = sine(220.0, 0.2f, 1.2);
+        const auto y = sine(330.0, 0.2f, 1.2);
+        for (size_t i = 0; i < x.size(); ++i) x[i] += y[i];
+        const auto out = play(p, x);
+        const size_t from = (size_t) (0.6 * fs);
+        const double a = at(out, 110.0, from) / 0.2, b = at(out, 165.0, from) / 0.2;
+        check(a > 0.4 && b > 0.4, "a chord: each note an octave down", fmt("%.2f and %.2f of each", a, b));
+    }
+
+    {
+        Pedal p;
+        Commands c(p);
+        check(c.run("octave-shift -2") == "octave-shift -2" && c.run("octave-shift +1") == "octave-shift +1"
+              && c.run("octave-shift 0").rfind("octave-shift: ", 0) == 0,
+              "the commands: octave-shift -2 to +2, and not 0");
+    }
+}
+
 //============================================================================== the gate
 
 static void gate()
@@ -880,14 +1055,15 @@ static void bench()
 {
     std::printf("\nHOW MUCH OF ONE CORE\n");
 
-    // a minute of a riff through every effect at once - the phaser, the dearest modulation -
+    // a minute of a riff through every effect at once - the octave down, the phaser, the dearest
+    // modulation -
     // in the blocks a pedal runs at
     const auto riff = guitar({ { 0.0, 82.4, 0.5f }, { 0.25, 110.0, 0.4f }, { 0.5, 146.8, 0.5f }, { 0.75, 98.0, 0.4f } }, 1.0);
     for (int block : { 32, 64, 128 })
     {
         Pedal p;
         Settings s;
-        s.drive.on = s.mod.on = s.delay.on = s.reverb.on = true;
+        s.drive.on = s.mod.on = s.delay.on = s.reverb.on = s.octave.on = true;
         s.drive.type = DriveType::Fuzz;
         s.mod.type = ModType::Phaser;
         p.setSettings(s);
@@ -1004,6 +1180,7 @@ int main(int argc, char** argv)
     delay();
     reverb();
     gate();
+    octave();
     practice();
     looper();
     commands();

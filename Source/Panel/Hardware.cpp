@@ -23,7 +23,10 @@ namespace panel
 namespace
 {
     // the Pi's pins, by BCM number
-    constexpr unsigned encoderA = 5, encoderB = 6, encoderPush = 17, delaySwitchPin = 16, onSwitchPin = 26;
+    // the footswitches as built: the wiring sheet has DELAY on 16 and ON on 26, but on this pedal
+    // they went in the other way round (docs/build-log.md), so the switch under each LED is
+    // read as that LED's
+    constexpr unsigned encoderA = 5, encoderB = 6, encoderPush = 17, delaySwitchPin = 26, onSwitchPin = 16;
     constexpr unsigned relayPin = 25, delayLedPin = 12;
 
     constexpr int knobBoardAddress = 0x48;

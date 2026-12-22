@@ -66,6 +66,12 @@ namespace
             plain("gate-thresh", "the guitar quieter than this is shut out, -90 to -20 dB", -90, -20, [] (S& s) -> float& { return s.gate.threshold; }),
             plain("gate-release", "how long it takes to close, 20 to 1000 ms", 20, 1000, [] (S& s) -> float& { return s.gate.release; }),
 
+            toggle("octave", "the octave: on, off or toggle", [] (S& s) -> bool& { return s.octave.on; }),
+            { "octave-shift", "-2, -1, +1 or +2 octaves", 0, 3, { "-2", "-1", "+1", "+2" },
+              [] (const S& s) { return (float) s.octave.shift; },
+              [] (S& s, float v) { s.octave.shift = (int) std::lround(v); } },
+            percent("octave-mix", "the guitar to all octave, 0 to 100: at 100, with -1, a bass", [] (S& s) -> float& { return s.octave.mix; }),
+
             toggle("drive", "the drive: on, off or toggle", [] (S& s) -> bool& { return s.drive.on; }),
             { "drive-type", "od, dist or fuzz: an overdrive, a distortion or a fuzz", 0, 2, { "od", "dist", "fuzz" },
               [] (const S& s) { return (float) s.drive.type; },

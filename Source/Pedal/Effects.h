@@ -25,6 +25,13 @@ struct GateSettings
     float release = 150.0f;   // ms: how long it takes to close once the guitar has gone
 };
 
+struct OctaveSettings
+{
+    bool on = false;
+    int shift = 1;          // which: 0 two octaves down, 1 one down, 2 one up, 3 two up
+    float mix = 1.0f;       // 0 the guitar alone, 1 the octave alone - a bass, with one down
+};
+
 enum class DriveType { Overdrive, Distortion, Fuzz };
 enum class ModType { Chorus, Flanger, Vibrato, Phaser };
 
@@ -122,6 +129,46 @@ private:
     bool isOpen = true;
     float gain = 1.0f, attackK = 0.0f;
     dsp::Glide through;
+};
+
+//
+// AN OCTAVE, up or down, after the gate and before the drive: a bass from a guitar, an octave
+// or two under, or a twelve-string's shimmer over it. Chords too, not only single notes.
+//
+// The guitar goes into a short delay line and is read back slower (down) or faster (up) than it
+// went in, so the head drifts further behind, or catches up. Before it goes too far it jumps
+// back - and where it lands is chosen: the place in what was played whose wave best matches
+// what the head is playing now, a whole number of cycles away, crossfaded over a few ms. So a
+// held note comes out as one steady note an octave away, not a warble. The octave down is
+// darkened after, as a bass is; the guitar is darkened before going up, so nothing folds back
+// from over half the sample rate. Changing the octave dips it for a few ms, so it never clicks.
+//
+class Octave
+{
+public:
+    void prepare(double fs, const OctaveSettings&);
+    void process(float* x, int n, const OctaveSettings&);
+
+    static float ratio(int shift);   // what the pitch is multiplied by: 0.25, 0.5, 2 or 4
+
+private:
+    void use(int shift);             // the head's range, the search and the filters, for one octave
+    float landing();                 // where the head should jump to: see process
+
+    double fs = 48000.0;
+    dsp::Line line;
+    int shift = -1;                  // the one being played
+    float r = 0.5f;                  // its ratio
+    float head = 0.0f, next = 0.0f;  // how far behind the head reads, and the one it is fading to
+    int fadeAt = 0, fadeFor = 0;     // through the crossfade, and how long it is; fadeAt < 0: none
+    float nearest = 0.0f, furthest = 0.0f;   // the head's range, samples behind
+    int search = 0, match = 0;       // how far to look for a landing, and how much to compare
+    std::vector<float> now, then;    // for the search: what the head will cross, and where it may land
+    std::vector<double> loudness;    // then's energy, summed from its start
+    float inA = 0.0f, in1 = 0.0f, in2 = 0.0f;     // the low-pass before: going up
+    float outA = 0.0f, out1 = 0.0f, out2 = 0.0f;  // and after: going down
+    float dip = 1.0f, dipStep = 0.0f;             // the octave dipped while it is changed
+    dsp::Glide amount;               // how much of the octave is heard: mix, and on or off
 };
 
 class Drive

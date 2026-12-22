@@ -1,8 +1,8 @@
 # MzPedal
 
-**A guitar multi-effect pedal** on a Raspberry Pi Zero 2 W: a **noise gate**, a **drive**, a
-**modulation**, a **delay** and a **reverb**, in that order, each on or off on its own, set by its knobs and
-played; and, to practise with, a **tuner**, a **metronome** and a **looper**.
+**A guitar multi-effect pedal** on a Raspberry Pi Zero 2 W: a **noise gate**, an **octave**, a
+**drive**, a **modulation**, a **delay** and a **reverb**, in that order, each on or off on its own,
+set by its knobs and played; and, to practise with, a **tuner**, a **metronome** and a **looper**.
 
 **Where it is:** the program runs headless, takes the guitar in from a sound card and puts
 the pedal out, and is driven by typed commands. The hardware is designed - a Pi Zero 2 W and a
@@ -18,7 +18,11 @@ and the screen - is next, and will send the same commands.
   opens at once, and closes over its release when the guitar falls 6 dB under the threshold.
   The delay and the reverb still ring out after it. Set the threshold on the screen (GATE
   THRESH shows what the gate hears, live): just over where the bar sits with the strings muted.
-- **Drive**: `od`, an overdrive in a Tube Screamer's way - the lows kept out of the clipping
+- **Octave**: one or two octaves down or up - one down, on its own, is a bass from a guitar;
+  one up, with the guitar, a twelve-string. Chords too. The guitar is read back from a short
+  delay line slower or faster than it went in, and each time the read head must jump back it
+  lands where the wave matches what it is playing, so a held note stays one steady note. It is
+  5 to 35 ms behind the guitar. Set from its mode (below).- **Drive**: `od`, an overdrive in a Tube Screamer's way - the lows kept out of the clipping
   and the guitar mixed back under it; `dist`, a harder clip with more of the lows in; `fuzz`,
   the most gain and a lopsided clip. The clip is antialiased, so turned right up it does not
   fizz.
@@ -31,7 +35,7 @@ and the screen - is next, and will send the same commands.
 Switched off, the drive and the modulation fade out over 10 ms; the delay and the reverb stop
 taking the guitar in, and what they hold rings out.
 
-## The tuner, the metronome and the looper
+## The tuner, the metronome, the looper and the octave
 
 Hold the encoder down for a moment for the modes; push to choose one; hold again to go back
 to the pedal.
@@ -48,7 +52,10 @@ to the pedal.
   and again to play from the top; turn it for the loop's level. It records what the pedal
   plays, effects and all, so the loop keeps its sound when they are changed. The DELAY LED is
   lit while it records. Leaving it stops the loop, which is kept until cleared.
-
+- **Octave**: turn for which, from two octaves down to two up; push for the octave alone or
+  with the guitar; **DELAY** switches it on and off, and its LED is lit while it is on. It stays
+  as it is when the mode is left, so it plays with everything else, and the home screen shows
+  it (OCT-1).
 ## The commands
 
 One a line, typed at the program, or sent to it while it runs as a service:
@@ -60,6 +67,7 @@ A control alone says where it is; an effect's name alone shows all of it:
 | | |
 |---|---|
 | `gate` on, off or toggle; `gate-thresh` -90 to -20 dB, `gate-release` 20-1000 ms | the guitar quieter than the threshold is shut out; how long it takes to close |
+| `octave` on, off or toggle; `octave-shift` -2, -1, +1 or +2; `octave-mix` 0-100 | which octave; the guitar to all octave (100 with -1: a bass) |
 | `drive` on, off or toggle; `drive-type` od, dist or fuzz | |
 | `drive-gain` 0-100, `drive-tone` 0-100, `drive-level` -24-12 dB | how hard; dark to bright; its output |
 | `mod` on, off or toggle; `mod-type` chorus, flanger, vibrato or phaser | |
@@ -76,9 +84,8 @@ A control alone says where it is; an effect's name alone shows all of it:
 | `bypass` on, off or toggle | a soft bypass: faded over 5 ms, never a click |
 | `show`, `status`, `save`, `help`, `quit` | everything; the sound card, CPU and dropouts |
 
-The settings save themselves a second after they stop changing, written beside the old file
-and moved over it, so pulling the power never leaves them half-written. They are the same
-commands, one a line, in `~/.config/MzPedal/settings.txt`.
+The settings save themselves five seconds after they stop changing, as the same commands, one
+a line: see "The settings on a read-only card", below.
 
 ## On the Pi
 

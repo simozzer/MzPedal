@@ -19,6 +19,7 @@ namespace pedal
 struct Settings
 {
     GateSettings gate;
+    OctaveSettings octave;
     DriveSettings drive;
     ModSettings mod;
     DelaySettings delay;
@@ -31,9 +32,9 @@ struct Settings
 };
 
 //
-// A guitar multi-effect: one guitar in, mono, through a noise gate, a drive, a modulation, a
-// delay and a reverb, each on or off on its own, then a level. Besides them, a tuner, a
-// metronome and a looper (Practice.h).
+// A guitar multi-effect: one guitar in, mono, through a noise gate, an octave, a drive, a
+// modulation, a delay and a reverb, each on or off on its own, then a level. Besides them, a
+// tuner, a metronome and a looper (Practice.h).
 //
 // The bypass is a soft one: the effects fade out over 5 ms and the guitar comes straight
 // through, so it never clicks. (On the pedal, the relay's true bypass is around all of it.)
@@ -81,6 +82,7 @@ private:
     void run(float* x, int n, const Settings&);
 
     Gate gate;
+    Octave octave;
     Drive drive;
     Modulation mod;
     Delay delay;

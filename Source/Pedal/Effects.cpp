@@ -109,6 +109,171 @@ float Gate::level() const
     return 20.0f * std::log10(std::max(env, 1e-5f));
 }
 
+//============================================================================== Octave
+
+float Octave::ratio(int which)
+{
+    static const float ratios[4] = { 0.25f, 0.5f, 2.0f, 4.0f };
+    return ratios[std::clamp(which, 0, 3)];
+}
+
+void Octave::prepare(double sampleRate, const OctaveSettings& s)
+{
+    fs = sampleRate;
+    line.prepare((int) (0.12 * fs));   // the furthest any octave's head goes, and some
+    const size_t most = (size_t) (0.05 * fs);   // the most any octave searches and compares
+    now.assign(most, 0.0f);
+    then.assign(2 * most, 0.0f);
+    loudness.assign(2 * most + 1, 0.0);
+    amount.prepare(fs, 0.01);
+    amount.reset(s.on ? std::clamp(s.mix, 0.0f, 1.0f) : 0.0f);
+    dipStep = (float) (1.0 / (0.005 * fs));   // the dip: 5 ms down, 5 ms up
+    dip = 1.0f;
+    in1 = in2 = out1 = out2 = 0.0f;
+    use(std::clamp(s.shift, 0, 3));
+}
+
+void Octave::use(int which)
+{
+    shift = which;
+    r = ratio(which);
+    const double ms = fs / 1000.0;
+
+    // the crossfade, and the stretch of what was played each head will cross in it - the part
+    // to compare. Going up, the head crosses more than it plays.
+    fadeFor = (int) ((r < 1.0f ? 10.0 : 3.5) * ms);
+    match = std::max((int) (0.0025 * fs), (int) std::lround(r * (float) fadeFor));
+
+    // a landing is looked for within 15 ms - a low E's cycle is 12 - and the head then drifts
+    // for a while before it must jump again: long enough that jumps are few, short enough that
+    // the octave is not late (it is 5 to 35 ms behind the guitar, a little more two octaves up)
+    search = (int) (15.0 * ms);
+    const float drift = (float) ((which == 3 ? 40.0 : 12.5) * ms);
+    nearest = (float) (match + 8);
+    furthest = nearest + (float) search + drift;
+
+    head = r < 1.0f ? nearest : furthest;
+    fadeAt = -1;
+
+    // before, going up: under a quarter of the sample rate once doubled, and as far as a guitar
+    // reaches; after, going down: darker, as a bass is
+    inA = r > 1.0f ? lowPass(9000.0 / r, fs) : 1.0f;
+    outA = r < 1.0f ? lowPass(6000.0 * r, fs) : 1.0f;
+}
+
+//
+// Where to jump: of the places `search` long at the other end of the head's range, the one where
+// what was played best matches what the head is about to cross - the most alike, for the
+// loudness of each. Looked at every other sample first, then each sample around the best.
+//
+float Octave::landing()
+{
+    const int from = r < 1.0f ? (int) nearest : (int) furthest - search;
+    const int at = (int) head;
+    const int last = from + search;   // the furthest behind a landing may be
+
+    // copied out of the ring, in the order they were played, so the sums below run straight
+    // through memory: then[o + k] is the sample a landing `last - o` behind would cross k-th
+    for (int k = 0; k < match; ++k) now[(size_t) k] = line.tap(at - k);
+    const int span = search + match;
+    loudness[0] = 0.0;
+    for (int j = 0; j < span; ++j)
+    {
+        const float v = line.tap(last - j);
+        then[(size_t) j] = v;
+        loudness[(size_t) j + 1] = loudness[(size_t) j] + (double) v * v;
+    }
+
+    const float* a = now.data();
+    const float* b = then.data();
+    auto likeness = [&] (int o, int step)
+    {
+        float ab = 0.0f;
+        for (int k = 0; k < match; k += step) ab += a[k] * b[o + k];
+        const double bb = loudness[(size_t) (o + match)] - loudness[(size_t) o];
+        return (double) ab * step / std::sqrt(bb + 1e-12);
+    };
+
+    int best = 0;
+    double bestLike = -1e30;
+    for (int o = 0; o <= search; o += 3)
+    {
+        const double l = likeness(o, 3);
+        if (l > bestLike) { bestLike = l; best = o; }
+    }
+    const int coarse = best;
+    bestLike = -1e30;
+    for (int o = std::max(0, coarse - 3); o <= std::min(search, coarse + 3); ++o)
+    {
+        const double l = likeness(o, 1);
+        if (l > bestLike) { bestLike = l; best = o; }
+    }
+    return (float) (last - best) + (head - (float) at);   // the head's fraction of a sample kept
+}
+
+void Octave::process(float* x, int n, const OctaveSettings& s)
+{
+    const int want = std::clamp(s.shift, 0, 3);
+    amount.set(s.on ? std::clamp(s.mix, 0.0f, 1.0f) : 0.0f);
+    const float drift = 1.0f - r;   // the head's drift a sample: further behind going down
+
+    // off, and faded out: the line only kept up, so it is ready to come in, and the guitar left be
+    if (! s.on && amount.get() < 1.0e-6f)
+    {
+        if (want != shift) { use(want); dip = 1.0f; }
+        for (int i = 0; i < n; ++i)
+        {
+            in1 += inA * (x[i] - in1);
+            in2 += inA * (in1 - in2);
+            line.push(in2);
+        }
+        return;
+    }
+
+    for (int i = 0; i < n; ++i)
+    {
+        const float dry = x[i];
+
+        // into the line: darkened first, if it is going up
+        in1 += inA * (dry - in1);
+        in2 += inA * (in1 - in2);
+        line.push(in2);
+
+        // the head, and, while it jumps, the head it is fading to
+        head += drift;
+        float wet = line.read(head);
+        if (fadeAt >= 0)
+        {
+            next += drift;
+            const float t = (float) fadeAt / (float) fadeFor;
+            const float g = 0.5f - 0.5f * std::cos(3.14159265f * t);
+            wet += g * (line.read(next) - wet);
+            if (++fadeAt >= fadeFor) { head = next; fadeAt = -1; }
+        }
+        else if (r < 1.0f ? head >= furthest : head <= nearest)
+        {
+            next = landing();
+            fadeAt = 0;
+        }
+
+        // darkened after, if it went down
+        out1 += outA * (wet - out1);
+        out2 += outA * (out1 - out2);
+        wet = out2;
+
+        // another octave chosen: dipped, changed at the bottom of the dip, and brought back
+        if (want != shift)
+        {
+            dip -= dipStep;
+            if (dip <= 0.0f) { dip = 0.0f; use(want); }
+        }
+        else if (dip < 1.0f) dip = std::min(1.0f, dip + dipStep);
+
+        const float m = amount.next();
+        x[i] = dry + m * (dip * wet - dry);
+    }
+}
+
 //============================================================================== Drive
 //
 // The guitar high-passed - how much of its low end reaches the clipping is most of what tells
