@@ -195,6 +195,116 @@ namespace
     }
 }
 
+namespace
+{
+    // one control set from its typed value, held to its range: empty if it was set, else why not
+    std::string setControl(const Control& c, Settings& s, const std::string& value)
+    {
+        if (! c.choices.empty())
+        {
+            float v = -1.0f;
+            for (size_t i = 0; i < c.choices.size(); ++i)
+                if (value == c.choices[i]) v = (float) i;
+            if (v < 0.0f && value == "toggle" && isEffect(c)) v = c.get(s) > 0.5f ? 0.0f : 1.0f;
+            if (v < 0.0f) return std::string(c.name) + ": " + c.help;
+            c.set(s, v);
+            return {};
+        }
+        char* end = nullptr;
+        const float v = std::strtof(value.c_str(), &end);
+        if (end == value.c_str() || *end != '\0' || ! std::isfinite(v))
+            return std::string(c.name) + ": " + c.help;
+        c.set(s, std::clamp(v, c.lo, c.hi));
+        return {};
+    }
+
+    // what a preset sets: the effects, and nothing else
+    bool presetSets(const std::string& name)
+    {
+        for (const std::string e : { "octave", "wah", "drive", "crush", "mod", "delay", "reverb" })
+            if (name == e || name.rfind(e + "-", 0) == 0) return true;
+        return false;
+    }
+
+    std::string effectsOf(const Settings& s)
+    {
+        std::string out;
+        for (const auto& c : controls())
+            if (presetSets(c.name)) out += valueOf(c, s) + " ";
+        return out;
+    }
+
+    // every effect off, and as it was made
+    void effectsOff(Settings& s)
+    {
+        const Settings made;
+        s.octave = made.octave;
+        s.wah = made.wah;
+        s.drive = made.drive;
+        s.crush = made.crush;
+        s.mod = made.mod;
+        s.delay = made.delay;
+        s.reverb = made.reverb;
+        s.octave.on = s.wah.on = s.drive.on = s.crush.on = s.mod.on = s.delay.on = s.reverb.on = false;
+    }
+
+    //
+    // The presets, as the manual's "Twelve sounds to start from": each the commands that make it,
+    // over every effect off.
+    //
+    struct Preset { const char* name; const char* lines; };
+
+    const std::vector<Preset>& presets()
+    {
+        static const std::vector<Preset> list = {
+            { "bass guitar", "octave on|octave-shift -1|octave-mix 100" },
+            { "synth bass", "octave on|octave-shift -1|octave-mix 100|wah on|wah-sens 65|wah-range 50|wah-res 70|"
+                            "drive on|drive-type od|drive-gain 20|drive-tone 40|drive-level 3" },
+            { "12-string", "octave on|octave-shift +1|octave-mix 40|drive on|drive-type od|drive-gain 5|drive-tone 65|drive-level 5|mod on|mod-type chorus|mod-depth 30|mod-rate 0.6|mod-mix 35|"
+                           "reverb on|reverb-mix 30|reverb-decay 40" },
+            { "rock lead", "drive on|drive-type od|drive-gain 65|drive-tone 55|drive-level -6|"
+                           "delay on|delay-time 380|delay-fdbk 30|delay-mix 25|delay-tone 50|reverb on|reverb-mix 20|reverb-decay 40" },
+            { "slap-back", "drive on|drive-type od|drive-gain 20|drive-tone 60|"
+                           "delay on|delay-time 110|delay-fdbk 10|delay-mix 40|delay-wobble 30|reverb on|reverb-mix 15|reverb-decay 20" },
+            { "shimmer pad", "mod on|mod-type chorus|mod-depth 40|mod-rate 0.3|mod-mix 40|"
+                             "delay on|delay-time 450|delay-fdbk 45|delay-mix 25|delay-tone 35|"
+                             "reverb on|reverb-mix 35|reverb-decay 85|reverb-pre 30|reverb-shimmer 50" },
+            { "octave fuzz", "octave on|octave-shift +1|octave-mix 50|drive on|drive-type fuzz|drive-gain 70|drive-tone 45|drive-level -11|"
+                             "reverb on|reverb-mix 20" },
+            { "funk wah", "wah on|wah-sens 55|wah-range 70|wah-res 60|drive on|drive-type od|drive-gain 10|drive-tone 60|drive-level 6|"
+                          "mod on|mod-type phaser|mod-depth 30|mod-rate 0.4|mod-fdbk 20|mod-mix 30|reverb on|reverb-mix 10" },
+            { "eight-bit", "drive on|drive-type fuzz|drive-gain 60|drive-tone 60|drive-level -11|crush on|crush-bits 4|crush-rate 8|crush-mix 100|"
+                           "delay on|delay-time 150|delay-fdbk 25|delay-mix 25" },
+            { "broken radio", "crush on|crush-bits 6|crush-rate 3|crush-mix 70|drive on|drive-type od|drive-gain 30|drive-tone 80|"
+                              "mod on|mod-type vibrato|mod-depth 25|mod-rate 5" },
+            { "jet flanger", "drive on|drive-type dist|drive-gain 55|drive-tone 50|drive-level -5|"
+                             "mod on|mod-type flanger|mod-depth 80|mod-rate 0.15|mod-fdbk 70|mod-mix 50|reverb on|reverb-mix 15" },
+            { "runaway echo", "delay on|delay-time 300|delay-fdbk 90|delay-mix 25|delay-tone 40|delay-wobble 40|"
+                              "reverb on|reverb-mix 30|reverb-decay 60" },
+        };
+        return list;
+    }
+}
+
+std::vector<std::string> Commands::presetNames()
+{
+    std::vector<std::string> names;
+    for (const auto& p : presets()) names.push_back(p.name);
+    return names;
+}
+
+int Commands::presetPlaying() const
+{
+    const std::lock_guard<std::mutex> hold(running);
+    return presetIndex > 0 && effectsOf(pedal.settings()) == presetSound ? presetIndex : 0;
+}
+
+bool Commands::presetCanGoBack() const
+{
+    const std::lock_guard<std::mutex> hold(running);
+    return haveBefore;
+}
+
 std::string Commands::run(const std::string& line)
 {
     const auto w = words(line);
@@ -237,29 +347,64 @@ std::string Commands::run(const std::string& line)
         return std::string("bypass ") + (s.bypass ? "on" : "off");
     }
 
+    if (what == "preset")
+    {
+        const auto& list = presets();
+        if (value.empty())
+        {
+            std::string out = "presets:";
+            for (size_t i = 0; i < list.size(); ++i) out += " " + std::to_string(i + 1) + " " + list[i].name + ",";
+            return out + " and back, to the sound before them";
+        }
+        if (value == "back")
+        {
+            if (! haveBefore) return "preset back: no preset has been chosen";
+            const Settings& was = before;
+            s.octave = was.octave; s.wah = was.wah; s.drive = was.drive; s.crush = was.crush;
+            s.mod = was.mod; s.delay = was.delay; s.reverb = was.reverb;
+            pedal.setSettings(s);
+            haveBefore = false;
+            presetIndex = 0;
+            return "preset back: the sound before the presets";
+        }
+        char* end = nullptr;
+        const long n = std::strtol(value.c_str(), &end, 10);
+        if (end == value.c_str() || *end != '\0' || n < 1 || n > (long) list.size())
+            return "preset: 1 to " + std::to_string(list.size()) + ", or back (preset alone lists them)";
+
+        // the sound as it is, kept to go back to - unless it is a preset's, as that set it
+        if (! haveBefore || presetIndex == 0 || effectsOf(s) != presetSound)
+        {
+            before = s;
+            haveBefore = true;
+        }
+        effectsOff(s);
+        std::string rest = list[(size_t) n - 1].lines;
+        int bad = 0;
+        for (size_t at = 0; at <= rest.size();)
+        {
+            const size_t bar = std::min(rest.find('|', at), rest.size());
+            const auto w = words(rest.substr(at, bar - at));
+            at = bar + 1;
+            bool set = false;
+            if (w.size() == 2)
+                for (const auto& c : controls())
+                    if (w[0] == c.name) set = setControl(c, s, w[1]).empty();
+            if (! set) ++bad;
+        }
+        pedal.setSettings(s);   // all at once
+        presetSound = effectsOf(s);
+        presetIndex = (int) n;
+        return "preset " + std::to_string(n) + ": " + list[(size_t) n - 1].name
+               + (bad > 0 ? " (" + std::to_string(bad) + " of its lines would not set)" : std::string());
+    }
+
     for (const auto& c : controls())
     {
         if (what != c.name) continue;
         if (value.empty()) return isEffect(c) ? group(c.name, s) : std::string(c.name) + " " + valueOf(c, s);
-
-        if (! c.choices.empty())
-        {
-            float v = -1.0f;
-            for (size_t i = 0; i < c.choices.size(); ++i)
-                if (value == c.choices[i]) v = (float) i;
-            if (v < 0.0f && value == "toggle" && isEffect(c)) v = c.get(s) > 0.5f ? 0.0f : 1.0f;
-            if (v < 0.0f) return std::string(c.name) + ": " + c.help;
-            c.set(s, v);
-        }
-        else
-        {
-            char* end = nullptr;
-            const float v = std::strtof(value.c_str(), &end);
-            if (end == value.c_str() || *end != '\0' || ! std::isfinite(v))
-                return std::string(c.name) + ": " + c.help;
-            c.set(s, std::clamp(v, c.lo, c.hi));
-        }
-
+        const std::string wrong = setControl(c, s, value);
+        if (! wrong.empty()) return wrong;
         pedal.setSettings(s);
         return std::string(c.name) + " " + valueOf(c, s);
     }
@@ -317,6 +462,7 @@ std::string Commands::help()
         out += line;
     }
     out += "  loop          press (record, play, overdub, play), stop, play or clear\n"
+           "  preset        1 to 12: a whole sound, every effect set (alone, it lists them); back, to the sound before\n"
            "  bypass        on, off or toggle\n"
            "And:\n"
            "  show          everything\n"

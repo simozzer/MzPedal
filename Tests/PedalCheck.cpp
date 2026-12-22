@@ -1240,6 +1240,90 @@ static void looper()
 
 //============================================================================== the commands
 
+static void presets()
+{
+    std::printf("\nTHE PRESETS\n");
+
+    Pedal p;
+    Commands c(p);
+    start(p, allOff());
+    const auto names = Commands::presetNames();
+    check(names.size() == 12 && c.run("preset").find("12 runaway echo") != std::string::npos, "twelve of them, listed",
+          std::to_string(names.size()));
+
+    // the player's sound: some effects, and their gate, level, tempo and loop set up
+    c.load("drive on\ndrive-gain 33\ndelay on\ndelay-time 500\ngate-thresh -55\nlevel -3\nmetro-bpm 101\nloop-bars 4\nbypass off");
+
+    // every one sets, every line of it, plays something, and never past full scale
+    const auto x = guitar({ { 0.1, 110.0, 0.5f }, { 1.0, 147.0, 0.5f }, { 1.9, 196.0, 0.5f } }, 3.0);
+    int whole = 0, sounds = 0;
+    float loudest = 0.0f;
+    std::string worst;
+    for (size_t n = 1; n <= names.size(); ++n)
+    {
+        const std::string reply = c.run("preset " + std::to_string(n));
+        whole += reply == "preset " + std::to_string(n) + ": " + names[n - 1];
+        Pedal q;
+        start(q, p.settings());
+        const auto out = play(q, x);
+        const float pk = peak(out);
+        sounds += finite(out) && pk > 0.05f;
+        if (pk > loudest) { loudest = pk; worst = names[n - 1]; }
+    }
+    check(whole == 12, "each sets every line of it", fmt("%d of 12", whole));
+    check(sounds == 12 && loudest < 1.0f, "each plays, and none past full scale", fmt("loudest %.2f, %s", loudest, worst.c_str()));
+
+    // one sets every effect, and leaves the player's gate, level, tempo and loop
+    c.run("preset 1");
+    const Settings s = p.settings();
+    check(s.octave.on && s.octave.shift == 1 && s.octave.mix == 1.0f && ! s.drive.on && ! s.delay.on && ! s.reverb.on
+              && ! s.wah.on && ! s.mod.on && ! s.crush.on,
+          "BASS GUITAR: the octave down, alone, and every other effect off");
+    check(s.gate.threshold == -55.0f && s.level == -3.0f && s.metro.bpm == 101.0f && s.loop.bars == 4.0f && ! s.bypass,
+          "the gate, the level, the tempo and the loop left as they were");
+    check(c.presetPlaying() == 1 && c.presetCanGoBack(), "it is the one playing");
+    c.run("preset 6");
+    check(c.presetPlaying() == 6, "another, and that is");
+    c.run("reverb-mix 20");
+    check(c.presetPlaying() == 0, "changed, it is a preset no longer");
+    c.run("preset 4");
+    c.run("preset back");
+    check(p.settings().reverb.mix == 0.2f && p.settings().reverb.shimmer == 0.5f && c.presetPlaying() == 0,
+          "back goes to the sound before the last, as it was changed");
+    c.run("preset 2");
+    c.run("preset 3");
+    c.run("preset back");
+    check(p.settings().reverb.mix == 0.2f && ! c.presetCanGoBack(),
+          "and to the sound from before a run of them, not one of them");
+
+    // the panel: PRESETS from the modes; turned, pushed, it plays; MY SOUND, back
+    {
+        Pedal q;
+        Commands d(q);
+        panel::Panel ui(q, d);
+        start(q, allOff());
+        d.run("delay-time 640");
+        panel::Ms t = 1000;
+        auto press = [&] (panel::Ms forMs) { ui.encoderButton(true, t); for (panel::Ms m = 0; m < forMs; m += 10) ui.encoderButton(true, t += 10); ui.encoderButton(false, t += 10); };
+        press(700);
+        ui.turn(4, t += 100);
+        press(100);
+        ui.turn(2, t += 100);
+        press(100);
+        const bool third = d.presetPlaying() == 3 && q.settings().octave.on;
+        panel::Screen s1;
+        ui.draw(s1, t += 2000);
+        ui.turn(-5, t += 100);
+        press(100);
+        check(third && s1.lit() > 200 && d.presetPlaying() == 0 && q.settings().delay.time == 640.0f && ! q.settings().octave.on,
+              "from the modes: turned and pushed, a preset plays; MY SOUND puts back the sound before");
+        press(700);
+        const bool was = q.settings().delay.on;
+        ui.delaySwitch(t += 100);
+        check(q.settings().delay.on != was, "held, back to the pedal, where DELAY is the delay's");
+    }
+}
+
 static void commands()
 {
     std::printf("\nTHE COMMANDS\n");
@@ -1512,6 +1596,7 @@ int main(int argc, char** argv)
     wahCrushShimmer();
     practice();
     looper();
+    presets();
     commands();
     store();
     panelChecks();

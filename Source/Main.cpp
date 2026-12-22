@@ -19,6 +19,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cstdlib>
 #include <csignal>
 #include <fstream>
 #include <iostream>
@@ -51,6 +52,7 @@ struct Options
     juce::String device, type, control;   // control: a named pipe to take commands from
     double rate = 48000.0;
     int buffer = 64;
+    int periods = 0;   // the blocks the sound card holds; 0, its own way (JUCE: 4)
     int input = 0;   // which input the guitar is on, from 0
     bool list = false, help = false, panel = true;
     juce::File settings = juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory)
@@ -70,6 +72,7 @@ Options parse(int argc, char* argv[])
         else if (a == "--type" && more) o.type = argv[++i];
         else if (a == "--rate" && more) o.rate = juce::String(argv[++i]).getDoubleValue();
         else if (a == "--buffer" && more) o.buffer = juce::String(argv[++i]).getIntValue();
+        else if (a == "--periods" && more) o.periods = juce::jlimit(2, 8, juce::String(argv[++i]).getIntValue());
         else if (a == "--input" && more) o.input = juce::jmax(0, juce::String(argv[++i]).getIntValue() - 1);
         else if (a == "--control" && more) o.control = argv[++i];
         else if (a == "--no-panel") o.panel = false;
@@ -87,6 +90,8 @@ const char* usage =
     "  --type <name>        its kind: ALSA on Linux, Windows Audio or ASIO on Windows\n"
     "  --rate <hz>          the sample rate (48000)\n"
     "  --buffer <samples>   the block size: smaller is less delay, if the Pi keeps up (64)\n"
+    "  --periods <n>        Linux: the blocks the sound card holds, 2 to 8 (4): fewer is less delay,\n"
+    "                       with less time to spare\n"
     "  --input <n>          which input the guitar is on, from 1 (1)\n"
     "  --settings <file>    where the settings are kept: as <file>-1 and -2, the newer whole one read\n"
     "  --control <pipe>     Linux: commands from a named pipe too, for the service\n"
@@ -307,6 +312,12 @@ int main(int argc, char* argv[])
             outName = match(type->getDeviceNames(false));
         }
     }
+
+    // JUCE asks ALSA for four blocks; the build patches it to ask for this many instead (see
+    // .github/workflows/linux.yml), which is most of the delay through the pedal
+   #if JUCE_LINUX
+    if (o.periods > 0) setenv("MZPEDAL_ALSA_PERIODS", std::to_string(o.periods).c_str(), 1);
+   #endif
 
     juce::AudioDeviceManager::AudioDeviceSetup want;
     want.inputDeviceName = inName;

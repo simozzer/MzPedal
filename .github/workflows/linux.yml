@@ -52,6 +52,15 @@ jobs:
       - name: JUCE, beside the repository
         run: git clone --depth 1 --branch "$JUCE_TAG" https://github.com/juce-framework/JUCE ../JUCE
 
+      # JUCE asks ALSA for four blocks, always: most of the delay through the pedal. Patched to
+      # ask for MZPEDAL_ALSA_PERIODS instead, which mzpedal --periods sets (4 when it is not set)
+      - name: JUCE's ALSA periods, from mzpedal --periods
+        run: |
+          f=../JUCE/modules/juce_audio_devices/native/juce_ALSA_linux.cpp
+          grep -q 'unsigned int periods = 4;' "$f"
+          perl -pi -e 's/unsigned int periods = 4;/unsigned int periods = [] { const char* e = std::getenv ("MZPEDAL_ALSA_PERIODS"); const int n = e != nullptr ? std::atoi (e) : 4; return (unsigned int) (n >= 2 && n <= 8 ? n : 4); }();/' "$f"
+          grep -n 'MZPEDAL_ALSA_PERIODS' "$f"
+
       - name: Build
         run: |
           set -o pipefail

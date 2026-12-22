@@ -45,9 +45,22 @@ public:
 
     static std::string help();
 
+    // THE PRESETS: whole sounds, "preset 3". One sets every effect - all off, but for its own -
+    // and leaves the gate, the level, the metronome and the looper as they are: they are the
+    // player's guitar and room, not the sound. The sound before the first is kept, for "preset
+    // back"; changed after one, it is kept again before the next.
+    static std::vector<std::string> presetNames();   // from preset 1
+    int presetPlaying() const;   // the preset playing, unchanged since it was chosen; 0, none
+    bool presetCanGoBack() const;
+
 private:
     Pedal& pedal;
-    std::mutex running;
+    mutable std::mutex running;
+
+    Settings before;            // the sound before the presets
+    bool haveBefore = false;
+    std::string presetSound;    // the effects as the last preset set them
+    int presetIndex = 0;
 };
 
 } // namespace pedal

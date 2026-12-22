@@ -4,6 +4,9 @@
 **auto-wah**, a **drive**, a **bit crusher**, a **modulation**, a **delay** and a **reverb** (with a
 **shimmer**), in that order, each on or off on its own, set by its knobs and played; and, to practise with, a **tuner**, a **metronome** and a **looper**.
 
+**The user manual**, to print: [docs/MzPedal-user-manual.pdf](docs/MzPedal-user-manual.pdf) - getting
+started, each effect, the practice modes, combining effects and the presets ([its source](docs/manual/)).
+
 **Where it is:** the program runs headless, takes the guitar in from a sound card and puts
 the pedal out, and is driven by typed commands. The hardware is designed - a Pi Zero 2 W and a
 Codec Zero in a Hammond 1590X, with eight knobs, an encoder and a screen, two footswitches,
@@ -45,7 +48,7 @@ and the screen - is next, and will send the same commands.
 Switched off, the drive and the modulation fade out over 10 ms; the delay and the reverb stop
 taking the guitar in, and what they hold rings out.
 
-## The tuner, the metronome, the looper and the octave
+## The tuner, the metronome, the looper, the octave and the presets
 
 Hold the encoder down for a moment for the modes; push to choose one; hold again to go back
 to the pedal.
@@ -76,6 +79,10 @@ to the pedal.
   with the guitar; **DELAY** switches it on and off, and its LED is lit while it is on. It stays
   as it is when the mode is left, so it plays with everything else, and the home screen shows
   it (OCT-1).
+- **Presets**: twelve whole sounds, the user manual's "Twelve sounds to start from" - turn to
+  pick, push to load. Each sets every effect at once, all off but its own, and leaves the gate,
+  LEVEL, the metronome and the looper as they are. MY SOUND, at the top, puts back the sound
+  from before them. Changed after, a preset is the player's own sound, kept like any other.
 ## The commands
 
 One a line, typed at the program, or sent to it while it runs as a service:
@@ -105,6 +112,7 @@ A control alone says where it is; an effect's name alone shows all of it:
 | `metro-beats` 1-12, `metro-level` -40-0 dB | beats in a bar, the first accented; how loud it clicks |
 | `loop` press, stop, play or clear; `loop-level` -24-6 dB | the looper: press is DELAY's (record, play, overdub, play); the loop's level |
 | `loop-count` 0-4, `loop-bars` 0-16, `loop-click` count or always | bars counted in (0, none); the first recording's bars (0, free); the click for the count only, or through the loop |
+| `preset` 1-12 or back | a whole sound, every effect set (`preset` alone lists them); back to the sound before them |
 | `bypass` on, off or toggle | a soft bypass: faded over 5 ms, never a click |
 | `show`, `status`, `save`, `help`, `quit` | everything; the sound card, CPU and dropouts |
 
@@ -122,7 +130,7 @@ That installs it as a service that starts at boot, and starts again if it ever s
 real-time priority for the audio and the CPU held at full speed. Then:
 
     mzpedal --list                  the sound cards there are
-    sudo nano /etc/default/mzpedal  which one, and the block size
+    sudo nano /etc/default/mzpedal  which one, the block size and how many the card holds
     sudo systemctl restart mzpedal
     journalctl -u mzpedal -f        what it says
     echo status > /run/mzpedal/control

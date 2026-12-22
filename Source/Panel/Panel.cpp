@@ -25,7 +25,7 @@ namespace
     constexpr Ms tunerKeeps = 400;        // a note still shown this long after it was last heard
 
     // the modes the encoder's hold reaches
-    const char* const modeNames[] = { "TUNER", "METRONOME", "LOOPER", "OCTAVE" };
+    const char* const modeNames[] = { "TUNER", "METRONOME", "LOOPER", "OCTAVE", "PRESETS" };
     constexpr int modeCount = (int) (sizeof modeNames / sizeof modeNames[0]);
 
     const char* const noteNames[] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
@@ -191,6 +191,9 @@ void Panel::turn(int detents, Ms now)
             send("octave-shift", shifts[(size_t) std::clamp(i + detents, 0, (int) shifts.size() - 1)]);
             break;
         }
+        case Mode::Presets:
+            presetRow = std::clamp(presetRow + detents, 0, (int) pedal::Commands::presetNames().size());
+            break;
     }
 }
 
@@ -218,6 +221,15 @@ void Panel::push(Ms now)
         case Mode::Octave:   // the octave alone - a bass, going down - or with the guitar
             send("octave-mix", std::atoi(commands.get("octave-mix").c_str()) >= 75 ? "50" : "100");
             break;
+        case Mode::Presets:   // the one picked, all at once; or the sound before them
+        {
+            if (presetRow > 0) commands.run("preset " + std::to_string(presetRow));
+            else if (commands.presetCanGoBack()) commands.run("preset back");
+            else break;
+            message = presetRow > 0 ? upper(pedal::Commands::presetNames()[(size_t) presetRow - 1]) : "MY SOUND";
+            messageUntil = now + messageShowsFor;
+            break;
+        }
     }
 }
 
@@ -236,7 +248,8 @@ void Panel::hold(Ms now)
         case Mode::Tuner:
         case Mode::Metronome:
         case Mode::Looper:
-        case Mode::Octave: leave(); break;
+        case Mode::Octave:
+        case Mode::Presets: leave(); break;
     }
 }
 
@@ -280,7 +293,12 @@ void Panel::enter(int index)
         loopRow = 0;
         mode = Mode::Looper;
     }
-    else mode = Mode::Octave;
+    else if (index == 3) mode = Mode::Octave;
+    else
+    {
+        presetRow = std::max(1, commands.presetPlaying());   // where it was left, or the first
+        mode = Mode::Presets;
+    }
 }
 
 void Panel::leave()
@@ -448,6 +466,7 @@ void Panel::draw(Screen& s, Ms now)
         case Mode::Metronome: drawMetronome(s); break;
         case Mode::Looper: drawLooper(s); break;
         case Mode::Octave: drawOctave(s); break;
+        case Mode::Presets: drawPresets(s); break;
     }
 }
 
@@ -536,9 +555,11 @@ void Panel::drawModes(Screen& s)
 {
     s.text(0, 0, "MODES");
     s.fill(0, 10, 128, 1);
-    for (int i = 0; i < modeCount; ++i)
+    constexpr int rows = 4;   // the rest scrolled to
+    const int first = std::clamp(modeSelected - 1, 0, std::max(0, modeCount - rows));
+    for (int i = first; i < std::min(modeCount, first + rows); ++i)
     {
-        const int y = 14 + i * 10;
+        const int y = 14 + (i - first) * 10;
         const bool here = i == modeSelected;
         if (here) s.fill(0, y - 1, 128, 10);
         s.text(2, y, modeNames[i], 1, ! here);
@@ -696,6 +717,34 @@ void Panel::drawLooper(Screen& s)
     s.right(47, ending ? (loop.thenDubs() ? "THEN DUB" : "THEN PLAY") : "HOLD:CLEAR");
     s.text(0, 56, ending ? (loop.thenDubs() ? "DELAY:PLAY" : "DELAY:DUB") : next[state]);
     s.right(56, state == L::Stopped ? "PUSH:PLAY" : "PUSH:STOP");
+}
+
+//
+// The presets: the list, the one picked lit and the one playing marked. MY SOUND, at the top, is
+// the sound from before them - marked while it is what plays.
+//
+void Panel::drawPresets(Screen& s)
+{
+    const auto names = pedal::Commands::presetNames();
+    const int count = (int) names.size() + 1;
+    const int playing = commands.presetPlaying();
+    const bool mine = ! commands.presetCanGoBack() && playing == 0;
+
+    s.text(0, 0, "PRESETS");
+    s.right(0, "PUSH:LOAD");
+    s.fill(0, 10, 128, 1);
+
+    constexpr int rows = 5;
+    const int first = std::clamp(presetRow - rows / 2, 0, count - rows);
+    for (int r = 0; r < rows; ++r)
+    {
+        const int i = first + r;
+        const int y = 13 + r * 10;
+        const bool here = i == presetRow;
+        if (here) s.fill(0, y, 128, 10);
+        s.text(2, y + 1, i == 0 ? std::string("MY SOUND") : std::to_string(i) + " " + upper(names[(size_t) i - 1]), 1, ! here);
+        if (i == 0 ? mine : i == playing) s.text(126 - Screen::textWidth("ON"), y + 1, "ON", 1, ! here);
+    }
 }
 
 //

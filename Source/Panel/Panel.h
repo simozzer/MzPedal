@@ -25,8 +25,8 @@ using Ms = long long;   // a time, in milliseconds, from any fixed start
 //   the knobs       each sets one control, always (Panel::knobs)
 //   the encoder     turn for the menu, then push: an effect switches on or off; anything else
 //                   is chosen, turned, and pushed again to go back. Left alone, back home.
-//                   Held, the modes: the tuner, the metronome and the looper; held again,
-//                   back to the pedal.
+//                   Held, the modes: the tuner, the metronome, the looper, the octave and the
+//                   presets; held again, back to the pedal.
 //   ON              the whole pedal in or out: bypass, and with it the relay
 //   DELAY           the delay on or off; in the metronome, a tap of the tempo
 //
@@ -37,6 +37,8 @@ using Ms = long long;   // a time, in milliseconds, from any fixed start
 //                   plays from the top; turned, the loop's level. Left, it stops; the loop is kept.
 //                   Empty, it is set up: pushed, the next of COUNT IN, LENGTH, TEMPO, BEATS and
 //                   CLICK; turned, that one.
+//   the presets     turned, through them; pushed, the one picked plays. MY SOUND, at the top,
+//                   is the sound from before them.
 //
 class Panel
 {
@@ -77,7 +79,7 @@ public:
     static std::string knobValue(int index, int raw);
 
 private:
-    enum class Mode { Home, Menu, Edit, Modes, Tuner, Metronome, Looper, Octave };
+    enum class Mode { Home, Menu, Edit, Modes, Tuner, Metronome, Looper, Octave, Presets };
 
     struct Item
     {
@@ -103,6 +105,7 @@ private:
     void drawTuner(Screen&, Ms now);
     void drawMetronome(Screen&);
     void drawLooper(Screen&);
+    void drawPresets(Screen&);
     void drawOctave(Screen&);
     void enter(int modeIndex);     // from the modes' list
     void leave();                  // back to the pedal
@@ -131,6 +134,7 @@ private:
 
     int modeSelected = 0;
     int loopRow = 0;          // the looper, empty: the row of its setup being turned
+    int presetRow = 0;        // the presets: 0, the sound before them; then each preset
 
     // the tuner's reading, steadied
     int tunerNote = -1;

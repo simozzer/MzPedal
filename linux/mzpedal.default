@@ -3,6 +3,10 @@
 #
 # --device   the sound card, by any part of its name: mzpedal --list shows them
 # --buffer   samples a block: 64 is about 1.3 ms at 48 kHz; 32 if the Pi keeps up, 128 if not
+# --periods  blocks the sound card holds, 2 to 8 (4 if not given). The delay through the pedal is
+#            mostly these: 128 x 2 is about half of 128 x 4. Fewer leaves less time to spare -
+#            dropouts, heard as clicks, mean one more. Each block is a wake-up the codec can hear
+#            as a faint whine, so bigger blocks are quieter.
 # --input    which input the guitar is on, from 1
 #
 # A name with a space in it will not do here - give a part of it without one.
