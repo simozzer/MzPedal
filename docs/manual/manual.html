@@ -7,35 +7,35 @@
 @page {
   size: A4;
   margin: 17mm 17mm 19mm 17mm;
-  @bottom-left { content: "MzPedal user manual"; font: 8pt "Segoe UI", sans-serif; color: #8a8f98; }
-  @bottom-right { content: counter(page); font: 600 8pt "Segoe UI", sans-serif; color: #8a8f98; }
+  @bottom-left { content: "MzPedal user manual"; font: 6pt "Segoe UI", sans-serif; color: #8a8f98; }
+  @bottom-right { content: counter(page); font: 600 6pt "Segoe UI", sans-serif; color: #8a8f98; }
 }
 @page :first { @bottom-left { content: none; } @bottom-right { content: none; } }
 
 :root { --ink: #1d232b; --soft: #5b6470; --rule: #d9dde3; --tint: #f3f5f7; --accent: #c2410c; --accent-soft: #fdf0e9; }
 * { box-sizing: border-box; }
-html { font: 9.6pt/1.5 "Segoe UI", "Helvetica Neue", Arial, sans-serif; color: var(--ink); }
+html { font: 7.2pt/1.5 "Segoe UI", "Helvetica Neue", Arial, sans-serif; color: var(--ink); }
 body { margin: 0; }
 h1, h2, h3, h4 { font-weight: 600; line-height: 1.2; margin: 0; break-after: avoid; }
-h2 { font-size: 21pt; margin-bottom: 4mm; letter-spacing: -0.01em; }
+h2 { font-size: 15.8pt; margin-bottom: 4mm; letter-spacing: -0.01em; }
 h2 .num { color: var(--accent); margin-right: 3mm; }
-h3 { font-size: 12.5pt; margin: 6mm 0 2mm; }
-h4 { font-size: 10pt; margin: 4mm 0 1mm; }
-p { margin: 0 0 2.6mm; }
+h3 { font-size: 9.4pt; margin: 6mm 0 2mm; }
+h4 { font-size: 7.5pt; margin: 4mm 0 1mm; }
+p { margin: 0 0 2.6mm; orphans: 3; widows: 3; }
 ul, ol { margin: 0 0 3mm; padding-left: 5.5mm; }
 li { margin-bottom: 1mm; }
 strong { font-weight: 600; }
-.lead { font-size: 11pt; color: var(--soft); margin-bottom: 5mm; max-width: 150mm; }
-.key { display: inline-block; font: 600 7.6pt "Segoe UI", sans-serif; letter-spacing: 0.04em; padding: 0.1mm 1.6mm; border: 0.25mm solid #9aa1ab; border-radius: 1mm; background: #fff; white-space: nowrap; }
-.scr { font: 600 8pt Consolas, "Cascadia Mono", monospace; letter-spacing: 0.03em; background: var(--tint); padding: 0 1.2mm; border-radius: 0.8mm; white-space: nowrap; }
-code { font: 8.6pt Consolas, "Cascadia Mono", monospace; }
+.lead { font-size: 8.3pt; color: var(--soft); margin-bottom: 5mm; max-width: 150mm; }
+.key { display: inline-block; font: 600 5.7pt "Segoe UI", sans-serif; letter-spacing: 0.04em; padding: 0.1mm 1.6mm; border: 0.25mm solid #9aa1ab; border-radius: 1mm; background: #fff; white-space: nowrap; }
+.scr { font: 600 6pt Consolas, "Cascadia Mono", monospace; letter-spacing: 0.03em; background: var(--tint); padding: 0 1.2mm; border-radius: 0.8mm; white-space: nowrap; }
+code { font: 6.5pt Consolas, "Cascadia Mono", monospace; }
 
 section.chapter { break-before: page; }
 .avoid { break-inside: avoid; }
 
 table { border-collapse: collapse; width: 100%; margin: 1mm 0 4mm; break-inside: avoid; }
 th, td { text-align: left; vertical-align: top; padding: 1.3mm 2.2mm 1.3mm 0; border-bottom: 0.25mm solid var(--rule); }
-th { font-size: 7.8pt; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--soft); border-bottom: 0.4mm solid var(--ink); }
+th { font-size: 5.9pt; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--soft); border-bottom: 0.4mm solid var(--ink); }
 td:first-child { white-space: nowrap; }
 table.wrap td:first-child { white-space: normal; }
 td.r, th.r { text-align: right; }
@@ -44,27 +44,27 @@ td.r, th.r { text-align: right; }
 .note p:last-child { margin-bottom: 0; }
 .tip { background: var(--tint); border-left: 1.2mm solid #6b7685; padding: 2.4mm 3.5mm; margin: 3mm 0 4mm; break-inside: avoid; }
 .tip p:last-child { margin-bottom: 0; }
-.label { font-size: 7.4pt; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); display: block; margin-bottom: 0.8mm; }
+.label { font-size: 5.6pt; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); display: block; margin-bottom: 0.8mm; }
 
 .fig { display: flex; gap: 6mm; align-items: flex-start; margin: 2mm 0 5mm; break-inside: avoid; }
-.fig img.screen { width: 52mm; flex: none; }
-.fig .cap { font-size: 8.8pt; color: var(--soft); }
+.fig img.screen { width: 39mm; flex: none; }
+.fig .cap { font-size: 6.6pt; color: var(--soft); }
 .fig .cap p { margin-bottom: 1.6mm; }
-.screens { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm 5mm; margin: 3mm 0 5mm; break-inside: avoid; }
+.screens { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm 5mm; max-width: 130mm; margin: 3mm 0 5mm; break-inside: avoid; }
 .screens figure { margin: 0; }
 .screens img { width: 100%; display: block; }
-.screens figcaption { font-size: 8pt; color: var(--soft); margin-top: 1mm; }
+.screens figcaption { font-size: 6pt; color: var(--soft); margin-top: 1mm; }
 
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8mm; }
 .effect-head { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 0.5mm solid var(--ink); padding-bottom: 1mm; margin: 7mm 0 2.5mm; break-after: avoid; }
-.effect-head h3 { margin: 0; font-size: 14pt; }
-.effect-head .where { font-size: 8pt; color: var(--soft); }
+.effect-head h3 { margin: 0; font-size: 10.5pt; }
+.effect-head .where { font-size: 6pt; color: var(--soft); }
 
 /* recipes */
 .recipe { border: 0.3mm solid var(--rule); border-radius: 1.5mm; padding: 3mm 4mm 1.5mm; margin-bottom: 4mm; break-inside: avoid; }
-.recipe h4 { margin: 0 0 1mm; font-size: 11pt; }
-.recipe .what { color: var(--soft); font-size: 8.8pt; margin-bottom: 2mm; }
-.recipe table { margin: 0 0 1.5mm; font-size: 8.6pt; }
+.recipe h4 { margin: 0 0 1mm; font-size: 8.3pt; }
+.recipe .what { color: var(--soft); font-size: 6.6pt; margin-bottom: 2mm; }
+.recipe table { margin: 0 0 1.5mm; font-size: 6.5pt; }
 .recipe td { padding: 0.8mm 2mm 0.8mm 0; }
 .recipe td:first-child { width: 28mm; color: var(--soft); }
 .recipes { display: grid; grid-template-columns: 1fr 1fr; gap: 0 6mm; align-items: start; }
@@ -72,25 +72,25 @@ td.r, th.r { text-align: right; }
 /* cover */
 .cover { height: 258mm; display: flex; flex-direction: column; }
 .cover .top { margin-top: 8mm; }
-.cover .kicker { font-size: 9pt; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); }
-.cover h1 { font-size: 46pt; letter-spacing: -0.02em; margin: 2mm 0 1mm; }
-.cover .sub { font-size: 15pt; color: var(--soft); }
+.cover .kicker { font-size: 6.8pt; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); }
+.cover h1 { font-size: 34.5pt; letter-spacing: -0.02em; margin: 2mm 0 1mm; }
+.cover .sub { font-size: 11.3pt; color: var(--soft); }
 .cover .art { flex: 1; display: flex; align-items: center; justify-content: center; }
 .cover .art svg { height: 150mm; }
-.cover .foot { display: flex; justify-content: space-between; font-size: 8.5pt; color: var(--soft); border-top: 0.3mm solid var(--rule); padding-top: 2mm; }
+.cover .foot { display: flex; justify-content: space-between; font-size: 6.4pt; color: var(--soft); border-top: 0.3mm solid var(--rule); padding-top: 2mm; }
 
 .contents { columns: 2; column-gap: 10mm; margin-top: 4mm; }
 .contents ol { list-style: none; padding: 0; margin: 0; }
 .contents > ol > li { break-inside: avoid; margin-bottom: 3.5mm; }
-.contents .c { font-weight: 600; font-size: 11pt; }
+.contents .c { font-weight: 600; font-size: 8.3pt; }
 .contents .c span { color: var(--accent); display: inline-block; width: 7mm; }
-.contents ol ol { margin: 1mm 0 0 7mm; color: var(--soft); font-size: 9pt; }
+.contents ol ol { margin: 1mm 0 0 7mm; color: var(--soft); font-size: 6.8pt; }
 .contents ol ol li { margin: 0.3mm 0; }
 
 .chain { width: 100%; margin: 2mm 0 5mm; }
 .ref td, .ref th { padding-top: 0.9mm; padding-bottom: 0.9mm; }
-.ref { font-size: 8.4pt; }
-.imprint { margin-top: 14mm; padding-top: 2mm; border-top: 0.3mm solid var(--rule); font-size: 7.6pt; color: var(--soft); }
+.ref { font-size: 6.3pt; }
+.imprint { margin-top: 14mm; padding-top: 2mm; border-top: 0.3mm solid var(--rule); font-size: 5.7pt; color: var(--soft); }
 </style>
 </head>
 <body>
@@ -513,7 +513,7 @@ td.r, th.r { text-align: right; }
   glides to the new setting, as on a real tape machine. That makes a good special effect.</p>
   <table>
     <tr><th>Control</th><th>Range</th><th>What it does</th></tr>
-    <tr><td><span class="key">TIME</span></td><td>20 ms – 2 s</td><td>The time between echoes</td></tr>
+    <tr><td><span class="key">TIME</span></td><td style="white-space:nowrap">20 ms – 2 s</td><td>The time between echoes</td></tr>
     <tr><td><span class="key">REPEATS</span></td><td>0 – 100</td><td>How many echoes. Near 100 they build up into a roar, but they never get louder than the pedal can handle; turn it back down to calm them.</td></tr>
     <tr><td><span class="key">DELAY</span></td><td>0 – 100</td><td>How loud the echoes are</td></tr>
     <tr><td><span class="key">DELAY</span> footswitch</td><td>on / off</td><td>Switches the delay; switched off, the echoes ring out</td></tr>
@@ -768,7 +768,7 @@ td.r, th.r { text-align: right; }
         <tr><td>Octave</td><td>Which octave</td><td>Alone, with guitar</td></tr>
         <tr><td>Presets</td><td>Pick one</td><td>Load it</td></tr>
       </table>
-      <p style="font-size:8.4pt">Held for about half a second: the modes, or back from them.</p>
+      <p style="font-size:6.3pt">Held for about half a second: the modes, or back from them.</p>
       <h3>The footswitches</h3>
       <table class="ref">
         <tr><th>Where</th><th>DELAY does</th></tr>
@@ -777,7 +777,7 @@ td.r, th.r { text-align: right; }
         <tr><td>Looper</td><td>Record, play, dub; held, clear</td></tr>
         <tr><td>Octave</td><td>Octave on, off</td></tr>
       </table>
-      <p style="font-size:8.4pt"><span class="key">ON</span> is always the pedal in or out.</p>
+      <p style="font-size:6.3pt"><span class="key">ON</span> is always the pedal in or out.</p>
       <h3>Delay times for a tempo</h3>
       <table class="ref">
         <tr><th>Tempo</th><th class="r">1 beat</th><th class="r">¾ beat (dotted)</th><th class="r">½ beat</th></tr>
@@ -789,7 +789,7 @@ td.r, th.r { text-align: right; }
         <tr><td>130</td><td class="r">462</td><td class="r">346</td><td class="r">231</td></tr>
         <tr><td>140</td><td class="r">429</td><td class="r">321</td><td class="r">214</td></tr>
       </table>
-      <p style="font-size:8.4pt">In milliseconds, for <span class="key">TIME</span>. The three-quarter beat gives the
+      <p style="font-size:6.3pt">In milliseconds, for <span class="key">TIME</span>. The three-quarter beat gives the
       galloping, rhythmic echo heard in a lot of U2-style playing.</p>
     </div>
     <div>
