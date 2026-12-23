@@ -90,6 +90,7 @@ td.r, th.r { text-align: right; }
 .chain { width: 100%; margin: 2mm 0 5mm; }
 .ref td, .ref th { padding-top: 0.9mm; padding-bottom: 0.9mm; }
 .ref { font-size: 8.4pt; }
+.imprint { margin-top: 14mm; padding-top: 2mm; border-top: 0.3mm solid var(--rule); font-size: 7.6pt; color: var(--soft); }
 </style>
 </head>
 <body>
@@ -140,8 +141,8 @@ td.r, th.r { text-align: right; }
         <text x="131" y="29.5">INPUT</text><text x="131" y="40" font-size="3" font-weight="400" fill="#5b6470">guitar</text>
         <rect x="-5" y="29" width="5" height="8" fill="#555"/><path d="M -9 33 L -29 33" stroke="#c2410c" stroke-width="0.9" marker-end="url(#a)"/>
         <text x="-31" y="29.5">OUTPUT</text><text x="-31" y="40" font-size="3" font-weight="400" fill="#5b6470">to the amp</text>
-        <text x="60.5" y="-6" text-anchor="middle">9 V DC IN AT THE BACK</text>
-        <text x="60.5" y="-2" text-anchor="middle" font-size="3" font-weight="400" fill="#5b6470">2.1 mm, centre negative, 1 A or more</text>
+        <text x="60.5" y="-6" text-anchor="middle">POWER IN AT THE BACK</text>
+        <text x="60.5" y="-2" text-anchor="middle" font-size="3" font-weight="400" fill="#5b6470">9 to 12 V DC, 2.1 mm, centre negative, 1 A or more</text>
       </g>
       <defs><marker id="a" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 L6 3 L0 6 z" fill="#c2410c"/></marker></defs>
     </svg>
@@ -180,6 +181,8 @@ td.r, th.r { text-align: right; }
     while you play.</p>
     <p>Nothing on it can be harmed by turning knobs or pressing buttons. Try things.</p>
   </div>
+
+  <p class="imprint">ALG SOFTWARE® is a registered trademark of Simon Moscrop.</p>
 </section>
 
 <!-- ============================================================ 1 GETTING STARTED -->
@@ -195,9 +198,9 @@ td.r, th.r { text-align: right; }
     <li><strong>Amplifier</strong> from <span class="key">OUTPUT</span>, on the left-hand side.
     This also works with a line input, a mixer, an audio interface, or headphones through a
     small headphone amp.</li>
-    <li><strong>Power</strong> into the socket at the back: <strong>9 V DC, centre negative</strong>,
-    the usual pedal plug (2.1 mm). The supply must give at least <strong>1 A</strong>. Many
-    pedal supplies give less than that from each outlet, so check yours.</li>
+    <li><strong>Power</strong> into the socket at the back. Use the supply that came with the pedal. Any other must be
+    <strong>9 to 12 V DC, centre negative</strong>, with the usual pedal plug (2.1 mm), and give at least
+    <strong>1 A</strong>. Many pedal supplies give less than that from each outlet, so check before using one.</li>
   </ol>
   <div class="note">
     <span class="label">Plug in the guitar and the amp first</span>
@@ -837,7 +840,7 @@ td.r, th.r { text-align: right; }
   <table class="wrap">
     <tr><th style="width:55mm">What happens</th><th>Try this</th></tr>
     <tr><td><strong>No sound at all</strong></td><td>Is the pedal powered and the screen lit? It needs power even in bypass, and about half a minute to start. Is the tuner open? The pedal is silent while it is: push the encoder. Is <span class="key">LEVEL</span> turned right down? Check the cables, and the amp's input.</td></tr>
-    <tr><td><strong>The screen is blank</strong></td><td>It may still be starting: wait half a minute. If it stays blank, disconnect the power for ten seconds and connect it again. Check the supply is 9 V, centre negative, and gives at least 1 A.</td></tr>
+    <tr><td><strong>The screen is blank</strong></td><td>It may still be starting: wait half a minute. If it stays blank, disconnect the power for ten seconds and connect it again. Check the supply is the one that came with it, or 9 to 12 V DC, centre negative, giving at least 1 A.</td></tr>
     <tr><td><strong>Quiet or thin sound</strong></td><td>Check <span class="key">LEVEL</span> and <span class="scr">DRIVE LEVEL</span>. A low <span class="scr">CRUSH RATE</span>, or the octave set to "octave only", changes the sound a lot: check what is on in the menu.</td></tr>
     <tr><td><strong>Hiss or hum between notes</strong></td><td>Switch on the <span class="scr">GATE</span> and set <span class="scr">GATE THRESH</span> just above the bar with the strings muted (chapter 3). Lower <span class="key">GAIN</span> a little. Keep the guitar away from the amp, mains adaptors and screens.</td></tr>
     <tr><td><strong>Notes are cut short</strong></td><td>The gate's threshold is too high: turn <span class="scr">GATE THRESH</span> down, or <span class="scr">GATE RELEASE</span> up.</td></tr>
@@ -876,7 +879,7 @@ td.r, th.r { text-align: right; }
 
   <div class="note" style="margin-top:12mm">
     <span class="label">Looking after the pedal</span>
-    <p>Use a 9 V, centre-negative supply of 1 A or more, and nothing higher than 9 V. Keep it dry, and away from
+    <p>Use the supply that came with the pedal, or another of 9 to 12 V DC, centre negative and 1 A or more: never more than 12 V. Keep it dry, and away from
     drinks on stage. The knobs and footswitches are held by nuts on the panel: if one works loose, tighten it gently, as
     overtightening can twist parts inside.</p>
   </div>
