@@ -1285,16 +1285,37 @@ static void presets()
     c.run("preset 6");
     check(c.presetPlaying() == 6, "another, and that is");
     c.run("reverb-mix 20");
-    check(c.presetPlaying() == 0, "changed, it is a preset no longer");
+    check(c.presetPlaying() == Commands::noPreset, "changed, it is a preset no longer");
     c.run("preset 4");
     c.run("preset back");
-    check(p.settings().reverb.mix == 0.2f && p.settings().reverb.shimmer == 0.5f && c.presetPlaying() == 0,
+    check(p.settings().reverb.mix == 0.2f && p.settings().reverb.shimmer == 0.5f && c.presetPlaying() == Commands::noPreset,
           "back goes to the sound before the last, as it was changed");
     c.run("preset 2");
     c.run("preset 3");
     c.run("preset back");
     check(p.settings().reverb.mix == 0.2f && ! c.presetCanGoBack(),
           "and to the sound from before a run of them, not one of them");
+
+    // the default, preset 0: every effect off, as made; the gate, level, tempo and loop kept
+    {
+        check(c.run("preset").find("0 default") != std::string::npos, "the default is listed");
+        c.run("preset 7");
+        const std::string reply = c.run("preset default");
+        const Settings d = p.settings(), made;
+        check(reply == "preset 0: default" && ! d.octave.on && ! d.wah.on && ! d.drive.on && ! d.crush.on
+                  && ! d.mod.on && ! d.delay.on && ! d.reverb.on && d.reverb.mix == made.reverb.mix
+                  && d.drive.gain == made.drive.gain,
+              "DEFAULT: every effect off, as made", reply);
+        check(d.gate.threshold == -55.0f && d.level == -3.0f && d.metro.bpm == 101.0f && d.loop.bars == 4.0f && ! d.bypass,
+              "and the gate, the level, the tempo and the loop left as they were");
+        check(c.presetPlaying() == 0, "it is the one playing, as preset 0");
+        check(c.run("preset 0") == "preset 0: default", "preset 0 is the same");
+        c.run("preset back");
+        check(p.settings().reverb.mix == 0.2f && c.presetPlaying() == Commands::noPreset,
+              "and back goes to the sound before, as for any preset");
+        check(c.run("preset 13").find("0 or default") != std::string::npos && c.run("preset -1").find("0 or default") != std::string::npos,
+              "past either end, it says what it takes");
+    }
 
     // the panel: PRESETS from the modes; turned, pushed, it plays; MY SOUND, back
     {
@@ -1308,15 +1329,21 @@ static void presets()
         press(700);
         ui.turn(4, t += 100);
         press(100);
-        ui.turn(2, t += 100);
+        ui.turn(3, t += 100);   // opened at DEFAULT: three down is preset 3
         press(100);
         const bool third = d.presetPlaying() == 3 && q.settings().octave.on;
         panel::Screen s1;
         ui.draw(s1, t += 2000);
         ui.turn(-5, t += 100);
         press(100);
-        check(third && s1.lit() > 200 && d.presetPlaying() == 0 && q.settings().delay.time == 640.0f && ! q.settings().octave.on,
+        check(third && s1.lit() > 200 && d.presetPlaying() == Commands::noPreset && q.settings().delay.time == 640.0f
+                  && ! q.settings().octave.on,
               "from the modes: turned and pushed, a preset plays; MY SOUND puts back the sound before");
+        d.run("reverb on");
+        ui.turn(1, t += 100);
+        press(100);
+        check(d.presetPlaying() == 0 && ! q.settings().reverb.on && ! q.settings().delay.on,
+              "DEFAULT, one down from MY SOUND, turns every effect off");
         press(700);
         const bool was = q.settings().delay.on;
         ui.delaySwitch(t += 100);

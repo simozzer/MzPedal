@@ -66,7 +66,7 @@ int main()
     p.loopClear(); run(2); press(700);
     press(700); turn(-5); turn(3); press(100); c.run("octave-shift -1"); c.run("octave on"); c.run("octave-mix 100"); shot("octave");
     press(700);
-    press(700); turn(1); press(100); turn(1); press(100); t += 2000; shot("presets");
+    press(700); turn(1); press(100); turn(2); press(100); t += 2000; shot("presets");   // opens at DEFAULT: two down, preset 2
     press(700);
     ui.onSwitch(t += 100); shot("bypass");
     return 0;

@@ -38,7 +38,8 @@ using Ms = long long;   // a time, in milliseconds, from any fixed start
 //                   Empty, it is set up: pushed, the next of COUNT IN, LENGTH, TEMPO, BEATS and
 //                   CLICK; turned, that one.
 //   the presets     turned, through them; pushed, the one picked plays. MY SOUND, at the top,
-//                   is the sound from before them.
+//                   is the sound from before them; DEFAULT, next, every effect off. Opened, the
+//                   one playing is picked, or DEFAULT.
 //
 class Panel
 {
@@ -134,7 +135,7 @@ private:
 
     int modeSelected = 0;
     int loopRow = 0;          // the looper, empty: the row of its setup being turned
-    int presetRow = 0;        // the presets: 0, the sound before them; then each preset
+    int presetRow = 0;        // the presets: 0, the sound before them; 1, DEFAULT (preset 0); then presets 1 on
 
     // the tuner's reading, steadied
     int tunerNote = -1;

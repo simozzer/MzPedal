@@ -653,6 +653,9 @@ td.r, th.r { text-align: right; }
       every effect is set at once, and <span class="scr">ON</span> marks the one playing.</p>
       <p><span class="scr">MY SOUND</span>, at the top, puts back the sound you had before you loaded a preset, so you
       can try them all and still get home.</p>
+      <p><span class="scr">DEFAULT</span>, just below it, turns every effect off: the plain guitar. Use it to start a
+      sound from scratch, or before recording a loop. The list opens on it, so getting back to basics is: hold the
+      encoder, turn to <span class="scr">PRESETS</span>, push, push.</p>
       <p>A preset is a starting point. Change anything from the knobs and the menu and it is kept like any other
       change; the preset's <span class="scr">ON</span> mark goes, since the sound is now yours.</p>
     </div>
@@ -871,7 +874,7 @@ td.r, th.r { text-align: right; }
     <tr><td><code>status</code></td><td>The sound card, how hard the pedal is working, and any dropouts</td></tr>
     <tr><td><code>help</code></td><td>Lists every command</td></tr>
     <tr><td><code>delay</code></td><td>An effect's name on its own shows all its settings</td></tr>
-    <tr><td><code>preset 3</code></td><td>Loads a preset: <code>preset</code> alone lists them, <code>preset back</code> returns to your sound</td></tr>
+    <tr><td><code>preset 3</code></td><td>Loads a preset: <code>preset</code> alone lists them, <code>preset default</code> turns every effect off, <code>preset back</code> returns to your sound</td></tr>
     <tr><td><code>bypass</code></td><td>Pedal in or out, like the <span class="key">ON</span> footswitch</td></tr>
   </table>
   <p>The pedal's answers appear in its log, which <code>journalctl -u mzpedal -f</code> shows. The full list of

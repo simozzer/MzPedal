@@ -48,9 +48,11 @@ public:
     // THE PRESETS: whole sounds, "preset 3". One sets every effect - all off, but for its own -
     // and leaves the gate, the level, the metronome and the looper as they are: they are the
     // player's guitar and room, not the sound. The sound before the first is kept, for "preset
-    // back"; changed after one, it is kept again before the next.
+    // back"; changed after one, it is kept again before the next. Preset 0, "default", is every
+    // effect off: the plain guitar, to start a sound from, or to loop over.
+    static constexpr int noPreset = -1;
     static std::vector<std::string> presetNames();   // from preset 1
-    int presetPlaying() const;   // the preset playing, unchanged since it was chosen; 0, none
+    int presetPlaying() const;   // the preset playing, unchanged since it was chosen: 0 the default; noPreset, none
     bool presetCanGoBack() const;
 
 private:
@@ -60,7 +62,7 @@ private:
     Settings before;            // the sound before the presets
     bool haveBefore = false;
     std::string presetSound;    // the effects as the last preset set them
-    int presetIndex = 0;
+    int presetIndex = noPreset;
 };
 
 } // namespace pedal

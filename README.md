@@ -82,7 +82,9 @@ to the pedal.
 - **Presets**: twelve whole sounds, the user manual's "Twelve sounds to start from" - turn to
   pick, push to load. Each sets every effect at once, all off but its own, and leaves the gate,
   LEVEL, the metronome and the looper as they are. MY SOUND, at the top, puts back the sound
-  from before them. Changed after, a preset is the player's own sound, kept like any other.
+  from before them. DEFAULT, next to it and where the list opens, is every effect off: the
+  plain guitar, to start a sound from or to loop over. Changed after, a preset is the player's
+  own sound, kept like any other.
 ## The commands
 
 One a line, typed at the program, or sent to it while it runs as a service:
@@ -112,7 +114,7 @@ A control alone says where it is; an effect's name alone shows all of it:
 | `metro-beats` 1-12, `metro-level` -40-0 dB | beats in a bar, the first accented; how loud it clicks |
 | `loop` press, stop, play or clear; `loop-level` -24-6 dB | the looper: press is DELAY's (record, play, overdub, play); the loop's level |
 | `loop-count` 0-4, `loop-bars` 0-16, `loop-click` count or always | bars counted in (0, none); the first recording's bars (0, free); the click for the count only, or through the loop |
-| `preset` 1-12 or back | a whole sound, every effect set (`preset` alone lists them); back to the sound before them |
+| `preset` 0-12, default or back | a whole sound, every effect set (`preset` alone lists them); 0 or default, every effect off; back to the sound before them |
 | `bypass` on, off or toggle | a soft bypass: faded over 5 ms, never a click |
 | `show`, `status`, `save`, `help`, `quit` | everything; the sound card, CPU and dropouts |
 

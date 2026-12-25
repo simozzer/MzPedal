@@ -296,7 +296,7 @@ std::vector<std::string> Commands::presetNames()
 int Commands::presetPlaying() const
 {
     const std::lock_guard<std::mutex> hold(running);
-    return presetIndex > 0 && effectsOf(pedal.settings()) == presetSound ? presetIndex : 0;
+    return presetIndex != noPreset && effectsOf(pedal.settings()) == presetSound ? presetIndex : noPreset;
 }
 
 bool Commands::presetCanGoBack() const
@@ -352,7 +352,7 @@ std::string Commands::run(const std::string& line)
         const auto& list = presets();
         if (value.empty())
         {
-            std::string out = "presets:";
+            std::string out = "presets: 0 default (every effect off),";
             for (size_t i = 0; i < list.size(); ++i) out += " " + std::to_string(i + 1) + " " + list[i].name + ",";
             return out + " and back, to the sound before them";
         }
@@ -364,24 +364,26 @@ std::string Commands::run(const std::string& line)
             s.mod = was.mod; s.delay = was.delay; s.reverb = was.reverb;
             pedal.setSettings(s);
             haveBefore = false;
-            presetIndex = 0;
+            presetIndex = noPreset;
             return "preset back: the sound before the presets";
         }
         char* end = nullptr;
-        const long n = std::strtol(value.c_str(), &end, 10);
-        if (end == value.c_str() || *end != '\0' || n < 1 || n > (long) list.size())
-            return "preset: 1 to " + std::to_string(list.size()) + ", or back (preset alone lists them)";
+        const bool byName = value == "default";
+        const long n = byName ? 0 : std::strtol(value.c_str(), &end, 10);
+        if (! byName && (end == value.c_str() || *end != '\0' || n < 0 || n > (long) list.size()))
+            return "preset: 0 or default (every effect off), 1 to " + std::to_string(list.size())
+                   + ", or back (preset alone lists them)";
 
         // the sound as it is, kept to go back to - unless it is a preset's, as that set it
-        if (! haveBefore || presetIndex == 0 || effectsOf(s) != presetSound)
+        if (! haveBefore || presetIndex == noPreset || effectsOf(s) != presetSound)
         {
             before = s;
             haveBefore = true;
         }
         effectsOff(s);
-        std::string rest = list[(size_t) n - 1].lines;
+        const std::string rest = n > 0 ? list[(size_t) n - 1].lines : "";   // the default: nothing more
         int bad = 0;
-        for (size_t at = 0; at <= rest.size();)
+        for (size_t at = 0; ! rest.empty() && at <= rest.size();)
         {
             const size_t bar = std::min(rest.find('|', at), rest.size());
             const auto w = words(rest.substr(at, bar - at));
@@ -395,7 +397,7 @@ std::string Commands::run(const std::string& line)
         pedal.setSettings(s);   // all at once
         presetSound = effectsOf(s);
         presetIndex = (int) n;
-        return "preset " + std::to_string(n) + ": " + list[(size_t) n - 1].name
+        return "preset " + std::to_string(n) + ": " + (n > 0 ? std::string(list[(size_t) n - 1].name) : "default")
                + (bad > 0 ? " (" + std::to_string(bad) + " of its lines would not set)" : std::string());
     }
 
@@ -462,7 +464,8 @@ std::string Commands::help()
         out += line;
     }
     out += "  loop          press (record, play, overdub, play), stop, play or clear\n"
-           "  preset        1 to 12: a whole sound, every effect set (alone, it lists them); back, to the sound before\n"
+           "  preset        1 to 12: a whole sound, every effect set (alone, it lists them); 0 or default,\n"
+           "                every effect off; back, to the sound before\n"
            "  bypass        on, off or toggle\n"
            "And:\n"
            "  show          everything\n"

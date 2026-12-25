@@ -192,7 +192,7 @@ void Panel::turn(int detents, Ms now)
             break;
         }
         case Mode::Presets:
-            presetRow = std::clamp(presetRow + detents, 0, (int) pedal::Commands::presetNames().size());
+            presetRow = std::clamp(presetRow + detents, 0, (int) pedal::Commands::presetNames().size() + 1);
             break;
     }
 }
@@ -223,10 +223,13 @@ void Panel::push(Ms now)
             break;
         case Mode::Presets:   // the one picked, all at once; or the sound before them
         {
-            if (presetRow > 0) commands.run("preset " + std::to_string(presetRow));
+            // the rows: MY SOUND, DEFAULT (preset 0), then presets 1 on
+            if (presetRow > 0) commands.run("preset " + std::to_string(presetRow - 1));
             else if (commands.presetCanGoBack()) commands.run("preset back");
             else break;
-            message = presetRow > 0 ? upper(pedal::Commands::presetNames()[(size_t) presetRow - 1]) : "MY SOUND";
+            message = presetRow == 0 ? std::string("MY SOUND")
+                    : presetRow == 1 ? std::string("DEFAULT")
+                    : upper(pedal::Commands::presetNames()[(size_t) presetRow - 2]);
             messageUntil = now + messageShowsFor;
             break;
         }
@@ -296,7 +299,8 @@ void Panel::enter(int index)
     else if (index == 3) mode = Mode::Octave;
     else
     {
-        presetRow = std::max(1, commands.presetPlaying());   // where it was left, or the first
+        presetRow = commands.presetPlaying() + 1;   // where it was left, or DEFAULT (noPreset is -1)
+        if (presetRow < 1) presetRow = 1;
         mode = Mode::Presets;
     }
 }
@@ -721,14 +725,14 @@ void Panel::drawLooper(Screen& s)
 
 //
 // The presets: the list, the one picked lit and the one playing marked. MY SOUND, at the top, is
-// the sound from before them - marked while it is what plays.
+// the sound from before them - marked while it is what plays. DEFAULT, next, is every effect off.
 //
 void Panel::drawPresets(Screen& s)
 {
     const auto names = pedal::Commands::presetNames();
-    const int count = (int) names.size() + 1;
+    const int count = (int) names.size() + 2;
     const int playing = commands.presetPlaying();
-    const bool mine = ! commands.presetCanGoBack() && playing == 0;
+    const bool mine = ! commands.presetCanGoBack() && playing == pedal::Commands::noPreset;
 
     s.text(0, 0, "PRESETS");
     s.right(0, "PUSH:LOAD");
@@ -742,8 +746,10 @@ void Panel::drawPresets(Screen& s)
         const int y = 13 + r * 10;
         const bool here = i == presetRow;
         if (here) s.fill(0, y, 128, 10);
-        s.text(2, y + 1, i == 0 ? std::string("MY SOUND") : std::to_string(i) + " " + upper(names[(size_t) i - 1]), 1, ! here);
-        if (i == 0 ? mine : i == playing) s.text(126 - Screen::textWidth("ON"), y + 1, "ON", 1, ! here);
+        s.text(2, y + 1, i == 0 ? std::string("MY SOUND")
+                         : i == 1 ? std::string("DEFAULT")
+                         : std::to_string(i - 1) + " " + upper(names[(size_t) i - 2]), 1, ! here);
+        if (i == 0 ? mine : i - 1 == playing) s.text(126 - Screen::textWidth("ON"), y + 1, "ON", 1, ! here);
     }
 }
 
