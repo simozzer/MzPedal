@@ -135,7 +135,7 @@ export function schematicControls() {
     s.text(300, 94, 'through the hub\'s Q pads,', { size: 7.5, fill: '#555', anchor: 'middle' });
     s.text(300, 112, 'and a STEMMA QT cable', { size: 7.5, fill: '#555', anchor: 'middle' });
     s.note(392, 196, ['STEMMA QT sockets on', 'both sides: plug-in', 'cables, no soldering.', '', 'The program must', 'leave its internal', 'reference off: REF', 'is VIN, so the knobs', 'use all their travel.'], 7.5);
-    ['GAIN', 'TONE', 'MOD', 'LEVEL', 'TIME', 'REPEATS', 'DELAY', 'REVERB'].forEach((k, i) => {
+    ['RATE', 'DECAY', 'MOD', 'LEVEL', 'TIME', 'REPEATS', 'DELAY', 'REVERB'].forEach((k, i) => {
         const y = 170 + i * 20;
         s.wire([540, y], [580, y]);
         s.text(586, y + 3, `${k} - pot ${i + 1}'s wiper`, { size: 8 });

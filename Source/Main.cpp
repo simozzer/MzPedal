@@ -83,7 +83,7 @@ Options parse(int argc, char* argv[])
 }
 
 const char* usage =
-    "MzPedal: a guitar multi-effect - drive, modulation, delay and reverb.\n"
+    "MzPedal: a guitar multi-effect - octave, wah, bit crusher, modulation, delay and reverb.\n"
     "\n"
     "  --list               the sound cards, then stop\n"
     "  --device <name>      the sound card, by any part of its name (default: the system's)\n"
@@ -371,7 +371,7 @@ int main(int argc, char* argv[])
         }).detach();
 
        #if JUCE_LINUX
-        // and from a named pipe, for the pedal running as a service: echo drive 100 > it. Each
+        // and from a named pipe, for the pedal running as a service: echo delay on > it. Each
         // writer's lines are run, then it waits for the next; the replies go to the journal.
         if (o.control.isNotEmpty())
         {

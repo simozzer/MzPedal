@@ -117,7 +117,7 @@ namespace
     Settings allOff()
     {
         Settings s;
-        s.drive.on = s.mod.on = s.delay.on = s.reverb.on = false;
+        s.mod.on = s.delay.on = s.reverb.on = false;
         s.gate.on = false;
         return s;
     }
@@ -145,32 +145,6 @@ namespace
         float m = 0.0f;
         for (size_t i = 1; i < x.size(); ++i) m = std::max(m, std::fabs(x[i] - x[i - 1]));
         return m;
-    }
-
-    // how much of x, from `from` on, is not the sine at hz: its harmonics and anything else,
-    // as a fraction of the sine
-    double distortion(const std::vector<float>& x, double hz, size_t from)
-    {
-        double s = 0, c = 0, n = 0;
-        for (size_t i = from; i < x.size(); ++i)
-        {
-            const double w = 2.0 * pi * hz * (double) i / fs;
-            s += x[i] * std::sin(w);
-            c += x[i] * std::cos(w);
-            ++n;
-        }
-        s *= 2.0 / n;
-        c *= 2.0 / n;
-        double rest = 0, mean = 0;
-        for (size_t i = from; i < x.size(); ++i) mean += x[i];
-        mean /= n;
-        for (size_t i = from; i < x.size(); ++i)
-        {
-            const double w = 2.0 * pi * hz * (double) i / fs;
-            const double r = x[i] - mean - s * std::sin(w) - c * std::cos(w);
-            rest += r * r;
-        }
-        return std::sqrt(rest / n) / std::sqrt((s * s + c * c) / 2.0);
     }
 
     std::vector<float> impulse(double at, double seconds)
@@ -207,8 +181,7 @@ static void bypass()
     }
 
     Pedal p;
-    Settings s;   // the defaults: drive, delay and reverb on
-    s.drive.gain = 0.9f;
+    Settings s;   // the defaults: the delay and the reverb on
     s.bypass = true;
     start(p, s);
     const auto through = play(p, x);
@@ -225,7 +198,7 @@ static void bypass()
     check(finite(on) && largestStep(on) < 1.0f, "and comes in without a click", fmt("largest step %.3f", largestStep(on)));
 
     // each effect switched on and off while the guitar plays: no click
-    for (int e = 0; e < 4; ++e)
+    for (int e = 0; e < 3; ++e)
     {
         Pedal q;
         Settings t = allOff();
@@ -234,84 +207,13 @@ static void bypass()
         const auto out = play(q, tone, 64, [&] (long long at)
         {
             const bool on = at >= (long long) (0.3 * fs) && at < (long long) (0.7 * fs);
-            bool* sw[] = { &t.drive.on, &t.mod.on, &t.delay.on, &t.reverb.on };
+            bool* sw[] = { &t.mod.on, &t.delay.on, &t.reverb.on };
             if (*sw[e] != on) { *sw[e] = on; q.setSettings(t); }
         });
-        const char* names[] = { "the drive", "the modulation", "the delay", "the reverb" };
+        const char* names[] = { "the modulation", "the delay", "the reverb" };
         const float step = largestStep(out);
         check(finite(out) && step < 0.08f, fmt("%s switched in and out mid-note, without a click", names[e]).c_str(),
               fmt("largest step %.3f", step));
-    }
-}
-
-//============================================================================== drive
-
-static void drive()
-{
-    std::printf("\nDRIVE\n");
-
-    const auto tone = sine(220.0, 0.3f, 1.0);
-    const size_t settled = (size_t) (0.5 * fs);
-    const char* names[] = { "overdrive", "distortion", "fuzz" };
-
-    for (int t = 0; t < 3; ++t)
-    {
-        auto run = [&] (float gain)
-        {
-            Pedal p;
-            Settings s = allOff();
-            s.drive.on = true;
-            s.drive.type = (DriveType) t;
-            s.drive.gain = gain;
-            s.drive.tone = 1.0f;
-            start(p, s);
-            return play(p, tone);
-        };
-        const auto low = run(0.0f), high = run(1.0f);
-        const double dLow = distortion(low, 220.0, settled), dHigh = distortion(high, 220.0, settled);
-        check(dHigh > dLow && dHigh > 0.2, fmt("the %s distorts more as its gain goes up", names[t]).c_str(),
-              fmt("%.0f%% to %.0f%%", dLow * 100, dHigh * 100));
-        double mean = 0;
-        for (size_t i = settled; i < high.size(); ++i) mean += high[i];
-        mean /= (double) (high.size() - settled);
-        check(finite(high) && peak(high) < 1.0f && std::fabs(mean) < 0.002,
-              fmt("and turned right up stays under full scale, with no DC").c_str(),
-              fmt("peak %.2f, DC %.4f", peak(high), mean));
-    }
-
-    // a high note turned right up: what the clip folds back below it - aliases - stays far
-    // under the note
-    {
-        Pedal p;
-        Settings s = allOff();
-        s.drive.on = true;
-        s.drive.type = DriveType::Distortion;
-        s.drive.gain = 1.0f;
-        s.drive.tone = 1.0f;
-        start(p, s);
-        const double hz = 1975.5;   // the top B on a 22-fret guitar's first string
-        const auto out = play(p, sine(hz, 0.3f, 1.0));
-        // the energy between 60 Hz and the note, where a clean clip makes nothing - only
-        // aliases - against the note's own
-        const size_t n = 16384, from = out.size() - n;
-        auto bin = [&] (int k)
-        {
-            double re = 0, im = 0;
-            for (size_t i = 0; i < n; ++i)
-            {
-                const double w = 2.0 * pi * k * (double) i / (double) n;
-                const double win = 0.5 - 0.5 * std::cos(2.0 * pi * (double) i / (double) n);
-                re += out[from + i] * win * std::cos(w);
-                im += out[from + i] * win * std::sin(w);
-            }
-            return re * re + im * im;
-        };
-        const double perBin = fs / (double) n;
-        double below = 0, note = 0;
-        for (int k = (int) (60.0 / perBin); k < (int) (0.9 * hz / perBin); ++k) below += bin(k);
-        for (int k = (int) (hz / perBin) - 3; k <= (int) (hz / perBin) + 3; ++k) note += bin(k);
-        const double db = 10.0 * std::log10(below / note + 1e-30);
-        check(db < -30.0, "a high note driven hard folds back little below it", fmt("%.0f dB", db));
     }
 }
 
@@ -1252,7 +1154,7 @@ static void presets()
           std::to_string(names.size()));
 
     // the player's sound: some effects, and their gate, level, tempo and loop set up
-    c.load("drive on\ndrive-gain 33\ndelay on\ndelay-time 500\ngate-thresh -55\nlevel -3\nmetro-bpm 101\nloop-bars 4\nbypass off");
+    c.load("mod on\nmod-depth 33\ndelay on\ndelay-time 500\ngate-thresh -55\nlevel -3\nmetro-bpm 101\nloop-bars 4\nbypass off");
 
     // every one sets, every line of it, plays something, and never past full scale
     const auto x = guitar({ { 0.1, 110.0, 0.5f }, { 1.0, 147.0, 0.5f }, { 1.9, 196.0, 0.5f } }, 3.0);
@@ -1276,7 +1178,7 @@ static void presets()
     // one sets every effect, and leaves the player's gate, level, tempo and loop
     c.run("preset 1");
     const Settings s = p.settings();
-    check(s.octave.on && s.octave.shift == 1 && s.octave.mix == 1.0f && ! s.drive.on && ! s.delay.on && ! s.reverb.on
+    check(s.octave.on && s.octave.shift == 1 && s.octave.mix == 1.0f && ! s.delay.on && ! s.reverb.on
               && ! s.wah.on && ! s.mod.on && ! s.crush.on,
           "BASS GUITAR: the octave down, alone, and every other effect off");
     check(s.gate.threshold == -55.0f && s.level == -3.0f && s.metro.bpm == 101.0f && s.loop.bars == 4.0f && ! s.bypass,
@@ -1302,9 +1204,9 @@ static void presets()
         c.run("preset 7");
         const std::string reply = c.run("preset default");
         const Settings d = p.settings(), made;
-        check(reply == "preset 0: default" && ! d.octave.on && ! d.wah.on && ! d.drive.on && ! d.crush.on
+        check(reply == "preset 0: default" && ! d.octave.on && ! d.wah.on && ! d.crush.on
                   && ! d.mod.on && ! d.delay.on && ! d.reverb.on && d.reverb.mix == made.reverb.mix
-                  && d.drive.gain == made.drive.gain,
+                  && d.mod.depth == made.mod.depth,
               "DEFAULT: every effect off, as made", reply);
         check(d.gate.threshold == -55.0f && d.level == -3.0f && d.metro.bpm == 101.0f && d.loop.bars == 4.0f && ! d.bypass,
               "and the gate, the level, the tempo and the loop left as they were");
@@ -1358,15 +1260,23 @@ static void commands()
     Pedal p;
     Commands c(p);
 
-    std::string reply = c.run("drive-gain 70");
-    check(reply == "drive-gain 70" && std::fabs(p.settings().drive.gain - 0.7f) < 1e-6f, "a command sets a control", reply);
-    reply = c.run("drive-gain 400");
-    check(reply == "drive-gain 100", "and holds it to its range", reply);
-    check(c.run("drive-gain loud").find("0 to 100") != std::string::npos, "and says what it takes when it can't");
+    std::string reply = c.run("mod-depth 70");
+    check(reply == "mod-depth 70" && std::fabs(p.settings().mod.depth - 0.7f) < 1e-6f, "a command sets a control", reply);
+    reply = c.run("mod-depth 400");
+    check(reply == "mod-depth 100", "and holds it to its range", reply);
+    check(c.run("mod-depth loud").find("0 to 100") != std::string::npos, "and says what it takes when it can't");
 
-    reply = c.run("drive-type fuzz");
-    check(reply == "drive-type fuzz" && p.settings().drive.type == DriveType::Fuzz, "a choice is a word", reply);
+    reply = c.run("mod-type phaser");
+    check(reply == "mod-type phaser" && p.settings().mod.type == ModType::Phaser, "a choice is a word", reply);
     check(c.run("mod-type wah").find("chorus, flanger") != std::string::npos, "and a wrong one says what there are");
+
+    {
+        Pedal q;
+        Commands d(q);
+        const int failed = d.load("drive on\ndrive-type fuzz\ndrive-gain 70\ndrive-tone 40\ndrive-level -3\ndelay on\n");
+        check(failed == 0 && q.settings().delay.on, "settings saved with the old drive load, its lines passed over",
+              fmt("%d lines not understood", failed));
+    }
 
     c.run("delay on");
     reply = c.run("delay toggle");
@@ -1402,48 +1312,54 @@ static void panelChecks()
     panel::Panel ui(p, c);
     panel::Ms t = 1000;
 
-    // the knobs: GAIN, LEVEL and TIME, by where each is in the panel's order
+    // the knobs: RATE, LEVEL and TIME, by where each is in the panel's order
     ui.knob(0, 255, t);
     ui.knob(3, 0, t);
     ui.knob(4, 0, t);
-    check(c.get("drive-gain") == "100" && c.get("level") == "-24" && c.get("delay-time") == "20",
-          "each knob's first reading sets its control", c.get("drive-gain") + ", " + c.get("level") + ", " + c.get("delay-time"));
+    check(c.get("mod-rate") == "10" && c.get("level") == "-24" && c.get("delay-time") == "20",
+          "each knob's first reading sets its control", c.get("mod-rate") + ", " + c.get("level") + ", " + c.get("delay-time"));
     check(panel::Panel::knobValue(4, 255) == "2000" && panel::Panel::knobValue(4, 128) == "202"
           && panel::Panel::knobValue(3, 170) == "0",
           "TIME runs 20 ms to 2 s, LEVEL -24 to +12 dB", panel::Panel::knobValue(4, 128) + " ms half way");
+    check(panel::Panel::knobValue(0, 0) == "0.05" && panel::Panel::knobValue(0, 255) == "10"
+          && std::atof(panel::Panel::knobValue(0, 128).c_str()) > 0.5 && std::atof(panel::Panel::knobValue(0, 128).c_str()) < 1.0,
+          "RATE runs 0.05 to 10 Hz, under 1 Hz half way", panel::Panel::knobValue(0, 128) + " Hz half way");
 
     ui.knob(1, 128, t);
     const unsigned before = p.revision();
     for (int i = 0; i < 50; ++i) ui.knob(1, 128 + (i % 3) - 1, t += 5);   // a count either way: noise
     check(p.revision() == before, "a knob's noise sends nothing");
     for (int i = 0; i < 50; ++i) ui.knob(1, 200, t += 5);
-    check(c.get("drive-tone") == "78", "and a real turn does", c.get("drive-tone"));
+    check(c.get("reverb-decay") == "78", "and a real turn does: DECAY", c.get("reverb-decay"));
     for (int i = 0; i < 50; ++i) ui.knob(1, 0, t += 5);
-    check(c.get("drive-tone") == "0", "all the way to each end", c.get("drive-tone"));
+    check(c.get("reverb-decay") == "0", "all the way to each end", c.get("reverb-decay"));
 
     // the encoder: the first turn shows the menu, at its top (WAH and its settings), four more
-    // reach DRIVE; pushed, the drive switches
+    // reach CRUSH; pushed, the crusher switches
     t += 20000;
-    c.run("drive off");
+    c.run("crush off");
     ui.turn(1, t += 100);
     ui.turn(4, t += 100);
     ui.push(t += 100);
-    check(p.settings().drive.on, "the encoder pushed on an effect switches it");
-    ui.turn(1, t += 100);   // DRIVE TYPE
+    check(p.settings().crush.on, "the encoder pushed on an effect switches it");
+    ui.turn(2, t += 100);   // CRUSH RATE
     ui.push(t += 100);
-    c.run("drive-type od");
-    ui.turn(1, t += 100);
-    check(c.get("drive-type") == "dist", "turned on a choice, it moves to the next", c.get("drive-type"));
-    ui.turn(-2, t += 100);
-    check(c.get("drive-type") == "fuzz", "and round from the first to the last", c.get("drive-type"));
-    ui.push(t += 100);
-    ui.turn(1, t += 100);   // DRIVE LEVEL
-    ui.push(t += 100);
-    c.run("drive-level 0");
+    c.run("crush-rate 12");
     ui.turn(3, t += 200);
-    check(c.get("drive-level") == "1.5", "turned on a number, it moves by its step", c.get("drive-level"));
+    check(c.get("crush-rate") == "13.5", "turned on a number, it moves by its step", c.get("crush-rate"));
     ui.turn(1, t += 10);
-    check(c.get("drive-level") == "3.5", "and further for a fast turn", c.get("drive-level"));
+    check(c.get("crush-rate") == "15.5", "and further for a fast turn", c.get("crush-rate"));
+    ui.push(t += 100);
+    ui.turn(3, t += 100);   // MOD TYPE
+    ui.push(t += 100);
+    c.run("mod-type chorus");
+    ui.turn(1, t += 100);
+    check(c.get("mod-type") == "flanger", "turned on a choice, it moves to the next", c.get("mod-type"));
+    ui.turn(-2, t += 100);
+    check(c.get("mod-type") == "phaser", "and round from the first to the last", c.get("mod-type"));
+    ui.push(t += 100);
+    check(c.get("drive").empty() && c.run("drive on").rfind("no such", 0) == 0,
+          "and there is no drive any more", c.get("drive"));
 
     // the footswitches, and what they light
     c.run("bypass off");
@@ -1501,9 +1417,8 @@ static void bench()
     {
         Pedal p;
         Settings s;
-        s.drive.on = s.mod.on = s.delay.on = s.reverb.on = s.octave.on = s.wah.on = s.crush.on = true;
+        s.mod.on = s.delay.on = s.reverb.on = s.octave.on = s.wah.on = s.crush.on = true;
         s.reverb.shimmer = 0.5f;
-        s.drive.type = DriveType::Fuzz;
         s.mod.type = ModType::Phaser;
         p.setSettings(s);
         p.prepare(fs, block);
@@ -1541,43 +1456,43 @@ void store()
 
     Store s(file);
     s.read(text, said);
-    check(s.write("drive on\n"), "a first save is written");
+    check(s.write("mod on\n"), "a first save is written");
     check(fs::exists(one) && ! fs::exists(two), "to the first copy");
-    check(s.write("drive off\n") && fs::exists(two), "the next to the other");
+    check(s.write("mod off\n") && fs::exists(two), "the next to the other");
     check(! fs::exists(one + ".new") && ! fs::exists(two + ".new"), "and nothing left half-written beside them");
 
-    check(Store(file).read(text, said) && text == "drive off\n", "read back: the newer", said);
+    check(Store(file).read(text, said) && text == "mod off\n", "read back: the newer", said);
 
     // the newer spoilt, a byte changed: the older is read
     std::string spoilt = slurp(two);
     spoilt[2] ^= 0x20;
     spit(two, spoilt);
-    check(Store(file).read(text, said) && text == "drive on\n", "the newer spoilt: the older is read", said);
+    check(Store(file).read(text, said) && text == "mod on\n", "the newer spoilt: the older is read", said);
 
     // cut short, as a power cut in the middle of writing it might
     spit(two, slurp(one).substr(0, 5));
-    check(Store(file).read(text, said) && text == "drive on\n", "the newer cut short: the older is read");
+    check(Store(file).read(text, said) && text == "mod on\n", "the newer cut short: the older is read");
 
     // the next save goes over the spoilt one, never the good one
     {
         Store t(file);
         t.read(text, said);
         const std::string good = slurp(one);
-        check(t.write("drive on\nreverb on\n") && slurp(one) == good, "the next save goes over the spoilt copy, not the good one");
-        check(Store(file).read(text, said) && text == "drive on\nreverb on\n", "and is read back", said);
+        check(t.write("mod on\nreverb on\n") && slurp(one) == good, "the next save goes over the spoilt copy, not the good one");
+        check(Store(file).read(text, said) && text == "mod on\nreverb on\n", "and is read back", said);
     }
 
     // both spoilt: zeros, as a card can leave a file, and a stray line of rubbish
     spit(one, std::string(300, '\0'));
-    spit(two, "drive on\n# saved 9 00000000\n");
+    spit(two, "mod on\n# saved 9 00000000\n");
     check(! Store(file).read(text, said), "both copies spoilt, no plain file: the defaults", said);
 
     // the plain file, as saved before there were copies
-    spit(file, "drive-gain 70\n");
-    check(Store(file).read(text, said) && text == "drive-gain 70\n", "both spoilt: the plain file, as saved before", said);
+    spit(file, "mod-depth 70\n");
+    check(Store(file).read(text, said) && text == "mod-depth 70\n", "both spoilt: the plain file, as saved before", said);
     fs::remove(one);
     fs::remove(two);
-    check(Store(file).read(text, said) && text == "drive-gain 70\n", "no copies yet: the plain file", said);
+    check(Store(file).read(text, said) && text == "mod-depth 70\n", "no copies yet: the plain file", said);
 
     // whatever rubbish is loaded, the pedal starts, and as it would from the defaults
     {
@@ -1587,7 +1502,7 @@ void store()
         std::string junk(4000, '\0');
         std::mt19937 rng(7);
         for (auto& ch : junk) ch = (char) (rng() & 0xFF);
-        const int failed = c.load(junk) + c.load(std::string(500, '\0')) + c.load("drive-gain banana\nzzz 4\n");
+        const int failed = c.load(junk) + c.load(std::string(500, '\0')) + c.load("mod-depth banana\nzzz 4\n");
         check(failed > 0 && c.save() == before, "rubbish loaded: the defaults kept, nothing broken", fmt("%d lines not understood", failed));
     }
 
@@ -1595,7 +1510,7 @@ void store()
     {
         Pedal p;
         Commands c(p);
-        c.run("drive-gain 63");
+        c.run("mod-depth 63");
         c.run("delay on");
         c.run("gate-thresh -51");
         Store w(file);
@@ -1614,7 +1529,6 @@ int main(int argc, char** argv)
 {
     std::printf("MzPedal's checks\n");
     bypass();
-    drive();
     modulation();
     delay();
     reverb();

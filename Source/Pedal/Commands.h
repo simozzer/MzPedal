@@ -15,7 +15,7 @@ namespace pedal
 //
 // The pedal, in words: one command a line, each a control and its value, or something to do.
 //
-//     drive on        drive-gain 70   mod-type phaser     delay-time 420
+//     mod on          mod-rate 2      mod-type phaser     delay-time 420
 //     reverb off      bypass toggle   delay               show
 //
 // An effect's name alone shows all of its controls. A terminal types them; the knobs and

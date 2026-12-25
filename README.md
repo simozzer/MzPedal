@@ -1,7 +1,7 @@
 # MzPedal
 
 **A guitar multi-effect pedal** on a Raspberry Pi Zero 2 W: a **noise gate**, an **octave**, an
-**auto-wah**, a **drive**, a **bit crusher**, a **modulation**, a **delay** and a **reverb** (with a
+**auto-wah**, a **bit crusher**, a **modulation**, a **delay** and a **reverb** (with a
 **shimmer**), in that order, each on or off on its own, set by its knobs and played; and, to practise with, a **tuner**, a **metronome** and a **looper**.
 
 **The user manual**, to print: [docs/MzPedal-user-manual.pdf](docs/MzPedal-user-manual.pdf) - getting
@@ -30,22 +30,20 @@ and the screen - is next, and will send the same commands.
   pick, down as the note dies - so each note says "wow". In the menu: WAH, and WAH SENS (how
   much playing opens it), WAH RANGE (how far up it goes) and WAH RES (how sharp, and so how
   vocal, its peak is). With the octave down, a synth bass.
-- **Drive**: `od`, an overdrive in a Tube Screamer's way - the lows kept out of the clipping
-  and the guitar mixed back under it; `dist`, a harder clip with more of the lows in; `fuzz`,
-  the most gain and a lopsided clip. The clip is antialiased, so turned right up it does not
-  fizz.
-- **Bit crusher**: after the drive, the sound held down to a lower sample rate - so the highs
+- **Bit crusher**: after the wah, the sound held down to a lower sample rate - so the highs
   fold back as clangy, metallic tones - and to fewer bits, for the grit of an old sampler or a
   game console. In the menu: CRUSH, CRUSH BITS (2 to 16), CRUSH RATE (0.5 to 48 kHz) and CRUSH
   MIX.
-- **Modulation**: `chorus`, `flanger`, `vibrato` or `phaser`.
+- **Modulation**: `chorus`, `flanger`, `vibrato` or `phaser`. The RATE knob sets how
+  fast it sweeps, from 0.05 to 10 Hz (on a panel lettered before v0.10, it is GAIN).
 - **Delay**: up to two seconds, each repeat darker than the last. Turned, the time glides
   there as a tape's does; `wobble` is a tape's wow. At full feedback the repeats run away, but
   never past full scale.
 - **Reverb**: a feedback delay network, 0.3 s to 10 s. **SHIMMER** in the menu feeds its tail back
-  an octave up, so it rises, octave on octave, into a glowing pad as it fades.
+  an octave up, so it rises, octave on octave, into a glowing pad as it fades. The DECAY
+  knob sets how long it rings (TONE, on an older panel).
 
-Switched off, the drive and the modulation fade out over 10 ms; the delay and the reverb stop
+Switched off, the modulation fades out over 10 ms; the delay and the reverb stop
 taking the guitar in, and what they hold rings out.
 
 ## The tuner, the metronome, the looper, the octave and the presets
@@ -89,7 +87,7 @@ to the pedal.
 
 One a line, typed at the program, or sent to it while it runs as a service:
 
-    echo "drive-gain 70" > /run/mzpedal/control
+    echo "mod-rate 2" > /run/mzpedal/control
 
 A control alone says where it is; an effect's name alone shows all of it:
 
@@ -98,8 +96,6 @@ A control alone says where it is; an effect's name alone shows all of it:
 | `gate` on, off or toggle; `gate-thresh` -90 to -20 dB, `gate-release` 20-1000 ms | the guitar quieter than the threshold is shut out; how long it takes to close |
 | `octave` on, off or toggle; `octave-shift` -2, -1, +1 or +2; `octave-mix` 0-100 | which octave; the guitar to all octave (100 with -1: a bass) |
 | `wah` on, off or toggle; `wah-sens`, `wah-range`, `wah-res` 0-100 | how much playing opens it; how far up; how sharp its peak |
-| `drive` on, off or toggle; `drive-type` od, dist or fuzz | |
-| `drive-gain` 0-100, `drive-tone` 0-100, `drive-level` -24-12 dB | how hard; dark to bright; its output |
 | `crush` on, off or toggle; `crush-bits` 2-16, `crush-rate` 0.5-48 kHz, `crush-mix` 0-100 | the bits and sample rate it is held down to; how much |
 | `mod` on, off or toggle; `mod-type` chorus, flanger, vibrato or phaser | |
 | `mod-rate` 0.05-10 Hz, `mod-depth` 0-100 | how fast and how far it sweeps |
@@ -194,7 +190,7 @@ the download (`.github/workflows/linux.yml`).
 
     Source/Main.cpp        the program: the sound card, the commands, the service's chores
     Source/Pedal/          the pedal - plain C++, no JUCE
-      Effects.h/.cpp       the drive, the modulation, the delay and the reverb
+      Effects.h/.cpp       the gate, the octave, the wah, the crusher, the modulation, the delay and the reverb
       Pedal.h/.cpp         the four in a chain, the level and the bypass
       Commands.h/.cpp      the commands, and the settings saved as them
     Tests/PedalCheck.cpp   the checks, and the benchmark

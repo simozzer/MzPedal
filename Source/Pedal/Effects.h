@@ -10,13 +10,14 @@ namespace pedal
 {
 
 //
-// The pedal's four effects, in the order the guitar goes through them: drive, modulation,
-// delay, reverb - with a noise gate before them all. Each is mono, works in place on a block, and takes its settings at the top of
-// every block; anything that would click if it jumped - a gain, a mix, a delay time - glides.
+// The pedal's effects, in the order the guitar goes through them: an octave, an auto-wah, a bit
+// crusher, a modulation, a delay and a reverb - with a noise gate before them all. Each is mono,
+// works in place on a block, and takes its settings at the top of every block; anything that
+// would click if it jumped - a gain, a mix, a delay time - glides.
 //
-// Each can be switched on and off on its own, without a click: the drive and the modulation
-// fade out over 10 ms; the delay and the reverb stop taking the guitar in, and what they hold
-// rings out, as a delay pedal's trails do.
+// Each can be switched on and off on its own, without a click: the modulation fades out over
+// 10 ms; the delay and the reverb stop taking the guitar in, and what they hold rings out, as a
+// delay pedal's trails do.
 //
 
 struct GateSettings
@@ -49,17 +50,7 @@ struct CrushSettings
     float mix = 1.0f;       // 0 to 1
 };
 
-enum class DriveType { Overdrive, Distortion, Fuzz };
 enum class ModType { Chorus, Flanger, Vibrato, Phaser };
-
-struct DriveSettings
-{
-    bool on = true;
-    DriveType type = DriveType::Overdrive;
-    float gain = 0.35f;     // 0 to 1
-    float tone = 0.5f;      // dark to bright, 0 to 1
-    float level = 0.0f;     // dB
-};
 
 struct ModSettings
 {
@@ -130,7 +121,7 @@ namespace dsp
 
 //
 // A NOISE GATE, first, so that the hiss and whine the input picks up between notes are not
-// driven up to a scream. It listens to the guitar through a low-pass - the noise is mostly high,
+// carried on into the effects. It listens to the guitar through a low-pass - the noise is mostly high,
 // the notes mostly low - opens at once on a note over the threshold, holds a moment, and closes
 // over the release once the guitar falls 6 dB under it. Shut, nothing goes on; what the delay
 // and the reverb hold still rings out after it.
@@ -155,7 +146,7 @@ private:
 };
 
 //
-// AN OCTAVE, up or down, after the gate and before the drive: a bass from a guitar, an octave
+// AN OCTAVE, up or down, after the gate and before the wah: a bass from a guitar, an octave
 // or two under, or a twelve-string's shimmer over it. Chords too, not only single notes.
 //
 // The guitar goes into a short delay line and is read back slower (down) or faster (up) than it
@@ -198,7 +189,7 @@ private:
 };
 
 //
-// AN AUTO-WAH, after the octave and before the drive, where a wah pedal goes: a resonant filter
+// AN AUTO-WAH, after the octave, where a wah pedal goes: a resonant filter
 // whose peak follows how hard the strings are hit - up with the pick, down as the note dies -
 // so each note says "wow". It listens to the guitar's own level; SENS sets how much playing
 // opens it, RANGE how far up it goes, RES how sharp, and so how vocal, its peak is.
@@ -217,7 +208,7 @@ private:
 };
 
 //
-// A BIT CRUSHER, after the drive: the sound held down to a lower sample rate - each sample held
+// A BIT CRUSHER, after the wah: the sound held down to a lower sample rate - each sample held
 // until the next is taken, so the highs fold back as clangy metallic tones - and to fewer bits,
 // so it steps, with the grit of an old sampler or a game console.
 //
@@ -231,22 +222,6 @@ private:
     double fs = 48000.0;
     float phase = 0.0f, held = 0.0f;
     dsp::Glide through, mix;
-};
-
-class Drive
-{
-public:
-    void prepare(double fs, const DriveSettings&);
-    void process(float* x, int n, const DriveSettings&);
-
-private:
-    double fs = 48000.0;
-    float preA = 0.0f, preX = 0.0f, preY = 0.0f;   // the high-pass before the clipping
-    double last = 0.0;                             // the clipper's last input
-    float toneY = 0.0f, fizzY = 0.0f;              // the low-passes after it
-    float dcX = 0.0f, dcY = 0.0f, dcA = 0.0f;      // and the DC an asymmetric clip leaves
-    float fizzA = 0.0f;
-    dsp::Glide gain, toneA, level, clean, through;
 };
 
 class Modulation

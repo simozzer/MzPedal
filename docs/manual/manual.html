@@ -111,7 +111,7 @@ td.r, th.r { text-align: right; }
       </defs>
       <rect x="0" y="0" width="121" height="145" rx="6" fill="url(#face)" stroke="#9aa1ab" stroke-width="0.6"/>
       <g font-size="3.4" font-weight="700" text-anchor="middle" fill="#1d232b" letter-spacing="0.25">
-        <text x="21.5" y="11.5">GAIN</text><text x="47.5" y="11.5">TONE</text><text x="73.5" y="11.5">MOD</text><text x="99.5" y="11.5">LEVEL</text>
+        <text x="21.5" y="11.5">RATE</text><text x="47.5" y="11.5">DECAY</text><text x="73.5" y="11.5">MOD</text><text x="99.5" y="11.5">LEVEL</text>
         <text x="21.5" y="36.5">TIME</text><text x="47.5" y="36.5">REPEATS</text><text x="73.5" y="36.5">DELAY</text><text x="99.5" y="36.5">REVERB</text>
         <text x="96" y="64">MENU</text>
         <text x="30" y="93.5">ON</text><text x="91" y="93.5">DELAY</text>
@@ -160,7 +160,7 @@ td.r, th.r { text-align: right; }
       <li><div class="c"><span>2</span>Finding your way round</div>
         <ol><li>The panel</li><li>The knobs</li><li>The home screen</li><li>The encoder and the menu</li><li>The footswitches</li></ol></li>
       <li><div class="c"><span>3</span>The effects</div>
-        <ol><li>The effect chain</li><li>Noise gate</li><li>Octave</li><li>Auto-wah</li><li>Drive</li><li>Bit crusher</li><li>Modulation</li><li>Delay</li><li>Reverb and shimmer</li></ol></li>
+        <ol><li>The effect chain</li><li>Noise gate</li><li>Octave</li><li>Auto-wah</li><li>Bit crusher</li><li>Modulation</li><li>Delay</li><li>Reverb and shimmer</li></ol></li>
       <li><div class="c"><span>4</span>The practice modes</div>
         <ol><li>Tuner</li><li>Metronome</li><li>Octave mode</li><li>Looper</li><li>Presets</li></ol></li>
       <li><div class="c"><span>5</span>Combining effects</div>
@@ -232,7 +232,7 @@ td.r, th.r { text-align: right; }
     <span class="scr">BYPASS</span>, press the <span class="key">ON</span> footswitch.</li>
     <li>Press <span class="key">ON</span> to hear the guitar clean (bypass), and again to bring the effects back.</li>
     <li>Press <span class="key">DELAY</span> to switch the echo on and off. Its green LED is lit while it is on.</li>
-    <li>Turn <span class="key">GAIN</span> for more or less drive, and <span class="key">TIME</span>
+    <li>Turn <span class="key">REVERB</span> for more or less room, and <span class="key">TIME</span>
     for a shorter or longer echo. While you turn a knob, the screen shows its name and value.</li>
   </ol>
   <p>From there, chapter&nbsp;2 shows how to reach everything else, and chapter&nbsp;5 has
@@ -256,8 +256,8 @@ td.r, th.r { text-align: right; }
   <h3>The knobs</h3>
   <table>
     <tr><th>Knob</th><th>Sets</th><th>Range</th><th>At 12 o'clock</th></tr>
-    <tr><td><span class="key">GAIN</span></td><td>How hard the drive pushes</td><td>0 – 100</td><td>50</td></tr>
-    <tr><td><span class="key">TONE</span></td><td>The drive's tone, dark to bright</td><td>0 – 100</td><td>50</td></tr>
+    <tr><td><span class="key">RATE</span></td><td>How fast the modulation sweeps</td><td>0.05 – 10 Hz</td><td>0.7 Hz</td></tr>
+    <tr><td><span class="key">DECAY</span></td><td>How long the reverb rings</td><td>0.3 s – 10 s</td><td>50</td></tr>
     <tr><td><span class="key">MOD</span></td><td>How deep the modulation sweeps</td><td>0 – 100</td><td>50</td></tr>
     <tr><td><span class="key">LEVEL</span></td><td>The pedal's output volume</td><td>−24 to +12 dB</td><td>−6 dB (0 dB at 2 o'clock)</td></tr>
     <tr><td><span class="key">TIME</span></td><td>The delay's time</td><td>20 ms – 2 s</td><td>200 ms</td></tr>
@@ -313,7 +313,7 @@ td.r, th.r { text-align: right; }
       <p>Left alone for ten seconds, the menu goes back to the home screen by itself.</p>
     </div>
   </div>
-  <p>The menu is in the order of the effect chain: wah, drive, crusher, modulation, delay, reverb, then the gate and
+  <p>The menu is in the order of the effect chain: wah, crusher, modulation, delay, reverb, then the gate and
   the metronome's click. The full list is in chapter&nbsp;6.</p>
 
   <p><strong>Hold</strong> the encoder down for about half a second, from anywhere, for the
@@ -341,7 +341,7 @@ td.r, th.r { text-align: right; }
 <!-- ============================================================ 3 THE EFFECTS -->
 <section class="chapter">
   <h2><span class="num">3</span>The effects</h2>
-  <p class="lead">Eight effects, always in the same order. Each is on or off on its own, and each
+  <p class="lead">Seven effects, always in the same order. Each is on or off on its own, and each
   keeps its settings while it is off.</p>
 
   <h3>The effect chain</h3>
@@ -354,31 +354,29 @@ td.r, th.r { text-align: right; }
         <line x1="79" y1="11.5" x2="82.5" y2="11.5"/><line x1="101" y1="11.5" x2="104.5" y2="11.5"/><line x1="123" y1="11.5" x2="126.5" y2="11.5"/>
         <line x1="145" y1="11.5" x2="148.5" y2="11.5"/>
         <path d="M 158 17 L 158 24 L 18 24 L 18 30.5" fill="none"/>
-        <line x1="35" y1="35.5" x2="38.5" y2="35.5"/><line x1="57" y1="35.5" x2="60.5" y2="35.5"/><line x1="79" y1="35.5" x2="82.5" y2="35.5"/>
+        <line x1="35" y1="35.5" x2="38.5" y2="35.5"/><line x1="57" y1="35.5" x2="60.5" y2="35.5"/>
       </g>
       <g fill="#fff" stroke="#1d232b" stroke-width="0.4">
         <rect x="17" y="5" width="18" height="12" rx="1.5"/><rect x="39" y="5" width="18" height="12" rx="1.5"/><rect x="61" y="5" width="18" height="12" rx="1.5"/>
         <rect x="83" y="5" width="18" height="12" rx="1.5"/><rect x="105" y="5" width="18" height="12" rx="1.5"/><rect x="127" y="5" width="18" height="12" rx="1.5"/>
         <rect x="149" y="5" width="18" height="12" rx="1.5"/>
       </g>
-      <text x="26" y="10.5">1 GATE</text><text x="48" y="10.5">2 OCTAVE</text><text x="70" y="10.5">3 WAH</text><text x="92" y="10.5">4 DRIVE</text>
-      <text x="114" y="10.5">5 CRUSH</text><text x="136" y="10.5">6 MOD</text><text x="158" y="10.5">7 DELAY</text>
+      <text x="26" y="10.5">1 GATE</text><text x="48" y="10.5">2 OCTAVE</text><text x="70" y="10.5">3 WAH</text><text x="92" y="10.5">4 CRUSH</text>
+      <text x="114" y="10.5">5 MOD</text><text x="136" y="10.5">6 DELAY</text><text x="158" y="10.5">7 REVERB</text>
       <g font-size="2.5" font-weight="400" fill="#5b6470">
-        <text x="26" y="14">hiss out</text><text x="48" y="14">up or down</text><text x="70" y="14">follows picking</text><text x="92" y="14">od · dist · fuzz</text>
-        <text x="114" y="14">lo-fi</text><text x="136" y="14">chorus · flanger …</text><text x="158" y="14">echoes</text>
+        <text x="26" y="14">hiss out</text><text x="48" y="14">up or down</text><text x="70" y="14">follows picking</text><text x="92" y="14">lo-fi</text>
+        <text x="114" y="14">chorus · flanger …</text><text x="136" y="14">echoes</text><text x="158" y="14">+ shimmer</text>
       </g>
-      <rect x="9" y="29.5" width="26" height="12" rx="1.5" fill="#fff" stroke="#1d232b" stroke-width="0.4"/>
-      <text x="22" y="34.5">8 REVERB</text><text x="22" y="38" font-size="2.5" font-weight="400" fill="#5b6470">+ shimmer</text>
-      <rect x="39" y="29.5" width="18" height="12" rx="1.5" fill="#f3f5f7" stroke="#1d232b" stroke-width="0.4"/>
-      <text x="48" y="34.5">LEVEL</text><text x="48" y="38" font-size="2.5" font-weight="400" fill="#5b6470">and bypass</text>
-      <rect x="61" y="29.5" width="18" height="12" rx="1.5" fill="#fdf0e9" stroke="#c2410c" stroke-width="0.4"/>
-      <text x="70" y="34.5">LOOPER</text><text x="70" y="38" font-size="2.5" font-weight="400" fill="#5b6470">+ click</text>
-      <text x="92" y="36.5" fill="#5b6470">AMP</text>
+      <rect x="9" y="29.5" width="26" height="12" rx="1.5" fill="#f3f5f7" stroke="#1d232b" stroke-width="0.4"/>
+      <text x="22" y="34.5">LEVEL</text><text x="22" y="38" font-size="2.5" font-weight="400" fill="#5b6470">and bypass</text>
+      <rect x="39" y="29.5" width="18" height="12" rx="1.5" fill="#fdf0e9" stroke="#c2410c" stroke-width="0.4"/>
+      <text x="48" y="34.5">LOOPER</text><text x="48" y="38" font-size="2.5" font-weight="400" fill="#5b6470">+ click</text>
+      <text x="70" y="36.5" fill="#5b6470">AMP</text>
     </g>
   </svg>
   <p>The order is fixed, and is the one most guitarists would choose. The gate goes first, so
-  hiss is shut out before anything makes it louder. Filters and drive come next, so they react
-  to your playing. Modulation, echo and reverb come last, so they repeat and spread the finished
+  hiss is shut out before anything makes it louder. The octave, the wah and the crusher come next,
+  so they react to your playing. Modulation, echo and reverb come last, so they repeat and spread the finished
   sound. The looper records everything before it, effects and all, so a loop keeps its sound
   even if you change the effects afterwards.</p>
   <p>How each effect is set:</p>
@@ -387,16 +385,15 @@ td.r, th.r { text-align: right; }
     <tr><td>Noise gate</td><td>Menu: <span class="scr">GATE</span></td><td>Menu</td></tr>
     <tr><td>Octave</td><td>Octave mode: <span class="key">DELAY</span> footswitch</td><td>Octave mode</td></tr>
     <tr><td>Auto-wah</td><td>Menu: <span class="scr">WAH</span></td><td>Menu</td></tr>
-    <tr><td>Drive</td><td>Menu: <span class="scr">DRIVE</span></td><td><span class="key">GAIN</span> <span class="key">TONE</span> and the menu</td></tr>
     <tr><td>Bit crusher</td><td>Menu: <span class="scr">CRUSH</span></td><td>Menu</td></tr>
-    <tr><td>Modulation</td><td>Menu: <span class="scr">MOD</span></td><td><span class="key">MOD</span> and the menu</td></tr>
+    <tr><td>Modulation</td><td>Menu: <span class="scr">MOD</span></td><td><span class="key">RATE</span> <span class="key">MOD</span> and the menu</td></tr>
     <tr><td>Delay</td><td><span class="key">DELAY</span> footswitch, or menu</td><td><span class="key">TIME</span> <span class="key">REPEATS</span> <span class="key">DELAY</span> and the menu</td></tr>
-    <tr><td>Reverb</td><td>Menu: <span class="scr">REVERB</span></td><td><span class="key">REVERB</span> and the menu</td></tr>
+    <tr><td>Reverb</td><td>Menu: <span class="scr">REVERB</span></td><td><span class="key">REVERB</span> <span class="key">DECAY</span> and the menu</td></tr>
   </table>
 
   <div class="effect-head"><h3>1 · Noise gate</h3><span class="where">menu · on when new</span></div>
   <p>A gate shuts the sound off between notes, so the hiss and hum a guitar picks up are not
-  made louder by the drive and repeated by the delay. It opens instantly when you play, and
+  made louder by the effects and repeated by the delay. It opens instantly when you play, and
   closes smoothly when the guitar falls quiet. The delay and the reverb still ring out after it
   closes.</p>
   <table>
@@ -452,29 +449,11 @@ td.r, th.r { text-align: right; }
     becomes a synth bass.</p>
   </div>
 
-  <div class="effect-head"><h3>4 · Drive</h3><span class="where">knobs + menu · on when new</span></div>
-  <p>Three kinds of overdriven amplifier sound. They are smooth even turned right up, without
-  the fizz of cheap digital distortion.</p>
-  <table>
-    <tr><th>Type</th><th>Sound</th></tr>
-    <tr><td><span class="scr">OD</span> overdrive</td><td>A warm, mid-heavy push. The lows are kept out of the clipping and some clean guitar is mixed back in, so chords stay clear and playing softly cleans it up. For blues and classic rock.</td></tr>
-    <tr><td><span class="scr">DIST</span> distortion</td><td>Harder and thicker, with more bass in the clipping. For rock riffs and power chords.</td></tr>
-    <tr><td><span class="scr">FUZZ</span> fuzz</td><td>The most gain, with an uneven, buzzing clip. Huge single notes, a 60s or stoner sound.</td></tr>
-  </table>
-  <table>
-    <tr><th>Control</th><th>Range</th><th>What it does</th></tr>
-    <tr><td><span class="key">GAIN</span></td><td>0 – 100</td><td>How hard it drives</td></tr>
-    <tr><td><span class="key">TONE</span></td><td>0 – 100</td><td>Dark to bright</td></tr>
-    <tr><td><span class="scr">DRIVE</span></td><td>on / off</td><td>Switches the drive</td></tr>
-    <tr><td><span class="scr">DRIVE TYPE</span></td><td>OD, DIST, FUZZ</td><td>Which drive</td></tr>
-    <tr><td><span class="scr">DRIVE LEVEL</span></td><td>−24 to +12 dB</td><td>The drive's own volume, so that switching it on doesn't jump in loudness</td></tr>
-  </table>
-
-  <div class="effect-head"><h3>5 · Bit crusher</h3><span class="where">menu · off when new</span></div>
+  <div class="effect-head"><h3>4 · Bit crusher</h3><span class="where">menu · off when new</span></div>
   <p>A deliberately low-quality digital sound: an old sampler, a games console, a broken
   radio. It lowers two things. Fewer <strong>bits</strong> add a gritty, grainy buzz. A lower
   <strong>sample rate</strong> folds the high notes back down as clangy, metallic tones that
-  aren't in tune with what you play. It comes after the drive, so it can crush a driven sound.</p>
+  aren't in tune with what you play. It comes after the octave and the wah, so it can crush them too.</p>
   <table>
     <tr><th>Menu line</th><th>Range</th><th>What it does</th></tr>
     <tr><td><span class="scr">CRUSH</span></td><td>on / off</td><td>Switches the crusher</td></tr>
@@ -488,7 +467,7 @@ td.r, th.r { text-align: right; }
     to add the crunch underneath an ordinary sound rather than replacing it.</p>
   </div>
 
-  <div class="effect-head"><h3>6 · Modulation</h3><span class="where">knob + menu · off when new</span></div>
+  <div class="effect-head"><h3>5 · Modulation</h3><span class="where">knobs + menu · off when new</span></div>
   <p>Four effects that make the sound move by sweeping something slowly up and down.</p>
   <table class="wrap">
     <tr><th style="width:24mm">Type</th><th>Sound</th></tr>
@@ -502,12 +481,12 @@ td.r, th.r { text-align: right; }
     <tr><td><span class="key">MOD</span></td><td>0 – 100</td><td>How deep it sweeps</td></tr>
     <tr><td><span class="scr">MOD</span></td><td>on / off</td><td>Switches the modulation</td></tr>
     <tr><td><span class="scr">MOD TYPE</span></td><td>chorus, flanger, vibrato, phaser</td><td>Which effect</td></tr>
-    <tr><td><span class="scr">MOD RATE</span></td><td>0.05 – 10 Hz</td><td>How fast it sweeps: times a second</td></tr>
+    <tr><td><span class="key">RATE</span></td><td>0.05 – 10 Hz</td><td>How fast it sweeps: times a second. Slow at the bottom of its turn, fast at the top</td></tr>
     <tr><td><span class="scr">MOD FDBK</span></td><td>0 – 100%</td><td>The flanger's and the phaser's intensity</td></tr>
     <tr><td><span class="scr">MOD MIX</span></td><td>0 – 100%</td><td>How much effect against the plain sound</td></tr>
   </table>
 
-  <div class="effect-head"><h3>7 · Delay</h3><span class="where">knobs + footswitch + menu · on when new</span></div>
+  <div class="effect-head"><h3>6 · Delay</h3><span class="where">knobs + footswitch + menu · on when new</span></div>
   <p>Echoes, up to two seconds apart, each a little darker than the last, like a tape echo. Turn
   <span class="key">TIME</span> while echoes are sounding and their pitch bends as the time
   glides to the new setting, as on a real tape machine. That makes a good special effect.</p>
@@ -525,7 +504,7 @@ td.r, th.r { text-align: right; }
     <div class="tip"><span class="label">In time with a song</span><p>One echo a beat: 60 000 ÷ tempo, in ms. At 120 beats a minute, 500 ms. More in chapter 6.</p></div>
   </div>
 
-  <div class="effect-head"><h3>8 · Reverb and shimmer</h3><span class="where">knob + menu · on when new</span></div>
+  <div class="effect-head"><h3>7 · Reverb and shimmer</h3><span class="where">knobs + menu · on when new</span></div>
   <p>The sound of a room, a hall or a cathedral around the guitar, from a short 0.3 seconds to
   a vast 10 seconds. <strong>Shimmer</strong> feeds the reverb's tail back into itself an
   octave higher, so each note rises, octave on octave, into a glowing, organ-like pad as it
@@ -534,14 +513,14 @@ td.r, th.r { text-align: right; }
     <tr><th>Control</th><th>Range</th><th>What it does</th></tr>
     <tr><td><span class="key">REVERB</span></td><td>0 – 100</td><td>How loud the reverb is</td></tr>
     <tr><td><span class="scr">REVERB</span></td><td>on / off</td><td>Switches the reverb</td></tr>
-    <tr><td><span class="scr">REVERB DECAY</span></td><td>0 – 100%</td><td>How long it rings: 0 is 0.3 s, 100 is 10 s</td></tr>
+    <tr><td><span class="key">DECAY</span></td><td>0 – 100</td><td>How long it rings: 0 is 0.3 s, 100 is 10 s</td></tr>
     <tr><td><span class="scr">REVERB TONE</span></td><td>0 – 100%</td><td>Dark to bright</td></tr>
     <tr><td><span class="scr">REVERB PRE</span></td><td>0 – 100 ms</td><td>A gap before the reverb starts, which keeps the notes clear in front of it</td></tr>
     <tr><td><span class="scr">SHIMMER</span></td><td>0 – 100%</td><td>How much of the tail is fed back an octave up. 0 is an ordinary reverb.</td></tr>
   </table>
   <div class="tip">
     <span class="label">Shimmer needs a long decay</span>
-    <p>Set REVERB DECAY to 70 or more and the REVERB knob past halfway, then raise SHIMMER to 30–60%. Play a
+    <p>Set DECAY to 70 or more and REVERB past halfway, then raise SHIMMER to 30–60%. Play a
     chord and let it ring. Shimmer builds up over time, so leave space between chords.</p>
   </div>
 </section>
@@ -675,14 +654,13 @@ td.r, th.r { text-align: right; }
 
   <h3>Why the order matters</h3>
   <ul>
-    <li><strong>Octave and wah come before the drive</strong>, so the drive distorts the octave and
-    the wah's sweep, as a real wah into an overdriven amp would. An octave up into
-    <span class="scr">FUZZ</span> gives the ringing, Hendrix-style octave fuzz. An octave down
-    into the wah gives a synth bass.</li>
-    <li><strong>Drive comes before modulation, delay and reverb</strong>, so the echoes repeat the
-    distorted note cleanly, rather than everything being distorted into a mush.</li>
-    <li><strong>The crusher comes after the drive</strong>, so it can wreck a driven sound, and lowering
-    its MIX blends the wreckage in underneath.</li>
+    <li><strong>The octave comes before the wah</strong>, so an octave down into the wah gives a synth bass.</li>
+    <li><strong>The crusher comes after the octave and the wah</strong>, so it can wreck them too, and lowering
+    its MIX blends the wreckage in underneath. An octave up into the crusher gives a gritty, ringing lead.</li>
+    <li><strong>Modulation, delay and reverb come last</strong>, so the echoes repeat the finished sound
+    cleanly.</li>
+    <li><strong>For drive, use a pedal of your own in front.</strong> The MzPedal has no drive of its own: an
+    overdrive or fuzz before its INPUT works with all of its effects.</li>
     <li><strong>Delay comes before reverb</strong>, so the echoes sit in the same room as the guitar.</li>
   </ul>
 
@@ -690,12 +668,12 @@ td.r, th.r { text-align: right; }
   <ul>
     <li><strong>Build a sound one effect at a time.</strong> Start with everything off, add one effect, set
     it, then add the next.</li>
-    <li><strong>Match the drive's volume</strong> with <span class="scr">DRIVE LEVEL</span>, so switching it on
-    or off changes the sound, not just the volume. Match the whole pedal to bypass with <span class="key">LEVEL</span>.</li>
+    <li><strong>Match the pedal to bypass</strong> with <span class="key">LEVEL</span>, so switching it in
+    changes the sound, not just the volume.</li>
     <li><strong>Less is more with delay and reverb together.</strong> Each sounds fine alone at 40, but
     together they wash out the guitar. Turn both down: try <span class="key">DELAY</span> 25 and <span class="key">REVERB</span> 25.</li>
-    <li><strong>High gain makes noise.</strong> With a lot of drive, check the gate: raise
-    <span class="scr">GATE THRESH</span> until it is quiet between notes.</li>
+    <li><strong>Gain makes noise.</strong> With a drive pedal in front, or the crusher turned hard, check the
+    gate: raise <span class="scr">GATE THRESH</span> until it is quiet between notes.</li>
     <li><strong>Long tails build up.</strong> High REPEATS, a long DECAY and SHIMMER all feed on themselves.
     Use one big one at a time, and leave space in your playing.</li>
     <li><strong>Darken the echoes</strong> with <span class="scr">DELAY TONE</span> so they sit behind the guitar
@@ -705,7 +683,7 @@ td.r, th.r { text-align: right; }
   <div class="note">
     <span class="label">Reading the recipes</span>
     <p><strong>All twelve are built in</strong>: load any of them from PRESETS (chapter 4), and change it from there. On the next pages, knobs are given as the number the screen shows when you turn them. Menu lines are
-    given as they appear in the menu. Anything not mentioned is off. Drive LEVEL is the menu's DRIVE LEVEL, in dB, which keeps each sound about as loud as the guitar alone. These are starting points: adjust
+    given as they appear in the menu. Anything not mentioned is off. These are starting points: adjust
     them to your guitar and amp.</p>
   </div>
 </section>
@@ -715,37 +693,37 @@ td.r, th.r { text-align: right; }
   <div class="recipes">
 
     <div class="recipe"><h4>1 · Bass guitar</h4><div class="what">No bass guitar needed. Play bass lines on the lower strings, one note at a time.</div>
-      <table><tr><td>Octave</td><td>−1, octave only, on</td></tr><tr><td>Drive, mod</td><td>off</td></tr><tr><td>Delay, reverb</td><td>off</td></tr><tr><td>Also</td><td>the gate on, THRESH just above the noise</td></tr></table></div>
+      <table><tr><td>Octave</td><td>−1, octave only, on</td></tr><tr><td>Mod, delay, reverb</td><td>off</td></tr><tr><td>Also</td><td>the gate on, THRESH just above the noise</td></tr></table></div>
 
     <div class="recipe"><h4>2 · Synth bass</h4><div class="what">A squelchy, funky analogue-synth bass.</div>
-      <table><tr><td>Octave</td><td>−1, octave only, on</td></tr><tr><td>Wah</td><td>on · SENS 65 · RANGE 50 · RES 70</td></tr><tr><td>Drive</td><td>OD · GAIN 20 · TONE 40 · LEVEL +3</td></tr><tr><td>Delay, reverb</td><td>off</td></tr></table></div>
+      <table><tr><td>Octave</td><td>−1, octave only, on</td></tr><tr><td>Wah</td><td>on · SENS 65 · RANGE 50 · RES 75</td></tr><tr><td>Delay, reverb</td><td>off</td></tr></table></div>
 
     <div class="recipe"><h4>3 · Twelve-string jangle</h4><div class="what">Bright, ringing open chords.</div>
-      <table><tr><td>Octave</td><td>+1, with the guitar, on</td></tr><tr><td>Drive</td><td>OD · GAIN 5 · TONE 65 · LEVEL +5</td></tr><tr><td>Mod</td><td>chorus · MOD 30 · RATE 0.6 · MIX 35</td></tr><tr><td>Reverb</td><td>REVERB 30 · DECAY 40</td></tr></table></div>
+      <table><tr><td>Octave</td><td>+1, with the guitar, on</td></tr><tr><td>Mod</td><td>chorus · MOD 30 · RATE 0.6 · MIX 35</td></tr><tr><td>Reverb</td><td>REVERB 30 · DECAY 40</td></tr></table></div>
 
-    <div class="recipe"><h4>4 · Classic rock lead</h4><div class="what">Singing, sustaining solos.</div>
-      <table><tr><td>Drive</td><td>OD · GAIN 65 · TONE 55 · LEVEL −6</td></tr><tr><td>Delay</td><td>TIME 380 · REPEATS 30 · DELAY 25 · TONE 50</td></tr><tr><td>Reverb</td><td>REVERB 20 · DECAY 40</td></tr></table></div>
+    <div class="recipe"><h4>4 · Lead echo</h4><div class="what">A clean lead that sings: a touch of chorus, an echo and a room. Put a drive pedal in front for rock.</div>
+      <table><tr><td>Mod</td><td>chorus · MOD 20 · RATE 0.5 · MIX 25</td></tr><tr><td>Delay</td><td>TIME 380 · REPEATS 30 · DELAY 25 · TONE 50</td></tr><tr><td>Reverb</td><td>REVERB 20 · DECAY 40</td></tr></table></div>
 
-    <div class="recipe"><h4>5 · Rockabilly slap-back</h4><div class="what">One quick echo, a little grit.</div>
-      <table><tr><td>Drive</td><td>OD · GAIN 20 · TONE 60</td></tr><tr><td>Delay</td><td>TIME 110 · REPEATS 10 · DELAY 40 · WOBBLE 30</td></tr><tr><td>Reverb</td><td>REVERB 15 · DECAY 20</td></tr></table></div>
+    <div class="recipe"><h4>5 · Rockabilly slap-back</h4><div class="what">One quick echo, as on a 50s record.</div>
+      <table><tr><td>Delay</td><td>TIME 110 · REPEATS 10 · DELAY 40 · WOBBLE 30</td></tr><tr><td>Reverb</td><td>REVERB 15 · DECAY 20</td></tr></table></div>
 
     <div class="recipe"><h4>6 · Ambient shimmer pad</h4><div class="what">Let chords ring and bloom into an organ-like wash.</div>
-      <table><tr><td>Drive</td><td>off</td></tr><tr><td>Mod</td><td>chorus · MOD 40 · RATE 0.3 · MIX 40</td></tr><tr><td>Delay</td><td>TIME 450 · REPEATS 45 · DELAY 25 · TONE 35</td></tr><tr><td>Reverb</td><td>REVERB 35 · DECAY 85 · PRE 30 · SHIMMER 50</td></tr></table></div>
+      <table><tr><td>Mod</td><td>chorus · MOD 40 · RATE 0.3 · MIX 40</td></tr><tr><td>Delay</td><td>TIME 450 · REPEATS 45 · DELAY 25 · TONE 35</td></tr><tr><td>Reverb</td><td>REVERB 35 · DECAY 85 · PRE 30 · SHIMMER 50</td></tr></table></div>
 
-    <div class="recipe"><h4>7 · Octave fuzz</h4><div class="what">The ringing, upper-octave fuzz of 60s psychedelia. Best on the neck pickup, high up the neck.</div>
-      <table><tr><td>Octave</td><td>+1, with the guitar, on</td></tr><tr><td>Drive</td><td>FUZZ · GAIN 70 · TONE 45 · LEVEL −11</td></tr><tr><td>Reverb</td><td>REVERB 20</td></tr></table></div>
+    <div class="recipe"><h4>7 · Octave grit</h4><div class="what">A ringing upper octave, roughened by the crusher. Best on the neck pickup, high up the neck.</div>
+      <table><tr><td>Octave</td><td>+1, with the guitar, on</td></tr><tr><td>Crusher</td><td>on · BITS 6 · RATE 16 · MIX 50</td></tr><tr><td>Reverb</td><td>REVERB 20</td></tr></table></div>
 
     <div class="recipe"><h4>8 · Funk wah</h4><div class="what">Muted sixteenth-note scratching that quacks on every stroke.</div>
-      <table><tr><td>Wah</td><td>on · SENS 55 · RANGE 70 · RES 60</td></tr><tr><td>Drive</td><td>OD · GAIN 10 · TONE 60 · LEVEL +6</td></tr><tr><td>Mod</td><td>phaser · MOD 30 · RATE 0.4 · FDBK 20 · MIX 30</td></tr><tr><td>Reverb</td><td>REVERB 10</td></tr></table></div>
+      <table><tr><td>Wah</td><td>on · SENS 55 · RANGE 70 · RES 60</td></tr><tr><td>Mod</td><td>phaser · MOD 30 · RATE 0.4 · FDBK 20 · MIX 30</td></tr><tr><td>Reverb</td><td>REVERB 10</td></tr></table></div>
 
     <div class="recipe"><h4>9 · Eight-bit</h4><div class="what">A games console's chiptune buzz.</div>
-      <table><tr><td>Drive</td><td>FUZZ · GAIN 60 · TONE 60 · LEVEL −11</td></tr><tr><td>Crusher</td><td>on · BITS 4 · RATE 8 · MIX 100</td></tr><tr><td>Delay</td><td>TIME 150 · REPEATS 25 · DELAY 25</td></tr></table></div>
+      <table><tr><td>Crusher</td><td>on · BITS 4 · RATE 8 · MIX 100</td></tr><tr><td>Delay</td><td>TIME 150 · REPEATS 25 · DELAY 25</td></tr></table></div>
 
     <div class="recipe"><h4>10 · Broken radio</h4><div class="what">Thin, lo-fi, metallic. Good for an intro before the band comes in.</div>
-      <table><tr><td>Crusher</td><td>on · BITS 6 · RATE 3 · MIX 70</td></tr><tr><td>Drive</td><td>OD · GAIN 30 · TONE 80</td></tr><tr><td>Mod</td><td>vibrato · MOD 25 · RATE 5</td></tr></table></div>
+      <table><tr><td>Crusher</td><td>on · BITS 6 · RATE 3 · MIX 70</td></tr><tr><td>Mod</td><td>vibrato · MOD 25 · RATE 5</td></tr></table></div>
 
     <div class="recipe"><h4>11 · Jet flanger</h4><div class="what">The slow, whooshing sweep of 70s and 80s rock riffs.</div>
-      <table><tr><td>Drive</td><td>DIST · GAIN 55 · TONE 50 · LEVEL −5</td></tr><tr><td>Mod</td><td>flanger · MOD 80 · RATE 0.15 · FDBK 70 · MIX 50</td></tr><tr><td>Reverb</td><td>REVERB 15</td></tr></table></div>
+      <table><tr><td>Mod</td><td>flanger · MOD 80 · RATE 0.15 · FDBK 70 · MIX 50</td></tr><tr><td>Reverb</td><td>REVERB 15</td></tr></table></div>
 
     <div class="recipe"><h4>12 · Runaway echo</h4><div class="what">Hold a note, turn REPEATS up and twist TIME for sci-fi swoops. Turn REPEATS down to tame it.</div>
       <table><tr><td>Delay</td><td>TIME 300 · REPEATS 90 · DELAY 25 · TONE 40 · WOBBLE 40</td></tr><tr><td>Reverb</td><td>REVERB 30 · DECAY 60</td></tr><tr><td>Then</td><td>turn TIME slowly while it rings</td></tr></table></div>
@@ -801,21 +779,17 @@ td.r, th.r { text-align: right; }
         <tr><th>Line</th><th>Range</th></tr>
         <tr><td>WAH</td><td>on / off</td></tr>
         <tr><td>WAH SENS · RANGE · RES</td><td>0 – 100%</td></tr>
-        <tr><td>DRIVE</td><td>on / off</td></tr>
-        <tr><td>DRIVE TYPE</td><td>OD, DIST, FUZZ</td></tr>
-        <tr><td>DRIVE LEVEL</td><td>−24 to +12 dB</td></tr>
         <tr><td>CRUSH</td><td>on / off</td></tr>
         <tr><td>CRUSH BITS</td><td>2 – 16</td></tr>
         <tr><td>CRUSH RATE</td><td>0.5 – 48 kHz</td></tr>
         <tr><td>CRUSH MIX</td><td>0 – 100%</td></tr>
         <tr><td>MOD</td><td>on / off</td></tr>
         <tr><td>MOD TYPE</td><td>chorus, flanger, vibrato, phaser</td></tr>
-        <tr><td>MOD RATE</td><td>0.05 – 10 Hz</td></tr>
         <tr><td>MOD FDBK · MIX</td><td>0 – 100%</td></tr>
         <tr><td>DELAY</td><td>on / off</td></tr>
         <tr><td>DELAY TONE · WOBBLE</td><td>0 – 100%</td></tr>
         <tr><td>REVERB</td><td>on / off</td></tr>
-        <tr><td>REVERB DECAY · TONE</td><td>0 – 100%</td></tr>
+        <tr><td>REVERB TONE</td><td>0 – 100%</td></tr>
         <tr><td>REVERB PRE</td><td>0 – 100 ms</td></tr>
         <tr><td>SHIMMER</td><td>0 – 100%</td></tr>
         <tr><td>GATE</td><td>on / off</td></tr>
@@ -826,7 +800,8 @@ td.r, th.r { text-align: right; }
       </table>
       <h3>The knobs</h3>
       <table class="ref">
-        <tr><td>GAIN · TONE</td><td>the drive</td></tr>
+        <tr><td>RATE</td><td>modulation rate, 0.05 – 10 Hz</td></tr>
+        <tr><td>DECAY</td><td>reverb decay, 0.3 – 10 s</td></tr>
         <tr><td>MOD</td><td>modulation depth</td></tr>
         <tr><td>LEVEL</td><td>output, −24 to +12 dB</td></tr>
         <tr><td>TIME</td><td>delay time, 20 ms – 2 s</td></tr>
@@ -844,8 +819,8 @@ td.r, th.r { text-align: right; }
     <tr><th style="width:55mm">What happens</th><th>Try this</th></tr>
     <tr><td><strong>No sound at all</strong></td><td>Is the pedal powered and the screen lit? It needs power even in bypass, and about half a minute to start. Is the tuner open? The pedal is silent while it is: push the encoder. Is <span class="key">LEVEL</span> turned right down? Check the cables, and the amp's input.</td></tr>
     <tr><td><strong>The screen is blank</strong></td><td>It may still be starting: wait half a minute. If it stays blank, disconnect the power for ten seconds and connect it again. Check the supply is the one that came with it, or 9 to 12 V DC, centre negative, giving at least 1 A.</td></tr>
-    <tr><td><strong>Quiet or thin sound</strong></td><td>Check <span class="key">LEVEL</span> and <span class="scr">DRIVE LEVEL</span>. A low <span class="scr">CRUSH RATE</span>, or the octave set to "octave only", changes the sound a lot: check what is on in the menu.</td></tr>
-    <tr><td><strong>Hiss or hum between notes</strong></td><td>Switch on the <span class="scr">GATE</span> and set <span class="scr">GATE THRESH</span> just above the bar with the strings muted (chapter 3). Lower <span class="key">GAIN</span> a little. Keep the guitar away from the amp, mains adaptors and screens.</td></tr>
+    <tr><td><strong>Quiet or thin sound</strong></td><td>Check <span class="key">LEVEL</span>. A low <span class="scr">CRUSH RATE</span>, or the octave set to "octave only", changes the sound a lot: check what is on in the menu.</td></tr>
+    <tr><td><strong>Hiss or hum between notes</strong></td><td>Switch on the <span class="scr">GATE</span> and set <span class="scr">GATE THRESH</span> just above the bar with the strings muted (chapter 3). With a drive pedal in front, turn its gain down a little. Keep the guitar away from the amp, mains adaptors and screens.</td></tr>
     <tr><td><strong>Notes are cut short</strong></td><td>The gate's threshold is too high: turn <span class="scr">GATE THRESH</span> down, or <span class="scr">GATE RELEASE</span> up.</td></tr>
     <tr><td><strong>The echoes keep building up</strong></td><td><span class="key">REPEATS</span> is near the top: turn it down. Switching the delay off lets the existing echoes die away.</td></tr>
     <tr><td><strong>The sound swells and gets muddy</strong></td><td>A long reverb with SHIMMER, high REPEATS, or both. Lower <span class="scr">SHIMMER</span>, <span class="scr">REVERB DECAY</span> or <span class="key">REPEATS</span>.</td></tr>
@@ -853,7 +828,7 @@ td.r, th.r { text-align: right; }
     <tr><td><strong>A setting was not kept</strong></td><td>Settings save five seconds after the last change. Wait that long before switching off.</td></tr>
     <tr><td><strong>My loop has gone</strong></td><td>Loops are kept in memory only, and are lost when the power goes off. Holding <span class="key">DELAY</span> for a second in the looper also clears it.</td></tr>
     <tr><td><strong>The looper doesn't record when I press DELAY</strong></td><td>If a count-in is set, it records after the clicks. Check that you are in the looper mode, since elsewhere <span class="key">DELAY</span> switches the delay.</td></tr>
-    <tr><td><strong>The octave sounds wobbly or doubled</strong></td><td>It follows single notes best. Play cleanly, one note at a time, and try it before the drive gets heavy: lower <span class="key">GAIN</span>.</td></tr>
+    <tr><td><strong>The octave sounds wobbly or doubled</strong></td><td>It follows single notes best. Play cleanly, one note at a time. With a drive pedal in front, put the octave first or turn the drive down.</td></tr>
     <tr><td><strong>The tuner doesn't settle</strong></td><td>Play one string, let it ring, and mute the others. Use the neck pickup and turn the guitar's tone up.</td></tr>
   </table>
 </section>
@@ -866,7 +841,7 @@ td.r, th.r { text-align: right; }
   <p>The pedal joins its Wi-Fi network when it starts. From a computer on the same network, log in to it with
   <code>ssh</code> and send commands like this:</p>
   <p><code>echo "delay-time 400" | sudo tee /run/mzpedal/control</code></p>
-  <p>Every menu line has a command: the effect's name followed by the setting, such as <code>drive-type fuzz</code>, <code>reverb-shimmer 40</code>,
+  <p>Every menu line has a command: the effect's name followed by the setting, such as <code>mod-type phaser</code>, <code>reverb-shimmer 40</code>,
   <code>wah on</code>, <code>octave-shift -1</code>, or <code>loop-bars 4</code>. A few useful ones:</p>
   <table>
     <tr><th>Command</th><th>What it does</th></tr>

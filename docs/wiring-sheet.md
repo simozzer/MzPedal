@@ -55,7 +55,7 @@ P1 is by the mic socket, P2 by the speaker terminal. Hole 1 is the square pad. T
 signal wire with its ground.
 
 **Test:** with the effect-on links in K1 (D5–D6 and G5–G6), the guitar plays through the
-effects. Try `echo "drive on" > /run/mzpedal/control`.
+effects. Try `echo "mod on" > /run/mzpedal/control`.
 
 ## 4. The Pi to the hub
 
@@ -150,7 +150,7 @@ Each pot seen from the front, shaft towards you, lugs at the bottom:
 
 | ADS7830 | A0 | A1 | A2 | A3 | A4 | A5 | A6 | A7 |
 |---|---|---|---|---|---|---|---|---|
-| Pot | GAIN | TONE | MOD | LEVEL | TIME | REPEATS | DELAY | REVERB |
+| Pot | RATE | DECAY | MOD | LEVEL | TIME | REPEATS | DELAY | REVERB |
 
 Clockwise then turns each value up.
 

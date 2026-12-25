@@ -77,14 +77,6 @@ namespace
             percent("wah-range", "how far up it sweeps, 0 to 100", [] (S& s) -> float& { return s.wah.range; }),
             percent("wah-res", "how sharp its peak is - how much it quacks - 0 to 100", [] (S& s) -> float& { return s.wah.res; }),
 
-            toggle("drive", "the drive: on, off or toggle", [] (S& s) -> bool& { return s.drive.on; }),
-            { "drive-type", "od, dist or fuzz: an overdrive, a distortion or a fuzz", 0, 2, { "od", "dist", "fuzz" },
-              [] (const S& s) { return (float) s.drive.type; },
-              [] (S& s, float v) { s.drive.type = (DriveType) std::lround(v); } },
-            percent("drive-gain", "how hard it is driven, 0 to 100", [] (S& s) -> float& { return s.drive.gain; }),
-            percent("drive-tone", "dark to bright, 0 to 100", [] (S& s) -> float& { return s.drive.tone; }),
-            plain("drive-level", "its output, -24 to +12 dB", -24, 12, [] (S& s) -> float& { return s.drive.level; }),
-
             toggle("crush", "the bit crusher: on, off or toggle", [] (S& s) -> bool& { return s.crush.on; }),
             { "crush-bits", "2 to 16: fewer is grittier", 2, 16, {},
               [] (const S& s) { return s.crush.bits; },
@@ -221,7 +213,7 @@ namespace
     // what a preset sets: the effects, and nothing else
     bool presetSets(const std::string& name)
     {
-        for (const std::string e : { "octave", "wah", "drive", "crush", "mod", "delay", "reverb" })
+        for (const std::string e : { "octave", "wah", "crush", "mod", "delay", "reverb" })
             if (name == e || name.rfind(e + "-", 0) == 0) return true;
         return false;
     }
@@ -240,12 +232,11 @@ namespace
         const Settings made;
         s.octave = made.octave;
         s.wah = made.wah;
-        s.drive = made.drive;
         s.crush = made.crush;
         s.mod = made.mod;
         s.delay = made.delay;
         s.reverb = made.reverb;
-        s.octave.on = s.wah.on = s.drive.on = s.crush.on = s.mod.on = s.delay.on = s.reverb.on = false;
+        s.octave.on = s.wah.on = s.crush.on = s.mod.on = s.delay.on = s.reverb.on = false;
     }
 
     //
@@ -258,27 +249,24 @@ namespace
     {
         static const std::vector<Preset> list = {
             { "bass guitar", "octave on|octave-shift -1|octave-mix 100" },
-            { "synth bass", "octave on|octave-shift -1|octave-mix 100|wah on|wah-sens 65|wah-range 50|wah-res 70|"
-                            "drive on|drive-type od|drive-gain 20|drive-tone 40|drive-level 3" },
-            { "12-string", "octave on|octave-shift +1|octave-mix 40|drive on|drive-type od|drive-gain 5|drive-tone 65|drive-level 5|mod on|mod-type chorus|mod-depth 30|mod-rate 0.6|mod-mix 35|"
+            { "synth bass", "octave on|octave-shift -1|octave-mix 100|wah on|wah-sens 65|wah-range 50|wah-res 75" },
+            { "12-string", "octave on|octave-shift +1|octave-mix 40|mod on|mod-type chorus|mod-depth 30|mod-rate 0.6|mod-mix 35|"
                            "reverb on|reverb-mix 30|reverb-decay 40" },
-            { "rock lead", "drive on|drive-type od|drive-gain 65|drive-tone 55|drive-level -6|"
+            { "lead echo", "mod on|mod-type chorus|mod-depth 20|mod-rate 0.5|mod-mix 25|"
                            "delay on|delay-time 380|delay-fdbk 30|delay-mix 25|delay-tone 50|reverb on|reverb-mix 20|reverb-decay 40" },
-            { "slap-back", "drive on|drive-type od|drive-gain 20|drive-tone 60|"
-                           "delay on|delay-time 110|delay-fdbk 10|delay-mix 40|delay-wobble 30|reverb on|reverb-mix 15|reverb-decay 20" },
+            { "slap-back", "delay on|delay-time 110|delay-fdbk 10|delay-mix 40|delay-wobble 30|reverb on|reverb-mix 15|reverb-decay 20" },
             { "shimmer pad", "mod on|mod-type chorus|mod-depth 40|mod-rate 0.3|mod-mix 40|"
                              "delay on|delay-time 450|delay-fdbk 45|delay-mix 25|delay-tone 35|"
                              "reverb on|reverb-mix 35|reverb-decay 85|reverb-pre 30|reverb-shimmer 50" },
-            { "octave fuzz", "octave on|octave-shift +1|octave-mix 50|drive on|drive-type fuzz|drive-gain 70|drive-tone 45|drive-level -11|"
+            { "octave grit", "octave on|octave-shift +1|octave-mix 50|crush on|crush-bits 6|crush-rate 16|crush-mix 50|"
                              "reverb on|reverb-mix 20" },
-            { "funk wah", "wah on|wah-sens 55|wah-range 70|wah-res 60|drive on|drive-type od|drive-gain 10|drive-tone 60|drive-level 6|"
+            { "funk wah", "wah on|wah-sens 55|wah-range 70|wah-res 60|"
                           "mod on|mod-type phaser|mod-depth 30|mod-rate 0.4|mod-fdbk 20|mod-mix 30|reverb on|reverb-mix 10" },
-            { "eight-bit", "drive on|drive-type fuzz|drive-gain 60|drive-tone 60|drive-level -11|crush on|crush-bits 4|crush-rate 8|crush-mix 100|"
+            { "eight-bit", "crush on|crush-bits 4|crush-rate 8|crush-mix 100|"
                            "delay on|delay-time 150|delay-fdbk 25|delay-mix 25" },
-            { "broken radio", "crush on|crush-bits 6|crush-rate 3|crush-mix 70|drive on|drive-type od|drive-gain 30|drive-tone 80|"
+            { "broken radio", "crush on|crush-bits 6|crush-rate 3|crush-mix 70|"
                               "mod on|mod-type vibrato|mod-depth 25|mod-rate 5" },
-            { "jet flanger", "drive on|drive-type dist|drive-gain 55|drive-tone 50|drive-level -5|"
-                             "mod on|mod-type flanger|mod-depth 80|mod-rate 0.15|mod-fdbk 70|mod-mix 50|reverb on|reverb-mix 15" },
+            { "jet flanger", "mod on|mod-type flanger|mod-depth 80|mod-rate 0.15|mod-fdbk 70|mod-mix 50|reverb on|reverb-mix 15" },
             { "runaway echo", "delay on|delay-time 300|delay-fdbk 90|delay-mix 25|delay-tone 40|delay-wobble 40|"
                               "reverb on|reverb-mix 30|reverb-decay 60" },
         };
@@ -360,7 +348,7 @@ std::string Commands::run(const std::string& line)
         {
             if (! haveBefore) return "preset back: no preset has been chosen";
             const Settings& was = before;
-            s.octave = was.octave; s.wah = was.wah; s.drive = was.drive; s.crush = was.crush;
+            s.octave = was.octave; s.wah = was.wah; s.crush = was.crush;
             s.mod = was.mod; s.delay = was.delay; s.reverb = was.reverb;
             pedal.setSettings(s);
             haveBefore = false;
@@ -448,6 +436,7 @@ int Commands::load(const std::string& text)
     {
         const auto w = words(line);
         if (w.empty()) continue;
+        if (w[0] == "drive" || w[0].rfind("drive-", 0) == 0) continue;   // the drive, retired in v0.10: saved before, passed over
         const std::string reply = run(line);
         if (reply.rfind("no such", 0) == 0 || reply.find(": ") != std::string::npos) ++failed;
     }

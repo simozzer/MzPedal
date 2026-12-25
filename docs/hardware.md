@@ -49,15 +49,15 @@ everything else.
 
 | | | |
 |---|---|---|
-| **GAIN** | **TONE** | the drive's |
+| **RATE** | **DECAY** | the modulation's rate, and how long the reverb rings (GAIN and TONE, on a panel lettered before v0.10) |
 | **MOD** | | how much modulation: its depth |
 | **LEVEL** | | the pedal's output |
 | **TIME** | **REPEATS** | the delay's time, and how many repeats |
 | **DELAY** | **REVERB** | how loud each is |
-| encoder and screen | | each effect on or off; the noise gate, its threshold (with a live meter) and release; the drive's and the modulation's type; the modulation's rate, feedback and mix; the delay's tone and wobble; the reverb's decay, tone and predelay; the drive's own level |
+| encoder and screen | | each effect on or off; the noise gate, its threshold (with a live meter) and release; the wah's and the crusher's settings; the modulation's type, feedback and mix; the delay's tone and wobble; the reverb's tone, predelay and shimmer |
 | **ON** footswitch, LED | | the whole pedal in or out: the relay's true bypass |
 | **DELAY** footswitch, LED | | the delay on or off; switched off, its repeats ring out |
-| encoder held | | the modes: a tuner; a metronome whose tempo DELAY taps; a looper that DELAY records, plays and overdubs, in memory only, counted in and of so many bars if wanted; an octave, one or two up or down, that DELAY switches; twelve presets |
+| encoder held | | the modes: a tuner; a metronome whose tempo DELAY taps; a looper that DELAY records, plays and overdubs, in memory only, counted in and of so many bars if wanted; an octave, one or two up or down, that DELAY switches; twelve presets, and DEFAULT for every effect off |
 
 ## The box
 

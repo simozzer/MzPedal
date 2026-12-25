@@ -45,8 +45,8 @@ namespace
 }
 
 const Panel::Knob Panel::knobs[8] = {
-    { "GAIN",    "drive-gain", 3, Knob::Percent },
-    { "TONE",    "drive-tone", 2, Knob::Percent },
+    { "RATE",    "mod-rate",     3, Knob::Rate },      // where GAIN was, before the drive went
+    { "DECAY",   "reverb-decay", 2, Knob::Percent },   // and TONE
     { "MOD",     "mod-depth",  1, Knob::Percent },
     { "LEVEL",   "level",      0, Knob::Level },
     { "TIME",    "delay-time", 7, Knob::Time },
@@ -61,23 +61,18 @@ const Panel::Item Panel::items[] = {
     { "WAH SENS",     "wah-sens",     Item::Number, 1,     "%" },
     { "WAH RANGE",    "wah-range",    Item::Number, 1,     "%" },
     { "WAH RES",      "wah-res",      Item::Number, 1,     "%" },
-    { "DRIVE",        "drive",        Item::Toggle, 0,     "" },
-    { "DRIVE TYPE",   "drive-type",   Item::Choice, 0,     "" },
-    { "DRIVE LEVEL",  "drive-level",  Item::Number, 0.5f,  "DB" },
     { "CRUSH",        "crush",        Item::Toggle, 0,     "" },
     { "CRUSH BITS",   "crush-bits",   Item::Number, 1,     "" },
     { "CRUSH RATE",   "crush-rate",   Item::Number, 0.5f,  "KHZ" },
     { "CRUSH MIX",    "crush-mix",    Item::Number, 1,     "%" },
     { "MOD",          "mod",          Item::Toggle, 0,     "" },
     { "MOD TYPE",     "mod-type",     Item::Choice, 0,     "" },
-    { "MOD RATE",     "mod-rate",     Item::Number, 0.05f, "HZ" },
     { "MOD FDBK",     "mod-fdbk",     Item::Number, 1,     "%" },
     { "MOD MIX",      "mod-mix",      Item::Number, 1,     "%" },
     { "DELAY",        "delay",        Item::Toggle, 0,     "" },
     { "DELAY TONE",   "delay-tone",   Item::Number, 1,     "%" },
     { "DELAY WOBBLE", "delay-wobble", Item::Number, 1,     "%" },
     { "REVERB",       "reverb",       Item::Toggle, 0,     "" },
-    { "REVERB DECAY", "reverb-decay", Item::Number, 1,     "%" },
     { "REVERB TONE",  "reverb-tone",  Item::Number, 1,     "%" },
     { "REVERB PRE",   "reverb-pre",   Item::Number, 1,     "MS" },
     { "SHIMMER",      "reverb-shimmer", Item::Number, 1,   "%" },
@@ -96,6 +91,7 @@ std::string Panel::knobValue(int index, int raw)
     {
         case Knob::Level: return number(std::round((-24.0f + 36.0f * x) * 2.0f) / 2.0f);    // -24 to +12 dB, by halves
         case Knob::Time:  return number(std::round(20.0f * std::pow(100.0f, x)));           // 20 ms to 2 s, evenly by ear
+        case Knob::Rate:  return number(0.05f * std::pow(200.0f, x));                       // 0.05 to 10 Hz, evenly by ear
         case Knob::Percent: break;
     }
     return number(std::round(x * 100.0f));
@@ -448,7 +444,7 @@ void Panel::draw(Screen& s, Ms now)
     if (knobShown >= 0 && now < knobUntil)
     {
         const auto& k = knobs[knobShown];
-        const char* unit = k.taper == Knob::Level ? "DB" : k.taper == Knob::Time ? "MS" : "%";
+        const char* unit = k.taper == Knob::Level ? "DB" : k.taper == Knob::Time ? "MS" : k.taper == Knob::Rate ? "HZ" : "%";
         s.centred(2, k.label, 2);
         s.centred(22, upper(commands.get(k.control)) + unit, 2);
         s.frame(0, 46, 128, 14);
@@ -483,7 +479,7 @@ void Panel::drawHome(Screen& s)
 
     struct Row { const char* label; std::string detail; const char* effect; };
     const Row rows[] = {
-        { "DRIVE",  upper(commands.get("drive-type")),            "drive" },
+        { "WAH",    "SENS " + commands.get("wah-sens") + "%",     "wah" },
         { "MOD",    upper(commands.get("mod-type")),              "mod" },
         { "DELAY",  commands.get("delay-time") + "MS",            "delay" },
         { "REVERB", "MIX " + commands.get("reverb-mix") + "%",    "reverb" },

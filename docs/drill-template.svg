@@ -32,8 +32,8 @@
 
     <!-- 8 pots, 7.5 mm -->
     <g>
-      <circle class="hole" cx="21.5" cy="20" r="3.75"/><use href="#x" x="21.5" y="20"/><text class="label" x="21.5" y="12.5">GAIN</text>
-      <circle class="hole" cx="47.5" cy="20" r="3.75"/><use href="#x" x="47.5" y="20"/><text class="label" x="47.5" y="12.5">TONE</text>
+      <circle class="hole" cx="21.5" cy="20" r="3.75"/><use href="#x" x="21.5" y="20"/><text class="label" x="21.5" y="12.5">RATE</text>
+      <circle class="hole" cx="47.5" cy="20" r="3.75"/><use href="#x" x="47.5" y="20"/><text class="label" x="47.5" y="12.5">DECAY</text>
       <circle class="hole" cx="73.5" cy="20" r="3.75"/><use href="#x" x="73.5" y="20"/><text class="label" x="73.5" y="12.5">MOD</text>
       <circle class="hole" cx="99.5" cy="20" r="3.75"/><use href="#x" x="99.5" y="20"/><text class="label" x="99.5" y="12.5">LEVEL</text>
       <circle class="hole" cx="21.5" cy="45" r="3.75"/><use href="#x" x="21.5" y="45"/><text class="label" x="21.5" y="37.5">TIME</text>

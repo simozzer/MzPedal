@@ -46,7 +46,7 @@ class Panel
 public:
     struct Knob
     {
-        enum Taper { Percent, Level, Time };
+        enum Taper { Percent, Level, Time, Rate };
         const char* label;     // as printed on the panel
         const char* control;   // the command it sends
         int channel;           // its ADS7830 input, A0-A7

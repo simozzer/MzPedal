@@ -30,7 +30,7 @@ function panel(usb) {
         // the rear: the drilling template draws it from behind, so its left and right swap here
         blk(usb ? 'USB-C' : 'DC', 11, 24, 0, 18, zAxis(24) - 7, zAxis(24) + 7, 'side'),
     ];
-    const names = ['GAIN', 'TONE', 'MOD', 'LEVEL', 'TIME', 'REPEATS', 'DELAY', 'REVERB'];
+    const names = ['RATE', 'DECAY', 'MOD', 'LEVEL', 'TIME', 'REPEATS', 'DELAY', 'REVERB'];
     [16.5, 41.5].forEach((y, row) => [18, 44, 70, 96].forEach((x, i) =>
         p.push(blk(names[row * 4 + i], x - 8.5, x + 8.5, y - 8.5, y + 8.5, BZ - 13, BZ, 'top'))));
     return p;
