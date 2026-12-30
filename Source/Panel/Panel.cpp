@@ -25,7 +25,9 @@ namespace
     constexpr Ms tunerKeeps = 400;        // a note still shown this long after it was last heard
 
     // the modes the encoder's hold reaches
-    const char* const modeNames[] = { "TUNER", "METRONOME", "LOOPER", "OCTAVE", "PRESETS" };
+    const char* const modeNames[] = { "TUNER", "METRONOME", "DRUMS", "LOOPER", "OCTAVE", "PRESETS" };
+    enum ModeIndex { TunerAt, MetronomeAt, DrumsAt, LooperAt, OctaveAt, PresetsAt };
+    constexpr int drumRows = 3;           // the drums: STYLE, TEMPO, LEVEL
     constexpr int modeCount = (int) (sizeof modeNames / sizeof modeNames[0]);
 
     const char* const noteNames[] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
@@ -164,6 +166,24 @@ void Panel::turn(int detents, Ms now)
             send("metro-bpm", number(std::round(bpm) + (float) (detents * fast)));
             break;
         }
+        case Mode::Drums:
+        {
+            if (drumRow == 0)   // the styles, the click not among them
+            {
+                const auto styles = commands.choices("metro-style");
+                const auto at = std::find(styles.begin(), styles.end(), commands.get("metro-style"));
+                const int i = at == styles.end() ? 1 : (int) (at - styles.begin());
+                const int n = (int) styles.size() - 1;
+                send("metro-style", styles[(size_t) (1 + ((i - 1 + detents) % n + n) % n)]);
+            }
+            else
+            {
+                const char* control = drumRow == 1 ? "metro-bpm" : "metro-level";
+                const float v = std::strtof(commands.get(control).c_str(), nullptr);
+                send(control, number(std::round(v) + (float) (drumRow == 1 ? detents * fast : detents)));
+            }
+            break;
+        }
         case Mode::Looper:
         {
             if (pedal.loop().state() != pedal::Looper::Empty)
@@ -219,6 +239,7 @@ void Panel::push(Ms now)
         case Mode::Modes: enter(modeSelected); break;
         case Mode::Tuner: leave(); break;
         case Mode::Metronome: send("metro", "toggle"); break;
+        case Mode::Drums: drumRow = (drumRow + 1) % drumRows; break;
         case Mode::Looper:   // empty, the next row of its setup; else stop, or play from the top
             if (pedal.loop().state() == pedal::Looper::Empty) loopRow = (loopRow + 1) % loopRows;
             else pedal.loopStopOrPlay();
@@ -255,6 +276,7 @@ void Panel::hold(Ms now)
         case Mode::Modes:
         case Mode::Tuner:
         case Mode::Metronome:
+        case Mode::Drums:
         case Mode::Looper:
         case Mode::Octave:
         case Mode::Presets: leave(); break;
@@ -284,24 +306,39 @@ void Panel::delayButton(bool down, Ms now)
 
 void Panel::enter(int index)
 {
-    if (index == 0)
+    if (index == TunerAt)
     {
         pedal.setTuning(true);
         tunerNote = -1;
         tunerHeard = -100000;
         mode = Mode::Tuner;
     }
-    else if (index == 1)
+    else if (index == MetronomeAt)
     {
         tapCount = 0;
+        if (commands.get("metro-style") != "click")   // the drums were playing: now the click, stopped
+        {
+            send("metro", "off");
+            send("metro-style", "click");
+        }
         mode = Mode::Metronome;
     }
-    else if (index == 2)
+    else if (index == DrumsAt)
+    {
+        drumRow = 0;
+        if (commands.get("metro-style") == "click")   // a style, and stopped: DELAY starts it
+        {
+            send("metro", "off");
+            send("metro-style", "rock");
+        }
+        mode = Mode::Drums;
+    }
+    else if (index == LooperAt)
     {
         loopRow = 0;
         mode = Mode::Looper;
     }
-    else if (index == 3) mode = Mode::Octave;
+    else if (index == OctaveAt) mode = Mode::Octave;
     else
     {
         presetRow = commands.presetPlaying() + 1;   // where it was left, or DEFAULT (noPreset is -1)
@@ -336,6 +373,12 @@ void Panel::delaySwitch(Ms now)
     if (mode == Mode::Metronome)
     {
         tap(now);
+        return;
+    }
+    if (mode == Mode::Drums)
+    {
+        lastInput = now;
+        send("metro", "toggle");
         return;
     }
     if (mode == Mode::Looper)
@@ -408,7 +451,7 @@ void Panel::change(const Item& item, int detents, int fast)
 
 bool Panel::moving() const
 {
-    return mode == Mode::Tuner || mode == Mode::Metronome || mode == Mode::Looper
+    return mode == Mode::Tuner || mode == Mode::Metronome || mode == Mode::Drums || mode == Mode::Looper
         || (mode == Mode::Edit && std::string(items[selected].control) == "gate-thresh");
 }
 
@@ -424,7 +467,7 @@ bool Panel::relay() const
 
 bool Panel::delayLed() const
 {
-    if (mode == Mode::Metronome) return pedal.clicked();   // in the metronome it flashes the beat
+    if (mode == Mode::Metronome || mode == Mode::Drums) return pedal.clicked();   // in the metronome and the drums it flashes the beat
     if (mode == Mode::Looper)                                // in the looper, lit while it records
     {
         const auto state = pedal.loop().state();
@@ -473,6 +516,7 @@ void Panel::draw(Screen& s, Ms now)
         case Mode::Modes: drawModes(s); break;
         case Mode::Tuner: drawTuner(s, now); break;
         case Mode::Metronome: drawMetronome(s); break;
+        case Mode::Drums: drawDrums(s); break;
         case Mode::Looper: drawLooper(s); break;
         case Mode::Octave: drawOctave(s); break;
         case Mode::Presets: drawPresets(s); break;
@@ -660,6 +704,45 @@ void Panel::drawMetronome(Screen& s)
 }
 
 //
+// The drums: the style, the tempo and the level, the one being turned lit; a box for each beat
+// of the bar, the one playing filled; and what DELAY and a push do.
+//
+void Panel::drawDrums(Screen& s)
+{
+    const bool on = commands.get("metro") == "on";
+    s.text(0, 0, "DRUMS");
+    s.right(0, on ? "ON" : "OFF");
+    s.fill(0, 10, 128, 1);
+
+    const std::string rows[drumRows][2] = {
+        { "STYLE", upper(commands.get("metro-style")) },
+        { "TEMPO", commands.get("metro-bpm") + " BPM" },
+        { "LEVEL", commands.get("metro-level") + "DB" },
+    };
+    for (int i = 0; i < drumRows; ++i)
+    {
+        const int y = 14 + i * 9;
+        const bool here = i == drumRow;
+        if (here) s.fill(0, y - 1, 128, 9);
+        s.text(2, y, rows[i][0], 1, ! here);
+        s.text(126 - Screen::textWidth(rows[i][1]), y, rows[i][1], 1, ! here);
+    }
+
+    const int beats = pedal::beatsInBar(pedal.settings().metro);
+    const int bw = std::min(14, (124 - (beats - 1) * 2) / beats);
+    const int left = (128 - (beats * bw + (beats - 1) * 2)) / 2;
+    for (int i = 0; i < beats; ++i)
+    {
+        const int bx = left + i * (bw + 2);
+        if (on && i == pedal.beat() % beats) s.fill(bx, 43, bw, 7);
+        else s.frame(bx, 43, bw, 7);
+    }
+
+    s.text(0, 56, on ? "DELAY:STOP" : "DELAY:START");
+    s.right(56, "PUSH:NEXT");
+}
+
+//
 // The looper. Empty, its setup: how it counts in, how long the first recording is, the tempo
 // and beats those are in, and whether the click carries on through the loop. Counting in, the
 // beats to go, large. Else what it is doing, large; where it is in the loop, as a bar; how long
@@ -685,7 +768,7 @@ void Panel::drawLooper(Screen& s)
             { "COUNT IN", bars(std::atoi(commands.get("loop-count").c_str()), "OFF") },
             { "LENGTH", bars(barsWanted, "FREE") },
             { "TEMPO", commands.get("metro-bpm") + " BPM" },
-            { "BEATS", commands.get("metro-beats") + " A BAR" },
+            { "BEATS", std::to_string(pedal::beatsInBar(pedal.settings().metro)) + " A BAR" },
             { "CLICK", commands.get("loop-click") == "always" ? "ALWAYS" : "COUNT ONLY" },
         };
         for (int i = 0; i < loopRows; ++i)

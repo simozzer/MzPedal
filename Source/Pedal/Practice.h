@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include "Drums.h"
+
 #include <array>
 #include <atomic>
 #include <vector>
@@ -20,7 +22,11 @@ struct MetronomeSettings
     float bpm = 100.0f;
     float beats = 4.0f;   // in a bar, the first accented; 1 for no accent
     float level = -12.0f; // dB
+    float style = 0.0f;   // 0, the click; else a drum machine style (Drums.h), which sets the beats itself
 };
+
+// the beats in the metronome's bar: its own, or its drum style's
+int beatsInBar(const MetronomeSettings&);
 
 struct LooperSettings
 {
@@ -68,7 +74,9 @@ private:
 
 //
 // THE METRONOME: a click on every beat, a higher one on the first of the bar, added to what
-// the pedal plays. Started, it clicks at once; sync() puts the next click now, for a tap.
+// the pedal plays - or, with a style, the drum machine playing it. Started, it plays at once;
+// sync() puts the next beat, as the first of the bar, now, for a tap. Like the click, the drums
+// are heard and never recorded by the looper.
 //
 class Metronome
 {
@@ -77,6 +85,9 @@ public:
     void process(float* out, int n, const MetronomeSettings&);   // audio thread: adds to out
 
     void sync() { syncNow = true; }                 // any thread
+
+    // audio thread, before process(): samples to the next first beat of a bar; -1, stopped
+    long long toDownbeat() const;
 
     int beat() const { return beatNow.load(); }     // the bar's beat last clicked, from 0
     bool lit() const { return litNow.load(); }      // a click sounded in the last tenth of a second
@@ -89,6 +100,14 @@ private:
     long long since = 1 << 30;   // samples since the last click
     double phase = 0.0, step = 0.0;
     float amp = 0.0f, decay = 0.0f;
+    double period = 24000.0;   // samples a beat, as last played
+    int beats = 4;             // in the bar, as last played
+
+    // the drums: the beat being played, and its steps
+    DrumKit kit;
+    int style = 0, beatPlaying = 0, stepInBeat = 1 << 20;
+    long long bar = -1;        // bars since it started, the one playing
+    double untilStep = 0.0;
 
     std::atomic<bool> syncNow { false }, litNow { false };
     std::atomic<int> beatNow { 0 };
@@ -120,8 +139,9 @@ public:
     void prepare(double fs);   // sets the memory aside: not on the audio thread
 
     // audio thread: records x, and adds the loop, and the click, to it; the tempo and the beats
-    // in a bar are the metronome's
-    void process(float* x, int n, const LooperSettings&, const MetronomeSettings&);
+    // in a bar are the metronome's; toDownbeat, from Metronome::toDownbeat(): playing, a count in
+    // starts at its next bar, and the looper leaves the clicks to it
+    void process(float* x, int n, const LooperSettings&, const MetronomeSettings&, long long toDownbeat = -1);
 
     // any thread
     void press() { request = Press; }
@@ -139,7 +159,7 @@ public:
 
 private:
     enum Request { None, Press, StopPlay, Clear };
-    void begin(const LooperSettings&, const MetronomeSettings&);   // counting in, or recording
+    void begin(const LooperSettings&, const MetronomeSettings&, long long toDownbeat);   // counting in, or recording
     void finish();                // the recording ended: its length set, its ends faded
     void clickIf(long long at);   // a click, if a beat falls on this sample of the count or the loop
     float click();                // the click, sample by sample

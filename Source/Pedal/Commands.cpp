@@ -137,7 +137,15 @@ namespace
             { "metro-beats", "beats in a bar, 1 to 12: the first is accented (1, none)", 1, 12, {},
               [] (const S& s) { return s.metro.beats; },
               [] (S& s, float v) { s.metro.beats = (float) std::lround(v); } },
-            plain("metro-level", "how loud it clicks, -40 to 0 dB", -40, 0, [] (S& s) -> float& { return s.metro.level; }),
+            plain("metro-level", "how loud it clicks, or the drums play, -40 to 0 dB", -40, 0, [] (S& s) -> float& { return s.metro.level; }),
+            [] {
+                std::vector<const char*> names;
+                for (const auto& d : drumStyles()) names.push_back(d.name);
+                return Control { "metro-style", "what it plays: the click, or a drum machine style (each sets its own beats)", 0,
+                                 (float) names.size() - 1, names,
+                                 [] (const S& s) { return s.metro.style; },
+                                 [] (S& s, float v) { s.metro.style = (float) std::lround(v); } };
+            }(),
             plain("loop-level", "the looper's loop against the guitar, -24 to +6 dB", -24, 6, [] (S& s) -> float& { return s.loop.level; }),
             { "loop-count", "bars of clicks before the first recording, to start in time: 0 (none) to 4", 0, 4, {},
               [] (const S& s) { return s.loop.countIn; },
@@ -382,6 +390,32 @@ std::string Commands::run(const std::string& line)
         return value.empty() ? loopShown(pedal) : "loop " + value;   // done at the top of the next block
     }
 
+    if (what == "drums")   // the metronome, as the drum machine: drums rock, drums off
+    {
+        const auto& styles = drumStyles();
+        if (value == "off" || value == "stop") s.metro.on = false;
+        else if (value.empty()) {}
+        else
+        {
+            int found = -1;
+            for (size_t i = 1; i < styles.size(); ++i)
+                if (value == styles[i].name) found = (int) i;
+            if (found < 0 && value != "on" && value != "start")
+            {
+                std::string out = "drums: on, off, or a style -";
+                for (size_t i = 1; i < styles.size(); ++i) out += std::string(" ") + styles[i].name;
+                return out;
+            }
+            if (found > 0) s.metro.style = (float) found;
+            else if (std::lround(s.metro.style) == 0) s.metro.style = 1.0f;   // on, from the click: the first style
+            s.metro.on = true;
+        }
+        pedal.setSettings(s);
+        const int style = std::clamp((int) std::lround(s.metro.style), 0, (int) styles.size() - 1);
+        return std::string("drums ") + (s.metro.on && style > 0 ? styles[(size_t) style].name : "off")
+               + ", " + number(s.metro.bpm) + " bpm";
+    }
+
     if (what == "bypass")
     {
         if (value == "on") s.bypass = true;
@@ -529,6 +563,8 @@ std::string Commands::help()
            "  preset        1 to 12: a whole sound, every effect set (alone, it lists them); 0 or default,\n"
            "                every effect off but the gate and compressor; back, to the sound before\n"
            "  bypass        on, off or toggle\n"
+           "  drums         a style (rock, disco, funk, shuffle, swing, reggae, bossa, rhumba, samba,\n"
+           "                waltz, slow-rock, country), on or off: the metronome as a drum machine\n"
            "And:\n"
            "  show          everything\n"
            "  status        the sound card, the CPU it takes and any dropouts\n"

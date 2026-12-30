@@ -110,38 +110,82 @@ Tuner::Pitch Tuner::listen()
 
 //============================================================================== Metronome
 
+int beatsInBar(const MetronomeSettings& s)
+{
+    const auto& styles = drumStyles();
+    const int style = std::clamp((int) std::lround(s.style), 0, (int) styles.size() - 1);
+    return style > 0 ? styles[(size_t) style].beats : std::clamp((int) std::lround(s.beats), 1, 12);
+}
+
 void Metronome::prepare(double sampleRate)
 {
     fs = sampleRate;
     was = false;
     since = 1 << 30;
     amp = 0.0f;
+    kit.prepare(fs);
+    bar = -1;
+    stepInBeat = 1 << 20;
     decay = (float) std::exp(-1.0 / (0.008 * fs));   // the click dies away over 8 ms
+}
+
+long long Metronome::toDownbeat() const
+{
+    if (! was) return -1;
+    const double to = std::max(0.0, untilNext) + (double) ((beats - nextBeat) % beats) * period;
+    return (long long) std::llround(to);
 }
 
 void Metronome::process(float* out, int n, const MetronomeSettings& s)
 {
-    const double period = 60.0 * fs / std::clamp(s.bpm, 30.0f, 300.0f);
-    const int beats = std::clamp((int) std::lround(s.beats), 1, 12);
+    const auto& styles = drumStyles();
+    const int wanted = std::clamp((int) std::lround(s.style), 0, (int) styles.size() - 1);
+    if (wanted != style) stepInBeat = 1 << 20;   // a style changed while it plays: the new one from the next beat
+    style = wanted;
+    const DrumStyle& drums = styles[(size_t) style];
+
+    period = 60.0 * fs / std::clamp(s.bpm, 30.0f, 300.0f);
+    beats = beatsInBar(s);
+    nextBeat %= beats;
     const float level = std::pow(10.0f, std::clamp(s.level, -60.0f, 0.0f) / 20.0f) * 0.5f;
+    const float drumLevel = level * 0.85f;   // all the kit together, at its loudest, under full scale
 
     const bool synced = syncNow.exchange(false);
-    if (s.on && (! was || synced)) { untilNext = 0.0; nextBeat = 0; }
+    if (s.on && (! was || synced)) { untilNext = 0.0; nextBeat = 0; bar = -1; }
     was = s.on;
 
     for (int i = 0; i < n; ++i)
     {
         if (s.on && untilNext <= 0.0)
         {
-            const bool first = nextBeat == 0 && beats > 1;
-            step = twoPi * (first ? 1600.0 : 1000.0) / fs;
-            phase = 0.0;
-            amp = level * (first ? 1.0f : 0.7f);
-            beatNow = nextBeat;
+            beatPlaying = nextBeat;
+            if (beatPlaying == 0) ++bar;
+            if (style == 0)
+            {
+                const bool first = beatPlaying == 0 && beats > 1;
+                step = twoPi * (first ? 1600.0 : 1000.0) / fs;
+                phase = 0.0;
+                amp = level * (first ? 1.0f : 0.7f);
+            }
+            stepInBeat = 0;
+            untilStep = 0.0;
+            beatNow = beatPlaying;
             nextBeat = (nextBeat + 1) % beats;
             untilNext += period;
             since = 0;
         }
+
+        // the drums: each step of the beat as it comes, every drum that hits on it
+        if (s.on && style > 0 && stepInBeat < drums.steps && untilStep <= 0.0)
+        {
+            const long long length = (long long) drums.beats * drums.steps * drums.bars;
+            const long long at = ((std::max(0LL, bar) % drums.bars) * drums.beats + beatPlaying) * drums.steps + stepInBeat;
+            for (const auto& [voice, line] : drums.lines)
+                if (const float how = drumHit(line[at % length]); how > 0.0f) kit.hit(voice, how);
+            ++stepInBeat;
+            untilStep += period / drums.steps;
+        }
+        untilStep -= 1.0;
         untilNext -= 1.0;
         ++since;
 
@@ -151,6 +195,7 @@ void Metronome::process(float* out, int n, const MetronomeSettings& s)
             phase += step;
             amp *= decay;
         }
+        out[i] += drumLevel * kit.next();   // stopped, its last hits ring out
     }
     if (! s.on) untilNext = 0.0;
     litNow = s.on && since < (long long) (0.1 * fs);
@@ -187,12 +232,14 @@ double Looper::through() const
     return n > 0 ? (double) atNow.load() / n : 0.0;
 }
 
-void Looper::begin(const LooperSettings& s, const MetronomeSettings& m)
+void Looper::begin(const LooperSettings& s, const MetronomeSettings& m, long long toDownbeat)
 {
     beatLength = 60.0 * fs / std::clamp(m.bpm, 30.0f, 300.0f);
-    beatsInBar = std::clamp((int) std::lround(m.beats), 1, 12);
-    clickLevel = std::pow(10.0f, std::clamp(m.level, -60.0f, 0.0f) / 20.0f) * 0.5f;
-    clickThrough = s.clickAlways;
+    beatsInBar = pedal::beatsInBar(m);
+    // the metronome or the drums playing: they are the click, and a count in waits for their bar
+    const bool playing = toDownbeat >= 0;
+    clickLevel = playing ? 0.0f : std::pow(10.0f, std::clamp(m.level, -60.0f, 0.0f) / 20.0f) * 0.5f;
+    clickThrough = s.clickAlways && ! playing;
     thenDub = false;
 
     const double bar = beatLength * beatsInBar;
@@ -201,7 +248,14 @@ void Looper::begin(const LooperSettings& s, const MetronomeSettings& m)
 
     at = length = 0;
     counted = 0;
-    countLength = (long long) std::llround(std::clamp((int) std::lround(s.countIn), 0, 4) * bar);
+    const int countBars = std::clamp((int) std::lround(s.countIn), 0, 4);
+    countLength = (long long) std::llround(countBars * bar);
+    if (playing && countBars > 0)   // from the metronome's next bar - or, pressed just after one, from it
+    {
+        const double since = bar - (double) toDownbeat;
+        if (since >= 0.0 && since < 0.25 * beatLength) countLength -= (long long) std::llround(since);
+        else countLength += toDownbeat;
+    }
     current = countLength > 0 ? CountingIn : Recording;
 }
 
@@ -239,7 +293,7 @@ float Looper::click()
     return v;
 }
 
-void Looper::process(float* x, int n, const LooperSettings& s, const MetronomeSettings& m)
+void Looper::process(float* x, int n, const LooperSettings& s, const MetronomeSettings& m, long long toDownbeat)
 {
     if (loop.empty()) return;
 
@@ -249,7 +303,7 @@ void Looper::process(float* x, int n, const LooperSettings& s, const MetronomeSe
         case Press:
             switch (current)
             {
-                case Empty:       begin(s, m); break;
+                case Empty:       begin(s, m, toDownbeat); break;
                 case CountingIn:  current = Empty; break;   // called off
                 case Recording:
                     if (target > 0) thenDub = ! thenDub;   // so many bars: it ends by itself

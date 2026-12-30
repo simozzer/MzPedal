@@ -1376,7 +1376,7 @@ static void looper()
         auto stamp = [&] (panel::Ms forMs) { ui.delayButton(true, t); for (panel::Ms m = 0; m < forMs; m += 10) ui.delayButton(true, t += 10); ui.delayButton(false, t += 10); play(q, block); };
 
         press(700);
-        ui.turn(2, t += 100);
+        ui.turn(3, t += 100);   // TUNER, METRONOME, DRUMS, LOOPER
         press(100);
 
         // empty, its setup: turned, the count; pushed, the next row; turned, the length
@@ -1411,6 +1411,221 @@ static void looper()
         ui.delayButton(true, t += 100);
         ui.delayButton(false, t += 50);
         check(c.get("delay") != delayWas, "held, the encoder goes back to the pedal, where DELAY is the delay's");
+    }
+}
+
+//============================================================================== the drum machine
+
+static void drums()
+{
+    std::printf("\nTHE DRUM MACHINE\n");
+    const auto& styles = drumStyles();
+
+    // the styles: each line a whole bar (or two) of steps
+    {
+        bool whole = true, named = true;
+        std::string bad;
+        for (size_t i = 0; i < styles.size(); ++i)
+        {
+            const auto& d = styles[i];
+            for (const auto& [voice, line] : d.lines)
+                if ((int) std::strlen(line) != d.beats * d.steps * d.bars) { whole = false; bad = d.name; }
+            for (size_t j = 0; j < i; ++j)
+                if (std::string(styles[j].name) == d.name) named = false;
+        }
+        check(styles.size() == 13 && std::string(styles[0].name) == "click" && styles[0].lines.empty(),
+              "twelve styles, after the plain click", fmt("%d", (int) styles.size() - 1));
+        check(whole && named, "each line of each a whole bar, and each name its own", bad);
+    }
+
+    // each style, at 120, alone: it plays, under full scale, and goes round in time
+    const auto styleAt = [&] (const char* name)
+    {
+        for (size_t i = 0; i < styles.size(); ++i)
+            if (std::string(styles[i].name) == name) return (float) i;
+        return 0.0f;
+    };
+    {
+        float loudest = 0.0f, quietest = 1.0f, worst = 1.0f;
+        std::string loud, quiet, adrift;
+        bool fine = true;
+        for (size_t i = 1; i < styles.size(); ++i)
+        {
+            const auto& d = styles[i];
+            Pedal p;
+            Settings s = allOff();
+            s.metro.on = true;
+            s.metro.bpm = 120.0f;
+            s.metro.level = 0.0f;
+            s.metro.style = (float) i;
+            start(p, s);
+            const double round = 0.5 * d.beats * d.bars;   // seconds: once round the style
+            const auto out = play(p, std::vector<float>((size_t) ((1.0 + 3.0 * round) * fs), 0.0f));
+            fine = fine && finite(out);
+            const float top = peak(out);
+            if (top > loudest) { loudest = top; loud = d.name; }
+            if (top < quietest) { quietest = top; quiet = d.name; }
+
+            // its loudness, 5 ms at a time, once round and the next time round: the same shape
+            const size_t win = (size_t) (0.005 * fs), length = (size_t) (round * fs);
+            std::vector<double> a, b;
+            for (size_t at = 0; at + win <= length; at += win)
+            {
+                double ea = 0.0, eb = 0.0;
+                for (size_t k = 0; k < win; ++k)
+                {
+                    ea += std::fabs(out[length + at + k]);
+                    eb += std::fabs(out[2 * length + at + k]);
+                }
+                a.push_back(ea);
+                b.push_back(eb);
+            }
+            double ab = 0.0, aa = 0.0, bb = 0.0;
+            for (size_t k = 0; k < a.size(); ++k) { ab += a[k] * b[k]; aa += a[k] * a[k]; bb += b[k] * b[k]; }
+            const double same = ab / std::sqrt(aa * bb + 1e-30);
+            if (same < worst) { worst = (float) same; adrift = d.name; }
+        }
+        check(fine && quietest > 0.05f, "each style plays", fmt("quietest %.2f, %s", quietest, quiet.c_str()));
+        check(loudest < 0.9f, "at its loudest, under full scale", fmt("%.2f, %s", loudest, loud.c_str()));
+        check(worst > 0.95f, "each goes round its bar in time, the same each time round",
+              fmt("least alike %.3f, %s", worst, adrift.c_str()));
+    }
+
+    // the kick on the beat: rock at 120, its first hit at once and the next on the third beat
+    {
+        Pedal p;
+        Settings s = allOff();
+        s.metro.on = true;
+        s.metro.bpm = 120.0f;
+        s.metro.style = styleAt("rock");
+        start(p, s);
+        const auto out = play(p, std::vector<float>((size_t) (2.0 * fs), 0.0f));
+        const size_t beat = (size_t) (0.5 * fs);
+        const float first = peak(out, 0, 64), before = peak(out, 2 * beat - 600, 2 * beat - 100), on = peak(out, 2 * beat, 2 * beat + 400);
+        check(first > 0.02f && on > 3.0f * before, "the kick hits on the first beat and the third",
+              fmt("%.3f before the third, %.3f on it", before, on));
+    }
+
+    // a waltz is three to a bar
+    {
+        Pedal p;
+        Settings s = allOff();
+        s.metro.on = true;
+        s.metro.style = styleAt("waltz");
+        s.metro.beats = 4.0f;   // its own beats count, not these
+        start(p, s);
+        int most = 0;
+        for (int b = 0; b < 2000; ++b) { play(p, std::vector<float>(64, 0.0f)); most = std::max(most, p.beat()); }
+        check(most == 2 && beatsInBar(s.metro) == 3, "a waltz is three beats to the bar", fmt("beats 0 to %d", most));
+    }
+
+    // looped over: the drums are heard, never recorded
+    {
+        Pedal p;
+        Settings s = allOff();
+        s.metro.on = true;
+        s.metro.level = 0.0f;
+        s.metro.style = styleAt("disco");
+        start(p, s);
+        const long long second = (long long) fs;
+        const auto out = play(p, std::vector<float>((size_t) (4.0 * fs), 0.0f), 64, [&] (long long at) {
+            if (at == 0) p.loopPress();
+            if (at == second / 64 * 64) { p.loopPress(); s.metro.on = false; p.setSettings(s); }
+        });
+        const float left = peak(out, (size_t) (3.0 * fs));   // two seconds on: their last hits rung out
+        check(p.loop().state() == Looper::Playing && left < 1e-4f, "the drums are not recorded into a loop",
+              fmt("%.2g left once they stop", left));
+    }
+
+    // a count in waits for the drums' next bar, then counts in from it
+    {
+        const auto countIn = [&] (double pressAt)
+        {
+            Pedal p;
+            Settings s = allOff();
+            s.metro.on = true;
+            s.metro.bpm = 120.0f;   // a bar, 2 s
+            s.metro.style = styleAt("rock");
+            s.loop.countIn = 1.0f;
+            s.loop.bars = 1.0f;
+            start(p, s);
+            long long recordedFrom = -1;
+            play(p, std::vector<float>((size_t) (6.0 * fs), 0.0f), 64, [&] (long long at) {
+                if (at == (long long) (pressAt * fs) / 64 * 64) p.loopPress();
+                if (recordedFrom < 0 && p.loop().state() == Looper::Recording) recordedFrom = at;
+            });
+            return (double) recordedFrom / fs;
+        };
+        const double late = countIn(0.7), onTheOne = countIn(2.05);
+        check(std::fabs(late - 4.0) < 0.01, "a count in, pressed mid-bar, waits for the drums' next bar, then counts a bar",
+              fmt("recording from %.3f s", late));
+        check(std::fabs(onTheOne - 4.0) < 0.01, "and pressed just after the downbeat, counts from it", fmt("recording from %.3f s", onTheOne));
+    }
+
+    // a loop of so many bars over the drums, started anywhere: exactly that long, so it stays in time
+    {
+        Pedal p;
+        Settings s = allOff();
+        s.metro.on = true;
+        s.metro.bpm = 100.0f;
+        s.metro.style = styleAt("bossa");
+        s.loop.bars = 1.0f;
+        start(p, s);
+        play(p, std::vector<float>((size_t) (4.0 * fs), 0.0f), 64, [&] (long long at) { if (at == 6400) p.loopPress(); });
+        check(std::fabs(p.loop().seconds() - 2.4) < 2.0 / fs, "a loop of a bar over them, started anywhere, is exactly a bar",
+              fmt("%.5f s", p.loop().seconds()));
+    }
+
+    // the commands
+    {
+        Pedal p;
+        Commands c(p);
+        const std::string reply = c.run("drums bossa");
+        check(p.settings().metro.on && c.get("metro-style") == "bossa", "drums and a style starts it", reply);
+        c.run("drums off");
+        check(! p.settings().metro.on && c.get("metro-style") == "bossa", "drums off stops it, the style kept");
+        c.run("drums on");
+        check(p.settings().metro.on && c.get("metro-style") == "bossa", "drums on starts it again");
+        check(c.run("drums polka").rfind("drums: ", 0) == 0, "a style it does not know is refused, with the list");
+        check(c.save().find("metro-style bossa") != std::string::npos, "the style is saved with the settings");
+    }
+
+    // the panel: the DRUMS mode, its DELAY, its rows, and the drums playing on after it
+    {
+        Pedal p;
+        Commands c(p);
+        panel::Panel ui(p, c);
+        start(p, allOff());
+        panel::Ms t = 1000;
+        auto press = [&] (panel::Ms forMs) { ui.encoderButton(true, t); for (panel::Ms m = 0; m < forMs; m += 10) ui.encoderButton(true, t += 10); ui.encoderButton(false, t += 10); };
+
+        press(700);
+        ui.turn(2, t += 100);   // TUNER, METRONOME, DRUMS
+        press(100);
+        const bool chosen = c.get("metro-style") == "rock" && c.get("metro") == "off";
+        ui.delaySwitch(t += 100);
+        check(chosen && c.get("metro") == "on", "from the modes, DRUMS: a style ready, and DELAY starts it");
+        ui.turn(1, t += 100);
+        check(c.get("metro-style") == "disco", "turned, the next style", c.get("metro-style"));
+        ui.turn(-2, t += 100);
+        check(c.get("metro-style") == "country", "and round past the first to the last, never the click", c.get("metro-style"));
+        press(100);
+        ui.turn(5, t += 1000);
+        press(100);
+        ui.turn(-2, t += 1000);
+        check(c.get("metro-bpm") == "105" && c.get("metro-level") == "-14", "pushed, the tempo, then the level",
+              c.get("metro-bpm") + ", " + c.get("metro-level"));
+        panel::Screen s;
+        ui.draw(s, t += 40);
+        check(s.lit() > 150, "which draws", fmt("%d pixels", s.lit()));
+        press(700);
+        check(c.get("metro") == "on", "left, the drums play on, for the looper");
+        press(700);
+        ui.turn(-5, t += 100);
+        ui.turn(1, t += 100);
+        press(100);
+        check(c.get("metro") == "off" && c.get("metro-style") == "click", "the metronome stops them, for its click");
+        press(700);
     }
 }
 
@@ -1503,7 +1718,7 @@ static void presets()
         panel::Ms t = 1000;
         auto press = [&] (panel::Ms forMs) { ui.encoderButton(true, t); for (panel::Ms m = 0; m < forMs; m += 10) ui.encoderButton(true, t += 10); ui.encoderButton(false, t += 10); };
         press(700);
-        ui.turn(4, t += 100);
+        ui.turn(5, t += 100);   // PRESETS, the last of the modes
         press(100);
         ui.turn(3, t += 100);   // opened at DEFAULT: three down is preset 3
         press(100);
@@ -1800,6 +2015,7 @@ int main(int argc, char** argv)
     octave();
     wahCrushShimmer();
     practice();
+    drums();
     looper();
     presets();
     commands();

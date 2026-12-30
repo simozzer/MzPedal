@@ -100,7 +100,7 @@ td.r, th.r { text-align: right; }
   <div class="top">
     <div class="kicker">User manual</div>
     <h1>MzPedal</h1>
-    <div class="sub">Guitar multi-effect pedal &nbsp;·&nbsp; software version 0.12</div>
+    <div class="sub">Guitar multi-effect pedal &nbsp;·&nbsp; software version 0.13</div>
   </div>
   <div class="art">
     <svg viewBox="-34 -16 189 182" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, sans-serif">
@@ -162,7 +162,7 @@ td.r, th.r { text-align: right; }
       <li><div class="c"><span>3</span>The effects</div>
         <ol><li>The effect chain</li><li>One at a time, or the full chain</li><li>Noise gate</li><li>Compressor</li><li>Octave</li><li>Auto-wah</li><li>Drive</li><li>Bit crusher</li><li>Modulation</li><li>Delay</li><li>Reverb and shimmer</li></ol></li>
       <li><div class="c"><span>4</span>The practice modes</div>
-        <ol><li>Tuner</li><li>Metronome</li><li>Octave mode</li><li>Looper</li><li>Presets</li></ol></li>
+        <ol><li>Tuner</li><li>Metronome</li><li>Drums</li><li>Octave mode</li><li>Looper</li><li>Presets</li></ol></li>
       <li><div class="c"><span>5</span>Combining effects</div>
         <ol><li>Why the order matters</li><li>Getting the levels right</li><li>Twelve sounds to start from</li></ol></li>
       <li><div class="c"><span>6</span>Quick reference</div>
@@ -256,7 +256,7 @@ td.r, th.r { text-align: right; }
   <table>
     <tr><th>Control</th><th>What it does</th></tr>
     <tr><td>8 knobs</td><td>Each always sets the one thing printed above it. See below.</td></tr>
-    <tr><td><span class="key">MENU</span> encoder</td><td>A knob that clicks as it turns and can be pushed. <strong>Turn</strong> it for the menu; <strong>push</strong> to choose; <strong>hold</strong> it down for about half a second for the practice modes: the tuner, metronome, looper and octave.</td></tr>
+    <tr><td><span class="key">MENU</span> encoder</td><td>A knob that clicks as it turns and can be pushed. <strong>Turn</strong> it for the menu; <strong>push</strong> to choose; <strong>hold</strong> it down for about half a second for the practice modes: the tuner, metronome, drums, looper, octave and presets.</td></tr>
     <tr><td>Screen</td><td>What the pedal is doing, and what the encoder and the <span class="key">DELAY</span> footswitch will do next.</td></tr>
     <tr><td><span class="key">ON</span> footswitch</td><td>Bottom left, under the red LED. The whole pedal in or out. Out (bypass), the guitar comes through clean.</td></tr>
     <tr><td><span class="key">DELAY</span> footswitch</td><td>Bottom right, under the green LED. The delay on or off; the green LED is lit while it is on. In the practice modes it does other jobs: it taps the metronome's tempo, works the looper, and switches the octave.</td></tr>
@@ -338,6 +338,7 @@ td.r, th.r { text-align: right; }
     <tr><td>Tuner</td><td>Delay on or off</td><td>Lit while the delay is on</td></tr>
     <tr><td>Presets</td><td>Delay on or off</td><td>Lit while the delay is on</td></tr>
     <tr><td>Metronome</td><td>Tap the tempo</td><td>Flashes the beat</td></tr>
+    <tr><td>Drums</td><td>Start and stop the drums</td><td>Flashes the beat</td></tr>
     <tr><td>Looper</td><td>Record, play, overdub; hold for a second to clear</td><td>Lit while recording; flashes the count-in</td></tr>
     <tr><td>Octave</td><td>Octave on or off</td><td>Lit while the octave is on</td></tr>
   </table>
@@ -595,7 +596,7 @@ td.r, th.r { text-align: right; }
   open it. Hold again, from inside any mode, to go back to the pedal.</p>
   <div class="fig">
     <img class="screen" src="screens/modes.svg" alt="">
-    <div class="cap"><p>Turn to move down the list: <span class="scr">TUNER</span>, <span class="scr">METRONOME</span>, <span class="scr">LOOPER</span>, <span class="scr">OCTAVE</span> and <span class="scr">PRESETS</span>. While a mode is open, the encoder and the
+    <div class="cap"><p>Turn to move down the list: <span class="scr">TUNER</span>, <span class="scr">METRONOME</span>, <span class="scr">DRUMS</span>, <span class="scr">LOOPER</span>, <span class="scr">OCTAVE</span> and <span class="scr">PRESETS</span>. While a mode is open, the encoder and the
     <span class="key">DELAY</span> footswitch work that mode. The knobs and the <span class="key">ON</span>
     footswitch still work as usual.</p></div>
   </div>
@@ -624,6 +625,39 @@ td.r, th.r { text-align: right; }
       1 for no accent) and <span class="scr">CLICK LEVEL</span>. The click stops when you leave; the tempo is kept.</p>
     </div>
   </div>
+
+  <h3>Drums</h3>
+  <div class="fig">
+    <img class="screen" src="screens/drums.svg" alt="">
+    <div class="cap">
+      <p>A drum machine to play along with, like the rhythm buttons on an 80s keyboard.
+      <span class="key">DELAY</span> starts and stops it, so your hands stay on the guitar.</p>
+      <p><strong>Push</strong> to move between <span class="scr">STYLE</span>, <span class="scr">TEMPO</span>
+      and <span class="scr">LEVEL</span>, and <strong>turn</strong> to change the one that is lit. Each style
+      sets its own beats in a bar; the boxes show which beat it is on.</p>
+      <p>The drums <strong>keep playing when you leave</strong>, so you can go to the looper and loop
+      over them. To stop them, come back and press <span class="key">DELAY</span>. Opening the metronome
+      stops them too, as it has the click instead. The tempo is the metronome's, and so is the level,
+      <span class="scr">CLICK LEVEL</span> in the menu.</p>
+    </div>
+  </div>
+  <table>
+    <tr><th>Style</th><th>Beats</th><th>What it plays</th></tr>
+    <tr><td><span class="scr">ROCK</span></td><td>4</td><td>A straight eight-beat: kick on 1 and 3, snare on 2 and 4</td></tr>
+    <tr><td><span class="scr">DISCO</span></td><td>4</td><td>Kick on every beat, open hi-hat in between</td></tr>
+    <tr><td><span class="scr">FUNK</span></td><td>4</td><td>Busy sixteenth hi-hats, soft extra snare notes</td></tr>
+    <tr><td><span class="scr">SHUFFLE</span></td><td>4</td><td>The loping blues feel</td></tr>
+    <tr><td><span class="scr">SWING</span></td><td>4</td><td>Jazz: ride cymbal, hi-hat on 2 and 4</td></tr>
+    <tr><td><span class="scr">REGGAE</span></td><td>4</td><td>The one drop: kick and rim together on 3</td></tr>
+    <tr><td><span class="scr">BOSSA</span></td><td>4</td><td>Bossa nova: a gentle two-bar pattern on the rim</td></tr>
+    <tr><td><span class="scr">RHUMBA</span></td><td>4</td><td>Clave, congas and shaker</td></tr>
+    <tr><td><span class="scr">SAMBA</span></td><td>4</td><td>Fast and driving, with a busy shaker; try it quick</td></tr>
+    <tr><td><span class="scr">WALTZ</span></td><td>3</td><td>Boom, chick, chick</td></tr>
+    <tr><td><span class="scr">SLOW-ROCK</span></td><td>4</td><td>12/8: each beat in three, for slow 50s ballads and blues</td></tr>
+    <tr><td><span class="scr">COUNTRY</span></td><td>4</td><td>The train beat: snare on every sixteenth</td></tr>
+  </table>
+  <p>The drums come out alongside the guitar but don't go through the effects, and they are never recorded into a
+  loop. <code>drums bossa</code> or <code>drums off</code> works from a computer too (chapter&nbsp;8).</p>
 
   <h3>Octave mode</h3>
   <div class="fig">
@@ -655,6 +689,10 @@ td.r, th.r { text-align: right; }
     <tr><td><strong>Turn</strong> the encoder</td><td>The loop's volume against your live playing, −24 to +6 dB</td></tr>
   </table>
   <p>Leaving the looper stops the loop, but keeps it until it is cleared or the power goes off.</p>
+  <p><strong>Looping over the drums.</strong> Start the drums first, then open the looper. With the drums
+  playing, the count-in waits for the drums' next bar and counts in with them, without a click of its own; pressed
+  just after a bar starts, it counts from that bar. A loop of so many bars is exactly that long, so it stays in time
+  with the drums however long they play. The drums are not recorded, so the loop keeps going if you stop them.</p>
 
   <h4>Starting and ending in time: count-in and length</h4>
   <p>The hard part of looping is pressing the footswitch exactly on the beat. While the looper is
@@ -811,6 +849,7 @@ td.r, th.r { text-align: right; }
         <tr><td>A line opened</td><td>Change</td><td>Back</td></tr>
         <tr><td>Tuner</td><td>–</td><td>Leave</td></tr>
         <tr><td>Metronome</td><td>Tempo</td><td>Start, stop</td></tr>
+        <tr><td>Drums</td><td>Change the line</td><td>Next line</td></tr>
         <tr><td>Looper, empty</td><td>Change the line</td><td>Next line</td></tr>
         <tr><td>Looper</td><td>Loop level</td><td>Stop, play</td></tr>
         <tr><td>Octave</td><td>Which octave</td><td>Alone, with guitar</td></tr>
@@ -822,6 +861,7 @@ td.r, th.r { text-align: right; }
         <tr><th>Where</th><th>DELAY does</th></tr>
         <tr><td>Home, menu, tuner, presets</td><td>Delay on, off</td></tr>
         <tr><td>Metronome</td><td>Tap tempo</td></tr>
+        <tr><td>Drums</td><td>Start, stop</td></tr>
         <tr><td>Looper</td><td>Record, play, dub; held, clear</td></tr>
         <tr><td>Octave</td><td>Octave on, off</td></tr>
       </table>
@@ -924,6 +964,7 @@ td.r, th.r { text-align: right; }
     <tr><td><code>status</code></td><td>The sound card, how hard the pedal is working, and any dropouts</td></tr>
     <tr><td><code>help</code></td><td>Lists every command</td></tr>
     <tr><td><code>delay</code></td><td>An effect's name on its own shows all its settings</td></tr>
+    <tr><td><code>drums rock</code></td><td>Starts the drums in a style; <code>drums off</code> stops them, <code>drums on</code> starts them again</td></tr>
     <tr><td><code>preset 3</code></td><td>Loads a preset: <code>preset</code> alone lists them, <code>preset default</code> turns every effect off but the gate and the compressor, <code>preset back</code> returns to your sound</td></tr>
     <tr><td><code>bypass</code></td><td>Pedal in or out, like the <span class="key">ON</span> footswitch</td></tr>
   </table>

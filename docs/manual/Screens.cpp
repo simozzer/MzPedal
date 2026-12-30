@@ -58,13 +58,16 @@ int main()
     press(100);
     press(700); turn(1); press(100); press(100); run(100); shot("metronome");
     press(100); press(700);
-    press(700); turn(-5); turn(2); press(100);
+    press(700); turn(1); press(100); turn(6); press(100); turn(14); press(100); turn(4); press(100);   // DRUMS: bossa, 110, -8 dB
+    ui.delaySwitch(t += 100); run(40); shot("drums"); ui.delaySwitch(t += 100); run(2);
+    press(700);
+    press(700); turn(-5); turn(3); press(100);
     c.run("loop-count 1"); c.run("loop-bars 4"); press(100); shot("looper-setup");
     p.loopPress(); run(300); shot("looper-count");
     run(2600 + 2600); shot("looper-recording");
     run(6000); shot("looper-playing");
     p.loopClear(); run(2); press(700);
-    press(700); turn(-5); turn(3); press(100); c.run("octave-shift -1"); c.run("octave on"); c.run("octave-mix 100"); shot("octave");
+    press(700); turn(-5); turn(4); press(100); c.run("octave-shift -1"); c.run("octave on"); c.run("octave-mix 100"); shot("octave");
     press(700);
     press(700); turn(1); press(100); turn(2); press(100); t += 2000; shot("presets");   // opens at DEFAULT: two down, preset 2
     press(700);

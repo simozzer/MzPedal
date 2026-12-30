@@ -25,14 +25,17 @@ using Ms = long long;   // a time, in milliseconds, from any fixed start
 //   the knobs       each sets one control, always (Panel::knobs)
 //   the encoder     turn for the menu, then push: an effect switches on or off; anything else
 //                   is chosen, turned, and pushed again to go back. Left alone, back home.
-//                   Held, the modes: the tuner, the metronome, the looper, the octave and the
-//                   presets; held again, back to the pedal.
+//                   Held, the modes: the tuner, the metronome, the drums, the looper, the octave
+//                   and the presets; held again, back to the pedal.
 //   ON              the whole pedal in or out: bypass, and with it the relay
 //   DELAY           the delay on or off; in the metronome, a tap of the tempo
 //
 //   the tuner       the note played, and how far off; the pedal silent. Pushed, back.
 //   the metronome   turned, the tempo; pushed, it starts and stops. Its beats and level are in
 //                   the menu. Left, it stops.
+//   the drums       the metronome as a drum machine. DELAY starts and stops them; pushed, the
+//                   next of STYLE, TEMPO and LEVEL; turned, that one. Left, they play on, for the
+//                   looper; the metronome's mode stops them, for its click.
 //   the looper      DELAY records, plays, overdubs, plays; held, clears. Pushed, it stops and
 //                   plays from the top; turned, the loop's level. Left, it stops; the loop is kept.
 //                   Empty, it is set up: pushed, the next of COUNT IN, LENGTH, TEMPO, BEATS and
@@ -80,7 +83,7 @@ public:
     static std::string knobValue(int index, int raw);
 
 private:
-    enum class Mode { Home, Menu, Edit, Modes, Tuner, Metronome, Looper, Octave, Presets };
+    enum class Mode { Home, Menu, Edit, Modes, Tuner, Metronome, Drums, Looper, Octave, Presets };
 
     struct Item
     {
@@ -105,6 +108,7 @@ private:
     void drawModes(Screen&);
     void drawTuner(Screen&, Ms now);
     void drawMetronome(Screen&);
+    void drawDrums(Screen&);
     void drawLooper(Screen&);
     void drawPresets(Screen&);
     void drawOctave(Screen&);
@@ -135,6 +139,7 @@ private:
 
     int modeSelected = 0;
     int loopRow = 0;          // the looper, empty: the row of its setup being turned
+    int drumRow = 0;          // the drums: the row being turned, STYLE, TEMPO or LEVEL
     int presetRow = 0;        // the presets: 0, the sound before them; 1, DEFAULT (preset 0); then presets 1 on
 
     // the tuner's reading, steadied

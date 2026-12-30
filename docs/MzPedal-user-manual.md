@@ -2,7 +2,7 @@
 
 # MzPedal user manual
 
-*Guitar multi-effect pedal · software version 0.12*
+*Guitar multi-effect pedal · software version 0.13*
 
 ![](manual/figures/the-pedal.svg)
 
@@ -57,7 +57,7 @@ From there, chapter 2 shows how to reach everything else, and chapter 5 has tw
 | Control | What it does |
 | --- | --- |
 | 8 knobs | Each always sets the one thing printed above it. See below. |
-| **MENU** encoder | A knob that clicks as it turns and can be pushed. **Turn** it for the menu; **push** to choose; **hold** it down for about half a second for the practice modes: the tuner, metronome, looper and octave. |
+| **MENU** encoder | A knob that clicks as it turns and can be pushed. **Turn** it for the menu; **push** to choose; **hold** it down for about half a second for the practice modes: the tuner, metronome, drums, looper, octave and presets. |
 | Screen | What the pedal is doing, and what the encoder and the **DELAY** footswitch will do next. |
 | **ON** footswitch | Bottom left, under the red LED. The whole pedal in or out. Out (bypass), the guitar comes through clean. |
 | **DELAY** footswitch | Bottom right, under the green LED. The delay on or off; the green LED is lit while it is on. In the practice modes it does other jobs: it taps the metronome's tempo, works the looper, and switches the octave. |
@@ -127,6 +127,7 @@ Both footswitches act the moment they are pressed, not when they are let go, so 
 | Tuner | Delay on or off | Lit while the delay is on |
 | Presets | Delay on or off | Lit while the delay is on |
 | Metronome | Tap the tempo | Flashes the beat |
+| Drums | Start and stop the drums | Flashes the beat |
 | Looper | Record, play, overdub; hold for a second to clear | Lit while recording; flashes the count-in |
 | Octave | Octave on or off | Lit while the octave is on |
 
@@ -346,7 +347,7 @@ The sound of a room, a hall or a cathedral around the guitar, from a short 0.3 s
 
 ![](manual/screens/modes.svg)
 
-Turn to move down the list: `TUNER`, `METRONOME`, `LOOPER`, `OCTAVE` and `PRESETS`. While a mode is open, the encoder and the **DELAY** footswitch work that mode. The knobs and the **ON** footswitch still work as usual.
+Turn to move down the list: `TUNER`, `METRONOME`, `DRUMS`, `LOOPER`, `OCTAVE` and `PRESETS`. While a mode is open, the encoder and the **DELAY** footswitch work that mode. The knobs and the **ON** footswitch still work as usual.
 
 ### Tuner
 
@@ -367,6 +368,33 @@ A click, with a higher click on the first beat of the bar. **Turn** for the temp
 Or **tap** the tempo on the **DELAY** footswitch: two taps or more set the tempo and start the click on your taps. The green LED flashes each beat, and the boxes show which beat of the bar it is.
 
 The beats in a bar and the click's loudness are in the menu: `CLICK BEATS` (1–12; 1 for no accent) and `CLICK LEVEL`. The click stops when you leave; the tempo is kept.
+
+### Drums
+
+![](manual/screens/drums.svg)
+
+A drum machine to play along with, like the rhythm buttons on an 80s keyboard. **DELAY** starts and stops it, so your hands stay on the guitar.
+
+**Push** to move between `STYLE`, `TEMPO` and `LEVEL`, and **turn** to change the one that is lit. Each style sets its own beats in a bar; the boxes show which beat it is on.
+
+The drums **keep playing when you leave**, so you can go to the looper and loop over them. To stop them, come back and press **DELAY**. Opening the metronome stops them too, as it has the click instead. The tempo is the metronome's, and so is the level, `CLICK LEVEL` in the menu.
+
+| Style | Beats | What it plays |
+| --- | --- | --- |
+| `ROCK` | 4 | A straight eight-beat: kick on 1 and 3, snare on 2 and 4 |
+| `DISCO` | 4 | Kick on every beat, open hi-hat in between |
+| `FUNK` | 4 | Busy sixteenth hi-hats, soft extra snare notes |
+| `SHUFFLE` | 4 | The loping blues feel |
+| `SWING` | 4 | Jazz: ride cymbal, hi-hat on 2 and 4 |
+| `REGGAE` | 4 | The one drop: kick and rim together on 3 |
+| `BOSSA` | 4 | Bossa nova: a gentle two-bar pattern on the rim |
+| `RHUMBA` | 4 | Clave, congas and shaker |
+| `SAMBA` | 4 | Fast and driving, with a busy shaker; try it quick |
+| `WALTZ` | 3 | Boom, chick, chick |
+| `SLOW-ROCK` | 4 | 12/8: each beat in three, for slow 50s ballads and blues |
+| `COUNTRY` | 4 | The train beat: snare on every sixteenth |
+
+The drums come out alongside the guitar but don't go through the effects, and they are never recorded into a loop. `drums bossa` or `drums off` works from a computer too (chapter 8).
 
 ### Octave mode
 
@@ -393,6 +421,8 @@ Record a few bars, let them play round, and play over them, or add more layers. 
 | **Turn** the encoder | The loop's volume against your live playing, −24 to +6 dB |
 
 Leaving the looper stops the loop, but keeps it until it is cleared or the power goes off.
+
+**Looping over the drums.** Start the drums first, then open the looper. With the drums playing, the count-in waits for the drums' next bar and counts in with them, without a click of its own; pressed just after a bar starts, it counts from that bar. A loop of so many bars is exactly that long, so it stays in time with the drums however long they play. The drums are not recorded, so the loop keeps going if you stop them.
 
 #### Starting and ending in time: count-in and length
 
@@ -602,6 +632,7 @@ Most great guitar sounds are two or three effects working together. A few ideas 
 | A line opened | Change | Back |
 | Tuner | – | Leave |
 | Metronome | Tempo | Start, stop |
+| Drums | Change the line | Next line |
 | Looper, empty | Change the line | Next line |
 | Looper | Loop level | Stop, play |
 | Octave | Which octave | Alone, with guitar |
@@ -615,6 +646,7 @@ Held for about half a second: the modes, or back from them.
 | --- | --- |
 | Home, menu, tuner, presets | Delay on, off |
 | Metronome | Tap tempo |
+| Drums | Start, stop |
 | Looper | Record, play, dub; held, clear |
 | Octave | Octave on, off |
 
@@ -713,6 +745,7 @@ Every menu line has a command: the effect's name followed by the setting, such a
 | `status` | The sound card, how hard the pedal is working, and any dropouts |
 | `help` | Lists every command |
 | `delay` | An effect's name on its own shows all its settings |
+| `drums rock` | Starts the drums in a style; `drums off` stops them, `drums on` starts them again |
 | `preset 3` | Loads a preset: `preset` alone lists them, `preset default` turns every effect off but the gate and the compressor, `preset back` returns to your sound |
 | `bypass` | Pedal in or out, like the **ON** footswitch |
 

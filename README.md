@@ -3,7 +3,7 @@
 **A guitar multi-effect pedal** on a Raspberry Pi Zero 2 W: a **noise gate**, a **compressor**, an **octave**, an
 **auto-wah**, a **drive**, a **bit crusher**, a **modulation**, a **delay** and a **reverb** (with a
 **shimmer**), in that order - one at a time over the gate and the compressor as it comes, or each on or off on its own in
-the full chain - set by its knobs and played; and, to practise with, a **tuner**, a **metronome** and a **looper**.
+the full chain - set by its knobs and played; and, to practise with, a **tuner**, a **metronome**, a **drum machine** and a **looper**.
 
 **The user manual**: [to read here, on GitHub](docs/MzPedal-user-manual.md), or [to print, as a PDF](docs/MzPedal-user-manual.pdf) - getting
 started, each effect, the practice modes, combining effects and the presets ([its source](docs/manual/)).
@@ -54,7 +54,7 @@ and the screen - is next, and will send the same commands.
 Switched off, the drive and the modulation fade out over 10 ms; the delay and the reverb stop
 taking the guitar in, and what they hold rings out.
 
-## The tuner, the metronome, the looper, the octave and the presets
+## The tuner, the metronome, the drums, the looper, the octave and the presets
 
 Hold the encoder down for a moment for the modes; push to choose one; hold again to go back
 to the pedal.
@@ -65,6 +65,14 @@ to the pedal.
   and stop, or tap the tempo on the **DELAY** footswitch: the click starts on the taps, and the
   DELAY LED flashes the beat. Its beats in a bar and its level are in the menu (CLICK BEATS,
   CLICK LEVEL). Leaving it stops it; the tempo is kept.
+- **Drums**: the metronome as an 80s keyboard's rhythm section - rock, disco, funk, shuffle,
+  swing, reggae, bossa, rhumba, samba, waltz, slow-rock and country, each a bar or two of
+  kick, snare, hi-hats, rim, clave, congas, shaker and the rest, made as the drum machines of the
+  time made them, from tones and hiss: nothing recorded to load. DELAY starts and stops them;
+  push for the next of STYLE, TEMPO and LEVEL, turn to change it. Each style sets its own beats
+  in a bar (a waltz three). Left, they play on, for the looper - whose count in then waits for
+  their bar and counts in with them - and they are heard, never recorded into a loop. The
+  metronome's mode stops them, for its click.
 - **Looper**: up to two minutes, held in memory only - never written to the SD card, and gone
   when the pedal is switched off. **DELAY** records; pressed again, the loop plays round; again,
   it overdubs; again, it plays. Hold DELAY for a second to clear it. Push the encoder to stop,
@@ -124,7 +132,8 @@ A control alone says where it is; an effect's name alone shows all of it:
 | `reverb-shimmer` 0-100 | the tail fed back an octave up |
 | `level` -24-12 dB | the pedal's output |
 | `metro` on, off or toggle; `metro-bpm` 30-300 | the metronome, and its tempo (`metro` itself is never saved) |
-| `metro-beats` 1-12, `metro-level` -40-0 dB | beats in a bar, the first accented; how loud it clicks |
+| `metro-beats` 1-12, `metro-level` -40-0 dB | beats in a bar, the first accented; how loud it clicks, or the drums play |
+| `metro-style` click or a style; `drums` a style, on or off | what the metronome plays: its click, or a drum style (which sets its own beats); drums starts and stops it as the drum machine |
 | `loop` press, stop, play or clear; `loop-level` -24-6 dB | the looper: press is DELAY's (record, play, overdub, play); the loop's level |
 | `loop-count` 0-4, `loop-bars` 0-16, `loop-click` count or always | bars counted in (0, none); the first recording's bars (0, free); the click for the count only, or through the loop |
 | `preset` 0-12, default or back | a whole sound, every effect set (`preset` alone lists them); 0 or default, every effect off but the gate and the compressor; back to the sound before them, or just started, to the last sound |

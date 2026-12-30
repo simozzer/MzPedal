@@ -117,7 +117,7 @@ void Pedal::process(const float* in, float* out, int n)
 
         // the loop over it, recorded from it; the clicks over that, not recorded; and all of it
         // silenced while tuning
-        looper.process(out + done, len, current.loop, current.metro);
+        looper.process(out + done, len, current.loop, current.metro, metronome.toDownbeat());
         metronome.process(out + done, len, current.metro);
         const float all = tuning.load() ? 0.0f : 1.0f;
         for (int i = 0; i < len; ++i)
