@@ -1,0 +1,8 @@
+# KiCad working files
+*.lck
+*-backups/
+fp-info-cache
+_autosave-*
+*.kicad_prl
+erc.rpt
+drc.rpt
