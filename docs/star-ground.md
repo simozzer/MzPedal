@@ -59,7 +59,9 @@ Power off, and the Pi's power unplugged.
    - A22 to AF2: still beeps (the ground strips are still joined to the star through link N).
    - the hub's GND strip to the main board's A11: still beeps, but now only through the Pi
      and the Codec Zero, which is as it should be.
-4. Power up and check the relay still clicks: `pinctrl set 25 op dh`, then `pinctrl set 25 op dl`.
+4. Power up and check the relay driver still works: `pinctrl set 25 op dh`, then
+   `pinctrl set 25 op dl`. The relay clicks on and off, and the ON LED lights and goes out. With
+   no relay fitted (jumper wires in its socket), the ON LED alone shows it.
 
 ## What to expect
 
