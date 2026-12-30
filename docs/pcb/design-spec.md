@@ -43,6 +43,12 @@ guitar strong enough that what is left doesn't matter:
   PI POWER plug's thick wire, and the audio cable's shield is the only other ground link,
   joined to the board's ground at the buffer, nowhere else.
 - **A short shielded cable**, made up with a 3.5 mm stereo plug (tip only used), 15 cm or less.
+- **Or balanced, if the card allows it:** besides its jack, the card has a 5-pin input header,
+  P6: 1 right +, 2 −, 3 GND, 4 −, 5 left +. CARD IN has three pins for this: 1 signal, to left +;
+  2 reference, tracked from the buffer's own ground, to left −; 3 shield, to GND. The card then
+  hears the difference between signal and reference, and noise on the ground between the boards
+  cancels out. To be tried once the card is in hand: whether the input is truly differential,
+  and what (if anything) has to be set for it.
 - **The Pi's current never crosses the audio ground:** the PI POWER return goes straight to the
   star point on its own wide track, not through the buffer's ground.
 
@@ -59,8 +65,8 @@ silkscreen in words.
 | DC IN | the DC jack | 2 |
 | INPUT, OUTPUT | the jacks | 2 + 2 |
 | PI POWER | the Pi's 5 V (micro-USB pigtail, or header pins 4 and 6) | 2, thick |
-| CARD IN | the card's 3.5 mm input, by a plug lead | 2 (signal, shield) |
-| CARD OUT | the card's line output | 2 (L, ground) |
+| CARD IN | the card's 3.5 mm input (pins 1 and 3), or its P6 header, balanced (all three) | 3 (signal, reference, shield) |
+| CARD OUT | the card's P5 header: **pin 6 (L) and pin 3 or 4 (GND) only**; pins 1 and 5 are +5 V | 2 (L, ground) |
 | PI GPIO | the Pi's pins 1, 3, 5, 6, 11, 22, 29, 31, 32, 36, 37 (as the old hub) | 11 |
 | KNOBS | the ADS7830 board | 4 |
 | ENCODER | the encoder | 5 |
@@ -69,15 +75,23 @@ silkscreen in words.
 
 ## To check before the layout
 
-1. **The card's size and holes**, measured or from its 3D model, so the board and the box fit round it.
+1. **The card's size and holes:** a standard HAT, 65 x 56.5 mm, M2.5 holes 3.5 mm in from each
+   corner (58 x 49 mm apart), on the 12 mm spacers it comes with. On a Pi Zero it overhangs by
+   about 26 mm. HiFiBerry's 3D model, for checking the box:
+   https://www.hifiberry.com/wp-content/uploads/2019/07/hifiberry-dac-plus-adc-1.2.step.zip
 2. **How the board reaches the Pi's pins with the card on top**: a stacking header through the
    card, or wires to the pins underneath the Pi, as before.
 3. **Which GPIO pins the card uses** (I2S is BCM 18–21; anything else?), so the panel's pins
    (BCM 5, 6, 12, 16, 17, 25, 26) stay clear of them.
 4. **I2C addresses**: the card's converters, the ADS7830 (0x48) and the screen (0x3D) must all
    differ. Check with `i2cdetect -y 1` once the card is fitted.
-5. **The buck module**, so its footprint can be drawn.
+5. **The gain jumpers (J1):** which ones give 12 dB, read from the card itself; the datasheet's
+   table is unclear.
+6. **The regulator** is settled: the Pololu S9V11F5S6CMA.
 
 ## Sources
 
-HiFiBerry DAC+ ADC: https://thepihut.com/products/hifiberry-dac-adc (input gain 0/12/32 dB by jumpers; check HiFiBerry's own datasheet for the card when it arrives).
+- HiFiBerry DAC+ ADC datasheet: https://www.hifiberry.com/docs/data-sheets/datasheet-dac-adc/
+  (input gain 0/12/32 dB by jumpers J1; max input 2.1 Vrms; ADC SNR 110 dB typical; P5 and P6
+  headers; `dtoverlay=hifiberry-dacplusadc`; under 0.3 W from the Pi)
+- The HAT size: the Raspberry Pi HAT specification.

@@ -418,6 +418,193 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "Connector_Generic:Conn_01x03"
+			(pin_names
+				(offset 1.016)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "J"
+				(at 0 5.08 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "Conn_01x03"
+				(at 0 -5.08 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Generic connector, single row, 01x03, script generated (kicad-library-utils/schlib/autogen/connector/)"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "connector"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "Connector*:*_1x??_*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "Conn_01x03_1_1"
+				(rectangle
+					(start -1.27 3.81)
+					(end 1.27 -3.81)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(rectangle
+					(start -1.27 2.667)
+					(end 0 2.413)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start -1.27 0.127)
+					(end 0 -0.127)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start -1.27 -2.413)
+					(end 0 -2.667)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(pin passive line
+					(at -5.08 2.54 0)
+					(length 3.81)
+					(name "Pin_1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 0 0)
+					(length 3.81)
+					(name "Pin_2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 -2.54 0)
+					(length 3.81)
+					(name "Pin_3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "Connector_Generic:Conn_01x04"
 			(pin_names
 				(offset 1.016)
@@ -3231,7 +3418,7 @@
 	(wire (pts (xy 308.61 81.28) (xy 311.15 81.28)) (stroke (width 0) (type default)) (uuid "67e652ad-3dcb-4dbc-ac5f-166c0b4dde18"))
 	(label "GND" (at 311.15 81.28 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "2bf0c26a-78dc-4cce-a7d0-57d77dbd3e49"))
 	(text "INPUT BUFFER: gain of 2, to the audio card" (exclude_from_sim no) (at 177.8 109.22000000000001 0) (effects (font (size 2.54 2.54) (bold yes)) (justify left bottom)) (uuid "21d25e30-a096-4934-aec8-d04ece7bf745"))
-	(text "Gain = 1 + R6/R7 = 2 (6 dB). Change R6 for more or less.\nTO_CARD goes to the card's 3.5 mm input by a short shielded lead." (exclude_from_sim no) (at 177.8 114.30000000000001 0) (effects (font (size 1.524 1.524)) (justify left top)) (uuid "9b133ffc-5468-4472-af44-cf9ee5694523"))
+	(text "Gain = 1 + R6/R7 = 2 (6 dB). Change R6 for more or less.\nCARD IN: 1 signal, 2 reference, 3 shield. To the card's 3.5 mm jack: 1 and 3. Balanced, to its\nP6 header: 1 to left +, 2 to left -, 3 to GND. Pin 2 is tracked from the buffer's own ground." (exclude_from_sim no) (at 177.8 114.30000000000001 0) (effects (font (size 1.524 1.524)) (justify left top)) (uuid "9b133ffc-5468-4472-af44-cf9ee5694523"))
 	(symbol (lib_id "Connector_Generic:Conn_01x02") (at 213.36 142.24 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "9c109ac8-0cc8-40f9-a68d-c7b12427d06e")
 		(property "Reference" "J2" (at 213.36 138.43 0) (effects (font (size 1.27 1.27))))
 		(property "Value" "INPUT" (at 213.36 148.59 0) (effects (font (size 1.27 1.27))))
@@ -3362,17 +3549,19 @@
 	(label "TO_CARD" (at 298.45 223.52 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "b6a07544-79bd-4fe2-a88e-5319d8739402"))
 	(wire (pts (xy 308.61 223.52) (xy 311.15 223.52)) (stroke (width 0) (type default)) (uuid "bd5c55a7-d140-42ce-a077-1e76fb16c408"))
 	(label "GND" (at 311.15 223.52 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "77e7ddc9-e0a9-4973-a3aa-b7510fe168be"))
-	(symbol (lib_id "Connector_Generic:Conn_01x02") (at 350.52 223.52 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "9f4c5d6e-4a94-439f-a0f7-50e520da8664")
-		(property "Reference" "J5" (at 350.52 219.71 0) (effects (font (size 1.27 1.27))))
+	(symbol (lib_id "Connector_Generic:Conn_01x03") (at 350.52 223.52 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "9f4c5d6e-4a94-439f-a0f7-50e520da8664")
+		(property "Reference" "J5" (at 350.52 217.17 0) (effects (font (size 1.27 1.27))))
 		(property "Value" "CARD IN" (at 350.52 229.87 0) (effects (font (size 1.27 1.27))))
-		(property "Footprint" "Connector_JST:JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical" (at 350.52 223.52 0) (hide yes) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "Connector_JST:JST_XH_B3B-XH-A_1x03_P2.50mm_Vertical" (at 350.52 223.52 0) (hide yes) (effects (font (size 1.27 1.27))))
 		(property "Datasheet" "~" (at 350.52 223.52 0) (hide yes) (effects (font (size 1.27 1.27))))
-		(pin "1" (uuid "74a5c2ef-e5fd-4fc6-ae90-77c0dcd3e1e3")) (pin "2" (uuid "d389846d-c7cd-47a9-a45a-d4f5f4a4d5d8"))
+		(pin "1" (uuid "74a5c2ef-e5fd-4fc6-ae90-77c0dcd3e1e3")) (pin "2" (uuid "d389846d-c7cd-47a9-a45a-d4f5f4a4d5d8")) (pin "3" (uuid "e19929f7-6f63-4aa2-accd-281313a66d2f"))
 		(instances (project "mzpedal-board" (path "/d0c84d11-5c36-48bb-a7e1-98015157f4ad" (reference "J5") (unit 1)))))
-	(wire (pts (xy 345.44 223.52) (xy 342.9 223.52)) (stroke (width 0) (type default)) (uuid "b7852888-12a0-4357-a3f3-b6a79726181a"))
-	(label "TO_CARD" (at 342.9 223.52 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "222d8f73-1f99-438d-a1db-26a3e6768269"))
-	(wire (pts (xy 345.44 226.06) (xy 342.9 226.06)) (stroke (width 0) (type default)) (uuid "7c95634e-db00-43fd-a8f2-39bcaf5b78e7"))
-	(label "GND" (at 342.9 226.06 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "e3244c49-bce3-4bfa-a426-fc587dada622"))
+	(wire (pts (xy 345.44 220.98) (xy 342.9 220.98)) (stroke (width 0) (type default)) (uuid "b7852888-12a0-4357-a3f3-b6a79726181a"))
+	(label "TO_CARD" (at 342.9 220.98 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "222d8f73-1f99-438d-a1db-26a3e6768269"))
+	(wire (pts (xy 345.44 223.52) (xy 342.9 223.52)) (stroke (width 0) (type default)) (uuid "7c95634e-db00-43fd-a8f2-39bcaf5b78e7"))
+	(label "GND" (at 342.9 223.52 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "e3244c49-bce3-4bfa-a426-fc587dada622"))
+	(wire (pts (xy 345.44 226.06) (xy 342.9 226.06)) (stroke (width 0) (type default)) (uuid "d5f54150-d2db-4cb5-a801-05cb7a260aa5"))
+	(label "GND" (at 342.9 226.06 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "2239bef3-8427-479c-aab3-8f871db3218f"))
 	(text "FROM THE CARD, AND THE TRUE BYPASS RELAY" (exclude_from_sim no) (at 12.7 129.54000000000002 0) (effects (font (size 2.54 2.54) (bold yes)) (justify left bottom)) (uuid "7e6da09e-1633-4c09-a71b-e961026a6b1b"))
 	(text "Relay off: the guitar goes straight to the amp (true bypass).\nRelay on: the guitar goes to the buffer, and the card's output to the amp.\nThe ON LED lights from the relay's own current." (exclude_from_sim no) (at 12.7 134.62 0) (effects (font (size 1.524 1.524)) (justify left top)) (uuid "df619c1a-6678-4759-add9-31f4b6284fb7"))
 	(symbol (lib_id "Connector_Generic:Conn_01x02") (at 48.26 160.02 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "fa05da41-2ce9-4524-a76f-723310927109")

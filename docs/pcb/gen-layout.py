@@ -28,7 +28,7 @@ X0, Y0 = 100.0, 100.0       # its top left corner on KiCad's page
 PLACE = {
     # off-board plugs along the top edge: power in, the Pi's power, the LEDs, the jacks, the card
     'J1': (11, 7, 0), 'J4': (20, 7, 0), 'J12': (30, 7, 0), 'J13': (39, 7, 0),
-    'J2': (54, 7, 0), 'J3': (63, 7, 0), 'J5': (74, 7, 0), 'J6': (83, 7, 0),
+    'J2': (54, 7, 0), 'J3': (63, 7, 0), 'J5': (73, 7, 0), 'J6': (85, 7, 0),
     # power, on the left: the star point (D1, C1, C2), the buck, the Pi's filter
     'D1': (5, 16, 0), 'C1': (22, 17, 0), 'C2': (30, 15, 0),
     'U2': (16, 26, 0), 'L1': (30, 30, 0), 'C11': (31, 45, 0), 'C12': (20, 47, 0),

@@ -73,7 +73,8 @@ const sections = [
       ] },
     { title: 'INPUT BUFFER: gain of 2, to the audio card', note: [
         'Gain = 1 + R6/R7 = 2 (6 dB). Change R6 for more or less.',
-        'TO_CARD goes to the card\'s 3.5 mm input by a short shielded lead.',
+        'CARD IN: 1 signal, 2 reference, 3 shield. To the card\'s 3.5 mm jack: 1 and 3. Balanced, to its',
+        'P6 header: 1 to left +, 2 to left -, 3 to GND. Pin 2 is tracked from the buffer\'s own ground.',
       ], cols: 3, parts: [
         XH('J2', 'INPUT', ['GUITAR_IN', 'GND']),
         R('R4', '2M2', 'BUF_IN', 'GND'),
@@ -87,7 +88,7 @@ const sections = [
         E('C7', '10u 25V', 'BUF_OUT', 'BUF_OUT_AC', FP.E5),
         R('R8', '100R', 'BUF_OUT_AC', 'TO_CARD'),
         R('R9', '100k', 'TO_CARD', 'GND'),
-        XH('J5', 'CARD IN', ['TO_CARD', 'GND']),
+        XH('J5', 'CARD IN', ['TO_CARD', 'GND', 'GND']),   // signal, reference (the buffer's ground), shield
       ] },
     { title: 'FROM THE CARD, AND THE TRUE BYPASS RELAY', note: [
         'Relay off: the guitar goes straight to the amp (true bypass).',
