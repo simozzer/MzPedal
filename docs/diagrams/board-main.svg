@@ -911,9 +911,9 @@
 <circle cx="261" cy="53" r="2.4" fill="#fff" stroke="#1a5fb4" stroke-width="1"/>
 <circle cx="261" cy="53" r="0.9" fill="#1a5fb4"/>
 <text x="263.6" y="50.4" font-size="3.3" fill="#1a5fb4" font-weight="bold">J2a</text>
-<circle cx="31" cy="263" r="2.4" fill="#fff" stroke="#1a5fb4" stroke-width="1"/>
-<circle cx="31" cy="263" r="0.9" fill="#1a5fb4"/>
-<text x="33.6" y="260.4" font-size="3.3" fill="#1a5fb4" font-weight="bold">J2b</text>
+<circle cx="321" cy="63" r="2.4" fill="#fff" stroke="#1a5fb4" stroke-width="1"/>
+<circle cx="321" cy="63" r="0.9" fill="#1a5fb4"/>
+<text x="323.6" y="60.4" font-size="3.3" fill="#1a5fb4" font-weight="bold">J2b</text>
 <circle cx="31" cy="123" r="2.4" fill="#fff" stroke="#1a5fb4" stroke-width="1"/>
 <circle cx="31" cy="123" r="0.9" fill="#1a5fb4"/>
 <text x="33.6" y="120.4" font-size="3.3" fill="#1a5fb4" font-weight="bold">J2c</text>
@@ -944,9 +944,6 @@
 <circle cx="31" cy="193" r="2.4" fill="#fff" stroke="#1a5fb4" stroke-width="1"/>
 <circle cx="31" cy="193" r="0.9" fill="#1a5fb4"/>
 <text x="33.6" y="190.4" font-size="3.3" fill="#1a5fb4" font-weight="bold">J8</text>
-<circle cx="31" cy="153" r="2.4" fill="#fff" stroke="#1a5fb4" stroke-width="1"/>
-<circle cx="31" cy="153" r="0.9" fill="#1a5fb4"/>
-<text x="33.6" y="150.4" font-size="3.3" fill="#1a5fb4" font-weight="bold">J8g</text>
 <circle cx="31" cy="173" r="2.4" fill="#fff" stroke="#1a5fb4" stroke-width="1"/>
 <circle cx="31" cy="173" r="0.9" fill="#1a5fb4"/>
 <text x="33.6" y="170.4" font-size="3.3" fill="#1a5fb4" font-weight="bold">J9+</text>
@@ -1014,7 +1011,7 @@
 <text x="368" y="194.79999999999993" font-size="3.8" font-weight="bold" fill="#1a5fb4">J2a</text>
 <text x="381" y="194.79999999999993" font-size="3.8">buck converter VIN</text>
 <text x="368" y="199.99999999999991" font-size="3.8" font-weight="bold" fill="#1a5fb4">J2b</text>
-<text x="381" y="199.99999999999991" font-size="3.8">buck converter GND</text>
+<text x="381" y="199.99999999999991" font-size="3.8">buck converter GND: at the star point, beside J1-</text>
 <text x="368" y="205.1999999999999" font-size="3.8" font-weight="bold" fill="#1a5fb4">J2c</text>
 <text x="381" y="205.1999999999999" font-size="3.8">buck converter 5V out</text>
 <text x="368" y="210.3999999999999" font-size="3.8" font-weight="bold" fill="#1a5fb4">J3</text>
@@ -1035,28 +1032,26 @@
 <text x="381" y="246.7999999999998" font-size="3.8">Codec Zero AUX OUT GND</text>
 <text x="368" y="251.9999999999998" font-size="3.8" font-weight="bold" fill="#1a5fb4">J8</text>
 <text x="381" y="251.9999999999998" font-size="3.8">hub: RELAY</text>
-<text x="368" y="257.1999999999998" font-size="3.8" font-weight="bold" fill="#1a5fb4">J8g</text>
-<text x="381" y="257.1999999999998" font-size="3.8">hub: GND</text>
-<text x="368" y="262.3999999999998" font-size="3.8" font-weight="bold" fill="#1a5fb4">J9+</text>
-<text x="381" y="262.3999999999998" font-size="3.8">ON LED anode (long lead)</text>
-<text x="486" y="53" font-size="3.8" font-weight="bold" fill="#1a5fb4">J9-</text>
-<text x="499" y="53" font-size="3.8">ON LED cathode</text>
-<text x="486" y="61.2" font-size="5" font-weight="bold">Mounting holes (green)</text>
-<text x="486" y="68.2" font-size="3.8" font-weight="bold" fill="#1a5fb4">T7</text>
-<text x="499" y="68.2" font-size="3.8">drill 3 mm, for an M2.5 nylon standoff</text>
-<text x="486" y="73.4" font-size="3.8" font-weight="bold" fill="#1a5fb4">H18</text>
-<text x="499" y="73.4" font-size="3.8">drill 3 mm, for an M2.5 nylon standoff</text>
-<text x="486" y="81.60000000000001" font-size="5" font-weight="bold">Notes</text>
-<text x="486" y="88.60000000000001" font-size="3.8">23 cuts: make them first, and check each with a meter.</text>
-<text x="486" y="93.80000000000001" font-size="3.8">The wire link in column N runs over that column's cuts.</text>
-<text x="486" y="99.00000000000001" font-size="3.8">Every wire off the board leaves from its edge: column A or</text>
-<text x="486" y="104.20000000000002" font-size="3.8">AF, or the top or bottom row.</text>
-<text x="486" y="109.40000000000002" font-size="3.8">Resistors 1/4 W metal film; C1 25 V, other electrolytics 16 V.</text>
-<text x="486" y="114.60000000000002" font-size="3.8">U1 in an 8-pin socket, its notch (pin 1) at the top.</text>
-<text x="486" y="119.80000000000003" font-size="3.8">Electrolytics: + as marked. Diodes: the band as drawn.</text>
-<text x="486" y="125.00000000000003" font-size="3.8">K1: check it before soldering. At rest pins 3-2 and 8-9</text>
-<text x="486" y="130.20000000000002" font-size="3.8">conduct; 5 V on 1 (+) and 10 (-) clicks it, and then 3-4</text>
-<text x="486" y="135.4" font-size="3.8">and 8-7 conduct instead. Pins 5 and 6 are not fitted.</text>
-<text x="486" y="140.6" font-size="3.8">Q1: 2N3904 with its flat face to the right, as drawn. A BC547</text>
-<text x="486" y="145.79999999999998" font-size="3.8">has its leads the other way round: turn it to match E, B, C.</text>
+<text x="368" y="257.1999999999998" font-size="3.8" font-weight="bold" fill="#1a5fb4">J9+</text>
+<text x="381" y="257.1999999999998" font-size="3.8">ON LED anode (long lead)</text>
+<text x="368" y="262.3999999999998" font-size="3.8" font-weight="bold" fill="#1a5fb4">J9-</text>
+<text x="381" y="262.3999999999998" font-size="3.8">ON LED cathode</text>
+<text x="486" y="53" font-size="5" font-weight="bold">Mounting holes (green)</text>
+<text x="486" y="60" font-size="3.8" font-weight="bold" fill="#1a5fb4">T7</text>
+<text x="499" y="60" font-size="3.8">drill 3 mm, for an M2.5 nylon standoff</text>
+<text x="486" y="65.2" font-size="3.8" font-weight="bold" fill="#1a5fb4">H18</text>
+<text x="499" y="65.2" font-size="3.8">drill 3 mm, for an M2.5 nylon standoff</text>
+<text x="486" y="73.4" font-size="5" font-weight="bold">Notes</text>
+<text x="486" y="80.4" font-size="3.8">23 cuts: make them first, and check each with a meter.</text>
+<text x="486" y="85.60000000000001" font-size="3.8">The wire link in column N runs over that column's cuts.</text>
+<text x="486" y="90.80000000000001" font-size="3.8">Every wire off the board leaves from its edge: column A or</text>
+<text x="486" y="96.00000000000001" font-size="3.8">AF, or the top or bottom row.</text>
+<text x="486" y="101.20000000000002" font-size="3.8">Resistors 1/4 W metal film; C1 25 V, other electrolytics 16 V.</text>
+<text x="486" y="106.40000000000002" font-size="3.8">U1 in an 8-pin socket, its notch (pin 1) at the top.</text>
+<text x="486" y="111.60000000000002" font-size="3.8">Electrolytics: + as marked. Diodes: the band as drawn.</text>
+<text x="486" y="116.80000000000003" font-size="3.8">K1: check it before soldering. At rest pins 3-2 and 8-9</text>
+<text x="486" y="122.00000000000003" font-size="3.8">conduct; 5 V on 1 (+) and 10 (-) clicks it, and then 3-4</text>
+<text x="486" y="127.20000000000003" font-size="3.8">and 8-7 conduct instead. Pins 5 and 6 are not fitted.</text>
+<text x="486" y="132.40000000000003" font-size="3.8">Q1: 2N3904 with its flat face to the right, as drawn. A BC547</text>
+<text x="486" y="137.60000000000002" font-size="3.8">has its leads the other way round: turn it to match E, B, C.</text>
 </svg>

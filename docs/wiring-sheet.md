@@ -12,12 +12,16 @@ stage. Holes are named as on the board layouts: a column letter, then a row numb
 | DC jack **sleeve** (+9 V, centre negative) | main board **J1+** AF5 |
 | DC jack **centre pin** (0 V) | main board **J1−** AF2 |
 | buck carrier **IN** A3 | main board **J2a** X1 |
-| buck carrier **G** A6 | main board **J2b** A22 |
+| buck carrier **G** A6 | main board **J2b** AD2, beside J1− (the star point) |
 | buck carrier **5V** L3 | main board **J2c** A8 |
 | buck carrier **U+** M3 | micro-USB lead **+** (red) |
 | buck carrier **U−** M6 | micro-USB lead **GND** (black) |
 
 The DC jack must be **plastic bodied**: its sleeve carries +9 V and must not touch the box.
+
+**The star point:** J2b goes in AD2, right beside J1−, so the Pi's current goes straight from the
+buck to the DC jack, and never along the ground strips the audio uses. See
+[star-ground.md](star-ground.md).
 
 **Test:** with 9–12 V in, measure from GND:
 
@@ -80,7 +84,10 @@ The hub to the main board:
 | From (hub) | To (main board) |
 |---|---|
 | **RL** X10 | **J8** A15 |
-| **RG** I1 | **J8g** A11 |
+
+There is **no ground wire** between the hub and the main board: the hub's ground comes from the
+Pi's pin 6 only, so the knobs' and the screen's currents go straight back to the Pi and not
+through the main board. The relay still works: its signal's return finds its way through the Pi.
 
 **Test:** `pinctrl set 25 op dh`, then `pinctrl set 25 op dl`: the relay clicks on, then off
 (with the relay in K1).

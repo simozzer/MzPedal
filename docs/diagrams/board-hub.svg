@@ -508,9 +508,6 @@
 <circle cx="231" cy="53" r="2.4" fill="#fff" stroke="#1a5fb4" stroke-width="1"/>
 <circle cx="231" cy="53" r="0.9" fill="#1a5fb4"/>
 <text x="233.6" y="50.4" font-size="3.3" fill="#1a5fb4" font-weight="bold">L-</text>
-<circle cx="111" cy="53" r="2.4" fill="#fff" stroke="#1a5fb4" stroke-width="1"/>
-<circle cx="111" cy="53" r="0.9" fill="#1a5fb4"/>
-<text x="113.6" y="50.4" font-size="3.3" fill="#1a5fb4" font-weight="bold">RG</text>
 <circle cx="31" cy="183" r="2.4" fill="#fff" stroke="#1a5fb4" stroke-width="1"/>
 <circle cx="31" cy="183" r="0.9" fill="#1a5fb4"/>
 <text x="33.6" y="180.4" font-size="3.3" fill="#1a5fb4" font-weight="bold">L+</text>
@@ -578,19 +575,17 @@
 <text x="419" y="63.400000000000006" font-size="3.8">ON footswitch, other side</text>
 <text x="406" y="68.60000000000001" font-size="3.8" font-weight="bold" fill="#1a5fb4">L-</text>
 <text x="419" y="68.60000000000001" font-size="3.8">DELAY LED cathode</text>
-<text x="406" y="73.80000000000001" font-size="3.8" font-weight="bold" fill="#1a5fb4">RG</text>
-<text x="419" y="73.80000000000001" font-size="3.8">main board J8g: GND</text>
-<text x="406" y="79.00000000000001" font-size="3.8" font-weight="bold" fill="#1a5fb4">L+</text>
-<text x="419" y="79.00000000000001" font-size="3.8">DELAY LED anode (long lead)</text>
-<text x="406" y="87.20000000000002" font-size="5" font-weight="bold">Mounting holes (green)</text>
-<text x="406" y="94.20000000000002" font-size="3.8" font-weight="bold" fill="#1a5fb4">C12</text>
+<text x="406" y="73.80000000000001" font-size="3.8" font-weight="bold" fill="#1a5fb4">L+</text>
+<text x="419" y="73.80000000000001" font-size="3.8">DELAY LED anode (long lead)</text>
+<text x="406" y="82.00000000000001" font-size="5" font-weight="bold">Mounting holes (green)</text>
+<text x="406" y="89.00000000000001" font-size="3.8" font-weight="bold" fill="#1a5fb4">C12</text>
+<text x="419" y="89.00000000000001" font-size="3.8">drill 3 mm, for an M2.5 nylon standoff</text>
+<text x="406" y="94.20000000000002" font-size="3.8" font-weight="bold" fill="#1a5fb4">V12</text>
 <text x="419" y="94.20000000000002" font-size="3.8">drill 3 mm, for an M2.5 nylon standoff</text>
-<text x="406" y="99.40000000000002" font-size="3.8" font-weight="bold" fill="#1a5fb4">V12</text>
-<text x="419" y="99.40000000000002" font-size="3.8">drill 3 mm, for an M2.5 nylon standoff</text>
-<text x="406" y="107.60000000000002" font-size="5" font-weight="bold">Notes</text>
-<text x="406" y="114.60000000000002" font-size="3.8">No cuts and no links: each strip is one signal, end to end.</text>
-<text x="406" y="119.80000000000003" font-size="3.8">P pads: short wires to the pins on the underside of the</text>
-<text x="406" y="125.00000000000003" font-size="3.8">Pi's header, by physical pin number.</text>
-<text x="406" y="130.20000000000002" font-size="3.8">Panel pads: fit pin headers and use plug-in leads, or</text>
-<text x="406" y="135.4" font-size="3.8">solder the panel wires straight on.</text>
+<text x="406" y="102.40000000000002" font-size="5" font-weight="bold">Notes</text>
+<text x="406" y="109.40000000000002" font-size="3.8">No cuts and no links: each strip is one signal, end to end.</text>
+<text x="406" y="114.60000000000002" font-size="3.8">P pads: short wires to the pins on the underside of the</text>
+<text x="406" y="119.80000000000003" font-size="3.8">Pi's header, by physical pin number.</text>
+<text x="406" y="125.00000000000003" font-size="3.8">Panel pads: fit pin headers and use plug-in leads, or</text>
+<text x="406" y="130.20000000000002" font-size="3.8">solder the panel wires straight on.</text>
 </svg>

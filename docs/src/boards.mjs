@@ -90,13 +90,13 @@ export const main = {
     pads: [
         // every wire leaves from an edge: column A, column AF, row 1 or row 22
         pad('J1+', 'DC jack: +9 V (its sleeve)', 32, 5, 'IN9'), pad('J1-', 'DC jack: 0 V (its centre pin)', 32, 2, 'GND'),
-        pad('J2a', 'buck converter VIN', 24, 1, 'V9'), pad('J2b', 'buck converter GND', 1, 22, 'GND'),
+        pad('J2a', 'buck converter VIN', 24, 1, 'V9'), pad('J2b', 'buck converter GND: at the star point, beside J1-', 30, 2, 'GND'),
         pad('J2c', 'buck converter 5V out', 1, 8, 'V5'),
         pad('J3', 'INPUT jack tip', 1, 5, 'INJ'), pad('J3s', 'INPUT jack sleeve', 1, 2, 'GND'),
         pad('J4', 'OUTPUT jack tip', 2, 1, 'OUTJ'), pad('J4s', 'OUTPUT jack sleeve', 1, 17, 'GND'),
         pad('J5', 'Codec Zero AUX IN, L and R together', 32, 10, 'AUXIN'), pad('J5g', 'Codec Zero AUX IN GND', 30, 22, 'GND'),
         pad('J6', 'Codec Zero AUX OUT L', 32, 12, 'AUXOUT'), pad('J6g', 'Codec Zero AUX OUT GND', 31, 22, 'GND'),
-        pad('J8', 'hub: RELAY', 1, 15, 'RLY'), pad('J8g', 'hub: GND', 1, 11, 'GND'),
+        pad('J8', 'hub: RELAY', 1, 15, 'RLY'),
         pad('J9+', 'ON LED anode (long lead)', 1, 13, 'LEDA'), pad('J9-', 'ON LED cathode', 1, 9, 'COLL'),
     ],
 };
@@ -139,7 +139,7 @@ export const hub = {
         pad('RL', 'main board J8: RELAY', 24, 10, 'RLY'),
         pad('EC', 'encoder C (middle pin)', 13, 1, 'GND'), pad('ES-', 'encoder push switch, other pin', 15, 1, 'GND'),
         pad('DS-', 'DELAY footswitch, other side', 17, 1, 'GND'), pad('O-', 'ON footswitch, other side', 19, 1, 'GND'),
-        pad('L-', 'DELAY LED cathode', 21, 1, 'GND'), pad('RG', 'main board J8g: GND', 9, 1, 'GND'),
+        pad('L-', 'DELAY LED cathode', 21, 1, 'GND'),
         pad('L+', 'DELAY LED anode (long lead)', 1, 14, 'LEDD'),
     ],
 };
