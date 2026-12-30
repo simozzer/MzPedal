@@ -1,0 +1,43 @@
+<svg width="360" viewBox="-34 -16 189 182" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, sans-serif">
+      <defs>
+        <radialGradient id="knob" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#4a525c"/><stop offset="1" stop-color="#15191e"/></radialGradient>
+        <radialGradient id="metal" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#ffffff"/><stop offset="0.6" stop-color="#c9ced4"/><stop offset="1" stop-color="#8d949c"/></radialGradient>
+        <linearGradient id="face" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6f7f8"/><stop offset="1" stop-color="#dfe3e7"/></linearGradient>
+      </defs>
+      <rect x="0" y="0" width="121" height="145" rx="6" fill="url(#face)" stroke="#9aa1ab" stroke-width="0.6"/>
+      <g font-size="3.4" font-weight="700" text-anchor="middle" fill="#1d232b" letter-spacing="0.25">
+        <text x="21.5" y="11.5">GAIN</text><text x="47.5" y="11.5">TONE</text><text x="73.5" y="11.5">MOD</text><text x="99.5" y="11.5">LEVEL</text>
+        <text x="21.5" y="36.5">TIME</text><text x="47.5" y="36.5">REPEATS</text><text x="73.5" y="36.5">DELAY</text><text x="99.5" y="36.5">REVERB</text>
+        <text x="96" y="64">MENU</text>
+        <text x="30" y="93.5">ON</text><text x="91" y="93.5">DELAY</text>
+        <text x="30" y="137.5">ON / BYPASS</text><text x="91" y="137.5">DELAY</text>
+      </g>
+      <g id="knobs">
+        <g transform="translate(21.5 20)"><circle r="7.5" fill="url(#knob)"/><line y1="-6.5" y2="-3" stroke="#fff" stroke-width="0.9" transform="rotate(-40)"/></g>
+        <g transform="translate(47.5 20)"><circle r="7.5" fill="url(#knob)"/><line y1="-6.5" y2="-3" stroke="#fff" stroke-width="0.9" transform="rotate(10)"/></g>
+        <g transform="translate(73.5 20)"><circle r="7.5" fill="url(#knob)"/><line y1="-6.5" y2="-3" stroke="#fff" stroke-width="0.9" transform="rotate(-20)"/></g>
+        <g transform="translate(99.5 20)"><circle r="7.5" fill="url(#knob)"/><line y1="-6.5" y2="-3" stroke="#fff" stroke-width="0.9" transform="rotate(50)"/></g>
+        <g transform="translate(21.5 45)"><circle r="7.5" fill="url(#knob)"/><line y1="-6.5" y2="-3" stroke="#fff" stroke-width="0.9" transform="rotate(20)"/></g>
+        <g transform="translate(47.5 45)"><circle r="7.5" fill="url(#knob)"/><line y1="-6.5" y2="-3" stroke="#fff" stroke-width="0.9" transform="rotate(-60)"/></g>
+        <g transform="translate(73.5 45)"><circle r="7.5" fill="url(#knob)"/><line y1="-6.5" y2="-3" stroke="#fff" stroke-width="0.9" transform="rotate(-50)"/></g>
+        <g transform="translate(99.5 45)"><circle r="7.5" fill="url(#knob)"/><line y1="-6.5" y2="-3" stroke="#fff" stroke-width="0.9" transform="rotate(-70)"/></g>
+      </g>
+      <rect x="25" y="63.5" width="30" height="19" rx="1.5" fill="#1d232b"/>
+      <rect x="28" y="66.5" width="24" height="13" fill="#0b0f14"/>
+      <g fill="#9fe3ff"><rect x="29.5" y="68" width="9" height="1"/><rect x="29.5" y="70.6" width="20" height="0.4"/><rect x="29.5" y="72.2" width="15" height="1"/><rect x="29.5" y="74.4" width="12" height="1"/><rect x="29.5" y="76.6" width="17" height="1"/></g>
+      <circle cx="96" cy="73" r="6.5" fill="url(#knob)"/><circle cx="96" cy="73" r="3.2" fill="#2b3138"/>
+      <circle cx="30" cy="100" r="3.4" fill="#5b1d0f" stroke="#888" stroke-width="0.6"/><circle cx="30" cy="100" r="2.2" fill="#ef4444"/><!-- ON: red -->
+      <circle cx="91" cy="100" r="3.4" fill="#14401f" stroke="#888" stroke-width="0.6"/><circle cx="91" cy="100" r="2.2" fill="#22c55e"/><!-- DELAY: green -->
+      <circle cx="30" cy="124" r="8" fill="url(#metal)" stroke="#7b828a" stroke-width="0.5"/><circle cx="30" cy="124" r="5" fill="none" stroke="#9aa1ab" stroke-width="0.5"/>
+      <circle cx="91" cy="124" r="8" fill="url(#metal)" stroke="#7b828a" stroke-width="0.5"/><circle cx="91" cy="124" r="5" fill="none" stroke="#9aa1ab" stroke-width="0.5"/>
+      <!-- jacks -->
+      <g font-size="4" font-weight="700" fill="#1d232b">
+        <rect x="121" y="29" width="5" height="8" fill="#555"/><path d="M 148 33 L 130 33" stroke="#c2410c" stroke-width="0.9" marker-end="url(#a)"/>
+        <text x="131" y="29.5">INPUT</text><text x="131" y="40" font-size="3" font-weight="400" fill="#5b6470">guitar</text>
+        <rect x="-5" y="29" width="5" height="8" fill="#555"/><path d="M -9 33 L -29 33" stroke="#c2410c" stroke-width="0.9" marker-end="url(#a)"/>
+        <text x="-31" y="29.5">OUTPUT</text><text x="-31" y="40" font-size="3" font-weight="400" fill="#5b6470">to the amp</text>
+        <text x="60.5" y="-6" text-anchor="middle">POWER IN AT THE BACK</text>
+        <text x="60.5" y="-2" text-anchor="middle" font-size="3" font-weight="400" fill="#5b6470">9 to 12 V DC, 2.1 mm, centre negative, 1 A or more</text>
+      </g>
+      <defs><marker id="a" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 L6 3 L0 6 z" fill="#c2410c"/></marker></defs>
+    </svg>

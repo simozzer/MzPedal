@@ -46,7 +46,7 @@ int main()
     for (int k = 0; k < 8; ++k) ui.knob(k, 100, t);   // the knobs where they are
 
     run(10); shot("home");
-    turn(1); turn(12); shot("menu");                     // MOD TYPE
+    turn(1); turn(13); shot("menu");                     // MOD TYPE
     turn(5); press(100); shot("edit");                   // DELAY TONE
     press(100);
     turn(8); press(100); run(200, 200.0, 0.0006f); shot("gate");   // GATE THRESH

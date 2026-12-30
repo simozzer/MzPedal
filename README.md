@@ -5,7 +5,7 @@
 **shimmer**), in that order - one at a time over the gate and the compressor as it comes, or each on or off on its own in
 the full chain - set by its knobs and played; and, to practise with, a **tuner**, a **metronome** and a **looper**.
 
-**The user manual**, to print: [docs/MzPedal-user-manual.pdf](docs/MzPedal-user-manual.pdf) - getting
+**The user manual**: [to read here, on GitHub](docs/MzPedal-user-manual.md), or [to print, as a PDF](docs/MzPedal-user-manual.pdf) - getting
 started, each effect, the practice modes, combining effects and the presets ([its source](docs/manual/)).
 
 **Where it is:** the program runs headless, takes the guitar in from a sound card and puts
