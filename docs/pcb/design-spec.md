@@ -16,7 +16,7 @@ every branch's ground back to the star point on its own track; ground plane unde
 | Section | Parts | Notes |
 |---|---|---|
 | Power in | DC jack plug, D1 (1N5817), 220 µF | 9–12 V, centre negative, as before |
-| Buck | a plug-in 5 V module, 2 A or more | on headers, so it can be swapped; the module to be chosen |
+| Regulator | Pololu S9V11F5S6CMA, 5 V 1.5 A, 2–16 V in, 15.2 x 12.7 mm | on a 5-pin header; EN, PG and SEL unconnected; no reverse protection of its own, so D1 stays; the right-angle header that comes with it, so it lies flat, parts facing up (pins OUT, GND, IN, EN, PG down its right edge); check it gives 5 V from 9 V before fitting, and adjust its cutoff trimmer (the beige 104 block) only if not |
 | Pi supply filter | 10 µH (2 A+), 470 µF, 100 nF | between the buck and the Pi's 5 V plug |
 | Audio supply filter | 100 Ω, 100 µF, 100 nF | between the 9 V and the TL071 |
 | VREF | 10k + 10k, 47 µF | half the supply, for the buffer, as before (R1 **10k**) |

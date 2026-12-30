@@ -2328,15 +2328,15 @@
 			(in_bom yes)
 			(on_board yes)
 			(property "Reference" "U"
-				(at 0 7.62 0)
+				(at 0 8.89 0)
 				(effects
 					(font
 						(size 1.27 1.27)
 					)
 				)
 			)
-			(property "Value" "BUCK_MODULE"
-				(at 0 -7.62 0)
+			(property "Value" "Pololu S9V11F5S6CMA"
+				(at 0 -8.89 0)
 				(effects
 					(font
 						(size 1.27 1.27)
@@ -2352,7 +2352,7 @@
 					(hide yes)
 				)
 			)
-			(property "Datasheet" "~"
+			(property "Datasheet" "https://www.pololu.com/product/2870"
 				(at 0 0 0)
 				(effects
 					(font
@@ -2361,7 +2361,7 @@
 					(hide yes)
 				)
 			)
-			(property "Description" "A 5 V buck converter module, 2 A or more, on wire legs or pins"
+			(property "Description" "Pololu S9V11F5S6CMA 5 V 1.5 A step-up/step-down regulator; pins VOUT, GND, VIN, EN, PG on 2.54 mm (check the order on the board)"
 				(at 0 0 0)
 				(effects
 					(font
@@ -2372,8 +2372,8 @@
 			)
 			(symbol "BUCK_MODULE_0_1"
 				(rectangle
-					(start -7.62 5.08)
-					(end 7.62 -5.08)
+					(start -7.62 7.62)
+					(end 7.62 -7.62)
 					(stroke
 						(width 0.254)
 						(type default)
@@ -2385,7 +2385,7 @@
 			)
 			(symbol "BUCK_MODULE_1_1"
 				(pin passive line
-					(at -10.16 2.54 0)
+					(at -10.16 0 0)
 					(length 2.54)
 					(name "VIN"
 						(effects
@@ -2394,7 +2394,7 @@
 							)
 						)
 					)
-					(number "1"
+					(number "3"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -2403,7 +2403,7 @@
 					)
 				)
 				(pin passive line
-					(at -10.16 -2.54 0)
+					(at -10.16 -5.08 0)
 					(length 2.54)
 					(name "GND"
 						(effects
@@ -2421,25 +2421,7 @@
 					)
 				)
 				(pin passive line
-					(at 10.16 -2.54 180)
-					(length 2.54)
-					(name "GND"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "3"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at 10.16 2.54 180)
+					(at 10.16 0 180)
 					(length 2.54)
 					(name "VOUT"
 						(effects
@@ -2448,7 +2430,43 @@
 							)
 						)
 					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 10.16 5.08 180)
+					(length 2.54)
+					(name "EN"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
 					(number "4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin open_collector line
+					(at 10.16 -5.08 180)
+					(length 2.54)
+					(name "PG"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "5"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -3040,7 +3058,7 @@
 		)
 	)
 	(text "POWER: one supply, split at the star point" (exclude_from_sim no) (at 12.7 27.939999999999998 0) (effects (font (size 2.54 2.54) (bold yes)) (justify left bottom)) (uuid "3cbe6b63-ca31-4a83-afc2-a70d70bac4a8"))
-	(text "The DC jack, the reverse-polarity diode and the main reservoir are the STAR POINT.\nEach branch (the Pi, the audio, the relay) takes its own track back to it, ground too.\nThe Pi branch: the buck module, then a 10 uH filter, then 470 uF + 100 nF." (exclude_from_sim no) (at 12.7 33.019999999999996 0) (effects (font (size 1.524 1.524)) (justify left top)) (uuid "d925bc5d-8ecf-4d39-a32e-f6e1401d7312"))
+	(text "The DC jack, the reverse-polarity diode and the main reservoir are the STAR POINT.\nEach branch (the Pi, the audio, the relay) takes its own track back to it, ground too.\nThe Pi branch: the buck module, then a 10 uH filter, then 470 uF + 100 nF.\nU2 is a Pololu S9V11F5S6CMA (5 V, 1.5 A, 2-16 V in). EN (joined to VIN on the module, by its\ncutoff trimmer), PG and SEL are left unconnected. It has no reverse protection: D1 gives it." (exclude_from_sim no) (at 12.7 33.019999999999996 0) (effects (font (size 1.524 1.524)) (justify left top)) (uuid "d925bc5d-8ecf-4d39-a32e-f6e1401d7312"))
 	(symbol (lib_id "Connector_Generic:Conn_01x02") (at 48.26 58.42 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "eb10ead4-4aea-41a8-aa62-4f75e70f08eb")
 		(property "Reference" "J1" (at 48.26 54.61 0) (effects (font (size 1.27 1.27))))
 		(property "Value" "DC IN" (at 48.26 64.77 0) (effects (font (size 1.27 1.27))))
@@ -3085,21 +3103,21 @@
 	(label "+9V" (at 41.91 81.28 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "0d72e68f-7d03-49f7-aef3-162ba0b17b2e"))
 	(wire (pts (xy 52.07 81.28) (xy 54.61 81.28)) (stroke (width 0) (type default)) (uuid "acf32176-d0a5-4fb1-a374-422019793f0d"))
 	(label "GND" (at 54.61 81.28 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "88b10cf4-c7b2-46ec-a790-2f78dbef82ff"))
-	(symbol (lib_id "MzPedal:BUCK_MODULE") (at 93.98 81.28 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "07e2ea57-08cd-45e0-a232-3567f14d3e85")
-		(property "Reference" "U2" (at 93.98 73.66 0) (effects (font (size 1.27 1.27))))
-		(property "Value" "5V buck, 2A" (at 93.98 88.9 0) (effects (font (size 1.27 1.27))))
-		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical" (at 93.98 81.28 0) (hide yes) (effects (font (size 1.27 1.27))))
-		(property "Datasheet" "~" (at 93.98 81.28 0) (hide yes) (effects (font (size 1.27 1.27))))
-		(pin "1" (uuid "89fd0462-dbb8-485f-aded-2803126eb24e")) (pin "2" (uuid "52bc36e4-2c28-406f-a39b-ab8a7d548aaf")) (pin "3" (uuid "6a2f2310-d66b-4b09-a567-0227fdd59e90")) (pin "4" (uuid "cf4d96d9-c73b-431b-a0d6-543f2ab83b5f"))
+	(symbol (lib_id "MzPedal:BUCK_MODULE") (at 93.98 91.44 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "07e2ea57-08cd-45e0-a232-3567f14d3e85")
+		(property "Reference" "U2" (at 93.98 81.28 0) (effects (font (size 1.27 1.27))))
+		(property "Value" "Pololu S9V11F5S6CMA" (at 93.98 101.6 0) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical" (at 93.98 91.44 0) (hide yes) (effects (font (size 1.27 1.27))))
+		(property "Datasheet" "~" (at 93.98 91.44 0) (hide yes) (effects (font (size 1.27 1.27))))
+		(pin "1" (uuid "89fd0462-dbb8-485f-aded-2803126eb24e")) (pin "2" (uuid "52bc36e4-2c28-406f-a39b-ab8a7d548aaf")) (pin "3" (uuid "6a2f2310-d66b-4b09-a567-0227fdd59e90")) (pin "4" (uuid "cf4d96d9-c73b-431b-a0d6-543f2ab83b5f")) (pin "5" (uuid "be546b2f-e397-4482-a741-9cb1ce6365b0"))
 		(instances (project "mzpedal-board" (path "/d0c84d11-5c36-48bb-a7e1-98015157f4ad" (reference "U2") (unit 1)))))
-	(wire (pts (xy 83.82 78.74) (xy 81.28 78.74)) (stroke (width 0) (type default)) (uuid "55a80b08-3794-41e0-aa00-66aae13cc3c6"))
-	(label "+9V" (at 81.28 78.74 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "a4c90cdc-3990-4b5d-a85e-127490875d00"))
-	(wire (pts (xy 83.82 83.82) (xy 81.28 83.82)) (stroke (width 0) (type default)) (uuid "86371760-c2d0-420c-ab6c-737322f29d60"))
-	(label "GND" (at 81.28 83.82 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "2a01fbb4-3d75-4ce7-a73b-8d8bd4b2bfd6"))
-	(wire (pts (xy 104.14 83.82) (xy 106.68 83.82)) (stroke (width 0) (type default)) (uuid "a1927721-e079-4071-ad2a-cb8159b538d9"))
-	(label "GND" (at 106.68 83.82 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "1e323cef-cc43-40ea-ada8-c8f9634fe2e4"))
-	(wire (pts (xy 104.14 78.74) (xy 106.68 78.74)) (stroke (width 0) (type default)) (uuid "79ee847f-ac6e-4b44-adf6-c46b08180c10"))
-	(label "+5V_BUCK" (at 106.68 78.74 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "3233e28a-6f10-49d8-a9b2-b978df3544cf"))
+	(wire (pts (xy 104.14 91.44) (xy 106.68 91.44)) (stroke (width 0) (type default)) (uuid "55a80b08-3794-41e0-aa00-66aae13cc3c6"))
+	(label "+5V_BUCK" (at 106.68 91.44 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "a4c90cdc-3990-4b5d-a85e-127490875d00"))
+	(wire (pts (xy 83.82 96.52) (xy 81.28 96.52)) (stroke (width 0) (type default)) (uuid "86371760-c2d0-420c-ab6c-737322f29d60"))
+	(label "GND" (at 81.28 96.52 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "2a01fbb4-3d75-4ce7-a73b-8d8bd4b2bfd6"))
+	(wire (pts (xy 83.82 91.44) (xy 81.28 91.44)) (stroke (width 0) (type default)) (uuid "a1927721-e079-4071-ad2a-cb8159b538d9"))
+	(label "+9V" (at 81.28 91.44 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "1e323cef-cc43-40ea-ada8-c8f9634fe2e4"))
+	(no_connect (at 104.14 86.36) (uuid "eb839bfa-32e6-4621-a78e-b96eb500a645"))
+	(no_connect (at 104.14 96.52) (uuid "22e3a38a-0da8-4af6-a65a-28dc50c9fa54"))
 	(symbol (lib_id "Device:L") (at 139.7 81.28 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "bf543368-2d58-4b72-aed7-3142bb222086")
 		(property "Reference" "L1" (at 139.7 78.74 90) (effects (font (size 1.27 1.27))))
 		(property "Value" "10uH 2A" (at 139.7 83.82 90) (effects (font (size 1.27 1.27))))
@@ -3111,39 +3129,39 @@
 	(label "+5V_BUCK" (at 133.35 81.28 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "c3bd4b92-9a90-4d44-a336-1034e1335814"))
 	(wire (pts (xy 143.51 81.28) (xy 146.05 81.28)) (stroke (width 0) (type default)) (uuid "44cca0f9-b892-4107-a866-415ce42698c7"))
 	(label "+5V" (at 146.05 81.28 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "a12484ea-6def-46ce-ac6f-3b97c25b1d5a"))
-	(symbol (lib_id "Device:C_Polarized") (at 48.26 101.6 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "ab24e7dd-5133-4ff5-a812-74c7c0555a22")
-		(property "Reference" "C11" (at 48.26 96.77 90) (effects (font (size 1.27 1.27))))
-		(property "Value" "470u 16V" (at 48.26 106.43 90) (effects (font (size 1.27 1.27))))
-		(property "Footprint" "Capacitor_THT:CP_Radial_D8.0mm_P3.50mm" (at 48.26 101.6 90) (hide yes) (effects (font (size 1.27 1.27))))
-		(property "Datasheet" "~" (at 48.26 101.6 90) (hide yes) (effects (font (size 1.27 1.27))))
+	(symbol (lib_id "Device:C_Polarized") (at 48.26 121.92 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "ab24e7dd-5133-4ff5-a812-74c7c0555a22")
+		(property "Reference" "C11" (at 48.26 117.09 90) (effects (font (size 1.27 1.27))))
+		(property "Value" "470u 16V" (at 48.26 126.75 90) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "Capacitor_THT:CP_Radial_D8.0mm_P3.50mm" (at 48.26 121.92 90) (hide yes) (effects (font (size 1.27 1.27))))
+		(property "Datasheet" "~" (at 48.26 121.92 90) (hide yes) (effects (font (size 1.27 1.27))))
 		(pin "1" (uuid "c55721ea-b2d2-4ea0-ae29-f1cbc6546e7f")) (pin "2" (uuid "7dba601f-e0e2-458a-a167-c3dee029c04e"))
 		(instances (project "mzpedal-board" (path "/d0c84d11-5c36-48bb-a7e1-98015157f4ad" (reference "C11") (unit 1)))))
-	(wire (pts (xy 44.45 101.6) (xy 41.91 101.6)) (stroke (width 0) (type default)) (uuid "7f75569c-86b8-48af-a16e-855056a5cd95"))
-	(label "+5V" (at 41.91 101.6 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "1b54c57d-9312-4385-a23b-7cbe2f1835f1"))
-	(wire (pts (xy 52.07 101.6) (xy 54.61 101.6)) (stroke (width 0) (type default)) (uuid "024edccf-1899-48c9-a42a-9ba493135de3"))
-	(label "GND" (at 54.61 101.6 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "e3017411-a128-4970-a7a9-88ba978491d2"))
-	(symbol (lib_id "Device:C") (at 93.98 101.6 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "63d9ad2b-ddc8-45d8-a15c-e2742a5cbc4a")
-		(property "Reference" "C12" (at 93.98 99.06 90) (effects (font (size 1.27 1.27))))
-		(property "Value" "100n" (at 93.98 104.14 90) (effects (font (size 1.27 1.27))))
-		(property "Footprint" "Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm" (at 93.98 101.6 90) (hide yes) (effects (font (size 1.27 1.27))))
-		(property "Datasheet" "~" (at 93.98 101.6 90) (hide yes) (effects (font (size 1.27 1.27))))
+	(wire (pts (xy 44.45 121.92) (xy 41.91 121.92)) (stroke (width 0) (type default)) (uuid "7f75569c-86b8-48af-a16e-855056a5cd95"))
+	(label "+5V" (at 41.91 121.92 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "1b54c57d-9312-4385-a23b-7cbe2f1835f1"))
+	(wire (pts (xy 52.07 121.92) (xy 54.61 121.92)) (stroke (width 0) (type default)) (uuid "024edccf-1899-48c9-a42a-9ba493135de3"))
+	(label "GND" (at 54.61 121.92 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "e3017411-a128-4970-a7a9-88ba978491d2"))
+	(symbol (lib_id "Device:C") (at 93.98 121.92 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "63d9ad2b-ddc8-45d8-a15c-e2742a5cbc4a")
+		(property "Reference" "C12" (at 93.98 119.38 90) (effects (font (size 1.27 1.27))))
+		(property "Value" "100n" (at 93.98 124.46 90) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm" (at 93.98 121.92 90) (hide yes) (effects (font (size 1.27 1.27))))
+		(property "Datasheet" "~" (at 93.98 121.92 90) (hide yes) (effects (font (size 1.27 1.27))))
 		(pin "1" (uuid "6c1266cf-4a0b-4e07-af86-5ab48a9c13f9")) (pin "2" (uuid "29351259-51c1-4335-a212-dbda3b970d1e"))
 		(instances (project "mzpedal-board" (path "/d0c84d11-5c36-48bb-a7e1-98015157f4ad" (reference "C12") (unit 1)))))
-	(wire (pts (xy 90.17 101.6) (xy 87.63 101.6)) (stroke (width 0) (type default)) (uuid "e214c106-92bb-4cae-ac30-0b07c9d0bdb4"))
-	(label "+5V" (at 87.63 101.6 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "1678964a-32e5-4bf3-a71f-0153e81c200a"))
-	(wire (pts (xy 97.79 101.6) (xy 100.33 101.6)) (stroke (width 0) (type default)) (uuid "ca7b42bb-d1b3-4acf-a37f-70ee2bf7d128"))
-	(label "GND" (at 100.33 101.6 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "8a138cc3-0c49-4d99-a27f-3cd3017d2b7e"))
-	(symbol (lib_id "Connector_Generic:Conn_01x02") (at 139.7 101.6 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "c9366c3f-f598-488d-a91b-2c21a4428829")
-		(property "Reference" "J4" (at 139.7 97.79 0) (effects (font (size 1.27 1.27))))
-		(property "Value" "PI POWER" (at 139.7 107.95 0) (effects (font (size 1.27 1.27))))
-		(property "Footprint" "Connector_JST:JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical" (at 139.7 101.6 0) (hide yes) (effects (font (size 1.27 1.27))))
-		(property "Datasheet" "~" (at 139.7 101.6 0) (hide yes) (effects (font (size 1.27 1.27))))
+	(wire (pts (xy 90.17 121.92) (xy 87.63 121.92)) (stroke (width 0) (type default)) (uuid "e214c106-92bb-4cae-ac30-0b07c9d0bdb4"))
+	(label "+5V" (at 87.63 121.92 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "1678964a-32e5-4bf3-a71f-0153e81c200a"))
+	(wire (pts (xy 97.79 121.92) (xy 100.33 121.92)) (stroke (width 0) (type default)) (uuid "ca7b42bb-d1b3-4acf-a37f-70ee2bf7d128"))
+	(label "GND" (at 100.33 121.92 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "8a138cc3-0c49-4d99-a27f-3cd3017d2b7e"))
+	(symbol (lib_id "Connector_Generic:Conn_01x02") (at 139.7 119.38 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "c9366c3f-f598-488d-a91b-2c21a4428829")
+		(property "Reference" "J4" (at 139.7 115.57 0) (effects (font (size 1.27 1.27))))
+		(property "Value" "PI POWER" (at 139.7 125.73 0) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "Connector_JST:JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical" (at 139.7 119.38 0) (hide yes) (effects (font (size 1.27 1.27))))
+		(property "Datasheet" "~" (at 139.7 119.38 0) (hide yes) (effects (font (size 1.27 1.27))))
 		(pin "1" (uuid "84398a5c-8efa-4d20-ad4e-5a84d599f7cc")) (pin "2" (uuid "1e2d97bd-1661-4e2e-a642-48e4b342f181"))
 		(instances (project "mzpedal-board" (path "/d0c84d11-5c36-48bb-a7e1-98015157f4ad" (reference "J4") (unit 1)))))
-	(wire (pts (xy 134.62 101.6) (xy 132.08 101.6)) (stroke (width 0) (type default)) (uuid "7cec3370-9877-4286-aa89-936d410242cc"))
-	(label "+5V" (at 132.08 101.6 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "dd7b16bc-635a-4abd-a319-0cd9d24d6df1"))
-	(wire (pts (xy 134.62 104.14) (xy 132.08 104.14)) (stroke (width 0) (type default)) (uuid "9b9139b3-f8b9-4627-a725-4faaa97af0ad"))
-	(label "GND" (at 132.08 104.14 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "83ea3fa7-c191-475a-a7d8-23eb37f1f789"))
+	(wire (pts (xy 134.62 119.38) (xy 132.08 119.38)) (stroke (width 0) (type default)) (uuid "7cec3370-9877-4286-aa89-936d410242cc"))
+	(label "+5V" (at 132.08 119.38 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "dd7b16bc-635a-4abd-a319-0cd9d24d6df1"))
+	(wire (pts (xy 134.62 121.92) (xy 132.08 121.92)) (stroke (width 0) (type default)) (uuid "9b9139b3-f8b9-4627-a725-4faaa97af0ad"))
+	(label "GND" (at 132.08 121.92 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "83ea3fa7-c191-475a-a7d8-23eb37f1f789"))
 	(text "AUDIO SUPPLY: filtered 9 V and the half-supply reference" (exclude_from_sim no) (at 177.8 27.939999999999998 0) (effects (font (size 2.54 2.54) (bold yes)) (justify left bottom)) (uuid "68c637cf-98eb-4111-aa44-11d6c8131e37"))
 	(text "The buffer's own filter keeps the Pi's noise off its supply." (exclude_from_sim no) (at 177.8 33.019999999999996 0) (effects (font (size 1.524 1.524)) (justify left top)) (uuid "08ffd7fc-84d6-48f7-ac87-ceb9ed2595a0"))
 	(symbol (lib_id "Device:R") (at 213.36 60.96 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "715e3be3-01e9-442c-a84c-89a65845e4d3")

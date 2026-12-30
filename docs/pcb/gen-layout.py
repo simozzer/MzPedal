@@ -31,7 +31,7 @@ PLACE = {
     'J2': (54, 7, 0), 'J3': (63, 7, 0), 'J5': (74, 7, 0), 'J6': (83, 7, 0),
     # power, on the left: the star point (D1, C1, C2), the buck, the Pi's filter
     'D1': (5, 16, 0), 'C1': (22, 17, 0), 'C2': (30, 15, 0),
-    'U2': (6, 26, 0), 'L1': (30, 30, 0), 'C11': (31, 45, 0), 'C12': (20, 47, 0),
+    'U2': (16, 26, 0), 'L1': (30, 30, 0), 'C11': (31, 45, 0), 'C12': (20, 47, 0),
     # the relay and its driver, in the middle
     'K1': (44, 24, 0), 'D2': (42, 16, 0), 'C3': (57, 17, 0),
     'Q1': (44, 43, 0), 'R18': (42, 49, 0), 'R20': (42, 53, 0), 'R19': (42, 57, 0),
@@ -48,7 +48,7 @@ PLACE = {
     'R35': (12, 59, 0), 'R36': (12, 63, 0), 'R34': (86, 63, 0),
 }
 HOLES = [(4, 4), (W - 4, 4), (4, H - 4), (W - 4, H - 4)]
-BUCK_BOX = (3, 23, 25, 40)  # the module's outline, 22 x 17 mm, drawn on the silkscreen
+BUCK_BOX = (2.0, 24.7, 17.3, 37.4)  # the Pololu S9V11F5S6CMA, 15.2 x 12.7 mm (0.6 x 0.5 in), lying flat on its right-angle header, parts up, OUT at the top
 
 mm = pcbnew.FromMM
 at = lambda x, y: pcbnew.VECTOR2I(mm(X0 + x), mm(Y0 + y))
@@ -145,7 +145,9 @@ def main():
     line(board, pcbnew.Edge_Cuts, 0, 0, W, H, 0.1, rect=True)
     x1, y1, x2, y2 = BUCK_BOX
     line(board, pcbnew.F_SilkS, x1, y1, x2, y2, rect=True)
-    text(board, pcbnew.F_SilkS, '5V BUCK MODULE', (x1 + x2) / 2 + 2, y2 - 2.5)
+    text(board, pcbnew.F_SilkS, '5V REG', (x1 + x2) / 2 - 2, (y1 + y2) / 2, 0.9)
+    for i, name in enumerate(['OUT', 'GND', 'IN']):   # beside the pins used, as on the module
+        text(board, pcbnew.F_SilkS, name, 12.8, 26 + 2.54 * i, 0.8)
     text(board, pcbnew.F_SilkS, 'MzPedal combined board v0.1 (rough)', 56, 63.5, 1.0)
     text(board, pcbnew.F_SilkS, 'STAR', 15, 21, 0.9)
 

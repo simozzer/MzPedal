@@ -94,7 +94,7 @@ given away. Prices are approximate UK prices (December 2026); check them before 
 | Knob board (Adafruit ADS7830) and screen (generic SSD1306, 128 x 64, I2C) | £12 |
 | 2 soft-touch footswitches, EC11 encoder and knob, 2 LEDs and bezels | £12 |
 | 2 1/4" mono jacks, a plastic 2.1 mm DC jack | £7 |
-| 5 V buck converter (MP1584 module) and a short micro-USB lead | £6 |
+| 5 V regulator: Pololu S9V11F5S6CMA (already bought), and a short micro-USB lead | £3 |
 | TQ2-5V relay, TL071 and socket, resistors, capacitors, diodes, 2N3904, 10 µH filter inductor (2 A+) | £16 |
 | Plugs and ready-made leads, stranded and shielded wire, spacers, stacking header | £15 |
 | **Total, before delivery** | **about £200–£205** |

@@ -31,7 +31,7 @@ const FP = {
     DIP8: 'Package_DIP:DIP-8_W7.62mm_Socket',
     DIP10: 'Package_DIP:DIP-10_W7.62mm',
     XH: n => `Connector_JST:JST_XH_B${n}B-XH-A_1x${String(n).padStart(2, '0')}_P2.50mm_Vertical`,
-    BUCK: 'Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical',
+    BUCK: 'Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical',
 };
 
 //============================================================================== the parts
@@ -48,12 +48,14 @@ const sections = [
         'The DC jack, the reverse-polarity diode and the main reservoir are the STAR POINT.',
         'Each branch (the Pi, the audio, the relay) takes its own track back to it, ground too.',
         'The Pi branch: the buck module, then a 10 uH filter, then 470 uF + 100 nF.',
+        'U2 is a Pololu S9V11F5S6CMA (5 V, 1.5 A, 2-16 V in). EN (joined to VIN on the module, by its',
+        'cutoff trimmer), PG and SEL are left unconnected. It has no reverse protection: D1 gives it.',
       ], cols: 3, parts: [
         XH('J1', 'DC IN', ['+9V_IN', 'GND']),
         ['D1', 'Device:D_Schottky', '1N5817', FP.DO41, { 1: '+9V', 2: '+9V_IN' }],
         E('C1', '220u 25V', '+9V', 'GND', FP.E8),
         C('C2', '100n', '+9V', 'GND'),
-        ['U2', 'MzPedal:BUCK_MODULE', '5V buck, 2A', FP.BUCK, { 1: '+9V', 2: 'GND', 3: 'GND', 4: '+5V_BUCK' }],
+        ['U2', 'MzPedal:BUCK_MODULE', 'Pololu S9V11F5S6CMA', FP.BUCK, { 1: '+5V_BUCK', 2: 'GND', 3: '+9V', 4: null, 5: null }],
         ['L1', 'Device:L', '10uH 2A', FP.L, { 1: '+5V_BUCK', 2: '+5V' }],
         E('C11', '470u 16V', '+5V', 'GND', FP.E8),
         C('C12', '100n', '+5V', 'GND'),
@@ -219,17 +221,19 @@ const ownSymbols = {
             ${pin('passive', 10.16, 0, 180, 'COM2', 8)}
             ${pin('passive', 10.16, -2.54, 180, 'NO2', 7)}))`,
     BUCK_MODULE: `(symbol "BUCK_MODULE" (pin_names (offset 1.016)) (exclude_from_sim no) (in_bom yes) (on_board yes)
-        (property "Reference" "U" (at 0 7.62 0) (effects (font (size 1.27 1.27))))
-        (property "Value" "BUCK_MODULE" (at 0 -7.62 0) (effects (font (size 1.27 1.27))))
+        (property "Reference" "U" (at 0 8.89 0) (effects (font (size 1.27 1.27))))
+        (property "Value" "Pololu S9V11F5S6CMA" (at 0 -8.89 0) (effects (font (size 1.27 1.27))))
         (property "Footprint" "" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
-        (property "Datasheet" "~" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
-        (property "Description" "A 5 V buck converter module, 2 A or more, on wire legs or pins" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
-        (symbol "BUCK_MODULE_0_1" (rectangle (start -7.62 5.08) (end 7.62 -5.08) (stroke (width 0.254) (type default)) (fill (type background))))
+        (property "Datasheet" "https://www.pololu.com/product/2870" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+        (property "Description" "Pololu S9V11F5S6CMA 5 V 1.5 A step-up/step-down regulator; pins VOUT, GND, VIN, EN, PG on 2.54 mm (check the order on the board)" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+        (symbol "BUCK_MODULE_0_1" (rectangle (start -7.62 7.62) (end 7.62 -7.62) (stroke (width 0.254) (type default)) (fill (type background))))
         (symbol "BUCK_MODULE_1_1"
-            ${pin('passive', -10.16, 2.54, 0, 'VIN', 1)}
-            ${pin('passive', -10.16, -2.54, 0, 'GND', 2)}
-            ${pin('passive', 10.16, -2.54, 180, 'GND', 3)}
-            ${pin('passive', 10.16, 2.54, 180, 'VOUT', 4)}))`,
+            ${pin('passive', -10.16, 0, 0, 'VIN', 3)}
+            ${pin('passive', -10.16, -5.08, 0, 'GND', 2)}
+            ${pin('passive', 10.16, 0, 180, 'VOUT', 1)}
+            ${pin('passive', 10.16, 5.08, 180, 'EN', 4)}
+            ${pin('open_collector', 10.16, -5.08, 180, 'PG', 5)}))`,
+
 };
 function getSymbol(libId) {
     const [lib, name] = libId.split(':');
