@@ -118,7 +118,7 @@ namespace
     {
         Settings s;
         s.drive.on = s.mod.on = s.delay.on = s.reverb.on = false;
-        s.gate.on = false;
+        s.gate.on = s.comp.on = false;
         return s;
     }
 
@@ -207,7 +207,8 @@ static void bypass()
     }
 
     Pedal p;
-    Settings s;   // the defaults: drive, delay and reverb on
+    Settings s;   // the defaults: the gate, the compressor and the reverb on
+    s.drive.on = true;
     s.drive.gain = 0.9f;
     s.bypass = true;
     start(p, s);
@@ -927,6 +928,181 @@ static void gate()
     check(c.run("gate-thresh -5") == "gate-thresh -20", "and held to its range");
 }
 
+//============================================================================== the compressor
+
+static void compressor()
+{
+    std::printf("\nTHE COMPRESSOR\n");
+
+    auto squashed = [] (bool on, float sustain = 0.6f, bool slow = false)
+    {
+        Settings s = allOff();
+        s.comp.on = on;
+        s.comp.sustain = sustain;
+        s.comp.slow = slow;
+        return s;
+    };
+    auto db = [] (float v) { return 20.0f * std::log10(std::max(v, 1e-9f)); };
+
+    // loud and soft playing, 28 dB apart: on, they come out much closer
+    auto spread = [&] (bool on)
+    {
+        Pedal loud, soft;
+        start(loud, squashed(on));
+        start(soft, squashed(on));
+        const size_t from = (size_t) (0.5 * fs);
+        return db(peak(play(loud, sine(220.0, 0.5f, 1.0)), from)) - db(peak(play(soft, sine(220.0, 0.02f, 1.0)), from));
+    };
+    const float off = spread(false), on = spread(true);
+    check(std::fabs(off - 28.0f) < 0.1f && on < 14.0f, "loud and soft playing, 28 dB apart, come out much closer",
+          fmt("%.1f dB apart off, %.1f on", off, on));
+
+    // a note dying away: on, it holds up longer
+    auto held = [&] (bool on)
+    {
+        Pedal p;
+        start(p, squashed(on));
+        const auto out = play(p, guitar({ { 0.1, 196.0, 0.3f } }, 2.0));
+        return db(peak(out, (size_t) (1.5 * fs), (size_t) (1.6 * fs))) - db(peak(out, (size_t) (0.2 * fs), (size_t) (0.3 * fs)));
+    };
+    const float fell = held(false), fellOn = held(true);
+    check(fellOn > fell + 6.0f, "a note sustains: it dies away much less", fmt("%.1f dB down off, %.1f on", -fell, -fellOn));
+
+    // about as loud on as off, for a note played firmly
+    {
+        Pedal a, b;
+        start(a, squashed(false, 0.5f));
+        start(b, squashed(true, 0.5f));
+        const auto x = guitar({ { 0.1, 196.0, 0.3f } }, 1.0);
+        const float apart = db(peak(play(b, x), (size_t) (0.2 * fs))) - db(peak(play(a, x), (size_t) (0.2 * fs)));
+        check(std::fabs(apart) < 6.0f, "its level made up: about as loud on as off", fmt("%+.1f dB", apart));
+    }
+
+    // a slow attack lets the pick's attack through, before it clamps down
+    auto pick = [&] (bool slow)
+    {
+        Pedal p;
+        start(p, squashed(true, 0.8f, slow));
+        const auto out = play(p, guitar({ { 0.1, 196.0, 0.3f } }, 0.6));
+        return db(peak(out, (size_t) (0.1 * fs), (size_t) (0.106 * fs))) - db(peak(out, (size_t) (0.3 * fs), (size_t) (0.4 * fs)));
+    };
+    const float fast = pick(false), slow = pick(true);
+    check(slow > fast + 3.0f, "a slow attack lets the pick through first", fmt("the pick %.1f dB over the note fast, %.1f slow", fast, slow));
+
+    // switched on and off while playing: never a click
+    {
+        Pedal p;
+        start(p, squashed(false, 1.0f));
+        const auto x = sine(220.0, 0.3f, 1.0);
+        Settings s = squashed(false, 1.0f);
+        const auto out = play(p, x, 64, [&] (long long at)
+        {
+            if (at == (long long) (0.3 * fs) / 64 * 64) { s.comp.on = true; p.setSettings(s); }
+            if (at == (long long) (0.6 * fs) / 64 * 64) { s.comp.on = false; p.setSettings(s); }
+        });
+        check(finite(out) && largestStep(out) < largestStep(x) * 2.0f + 0.01f, "switched on and off while playing, without a click",
+              fmt("largest step %.3f", largestStep(out)));
+    }
+
+    Pedal p;
+    Commands c(p);
+    check(c.run("comp-sustain 70") == "comp-sustain 70" && std::fabs(p.settings().comp.sustain - 0.7f) < 1e-6f,
+          "its sustain is set in percent");
+    check(c.run("comp-attack slow") == "comp-attack slow" && p.settings().comp.slow, "its attack, fast or slow");
+    check(c.run("comp-level 20") == "comp-level 12", "its level held to its range");
+    c.run("comp off");
+    c.run("preset default");
+    check(p.settings().comp.on && std::fabs(p.settings().comp.sustain - 0.3f) < 1e-6f,
+          "DEFAULT puts it back on, as it was made");
+}
+
+//============================================================================== the chain: one at a time, or full
+
+static void chain()
+{
+    std::printf("\nTHE CHAIN\n");
+    const auto on = [] (const Settings& s)
+    {
+        std::string out;
+        const std::pair<const char*, bool> e[] = { { "octave", s.octave.on }, { "wah", s.wah.on }, { "drive", s.drive.on },
+                                                   { "crush", s.crush.on }, { "mod", s.mod.on }, { "delay", s.delay.on },
+                                                   { "reverb", s.reverb.on } };
+        for (const auto& [name, isOn] : e)
+            if (isOn) out += std::string(out.empty() ? "" : " ") + name;
+        return out;
+    };
+
+    Pedal p;
+    Commands c(p);
+    const Settings made;
+    check(! made.fullChain && made.gate.on && made.comp.on && on(made) == "reverb",
+          "as made: one at a time, the gate, the compressor and the reverb", on(made));
+
+    const std::string reply = c.run("delay on");
+    check(on(p.settings()) == "delay" && p.settings().gate.on && p.settings().comp.on,
+          "switching the delay on switches the reverb off, the gate and compressor stay", reply);
+    c.run("mod toggle");
+    check(on(p.settings()) == "mod", "and so does a toggle", on(p.settings()));
+    c.run("mod off");
+    check(on(p.settings()).empty() && p.settings().comp.on, "one switched off leaves the gate and compressor alone");
+    c.run("drive on");
+    c.run("drive-gain 80");
+    c.run("drive on");
+    check(on(p.settings()) == "drive" && std::fabs(p.settings().drive.gain - 0.8f) < 1e-6f,
+          "setting one, or switching on one already on, leaves it as it is");
+
+    check(c.run("chain full") == "chain full" && p.settings().fullChain, "the full chain is chosen with chain full");
+    c.run("delay on");
+    c.run("reverb on");
+    check(on(p.settings()) == "drive delay reverb", "in it, each is on or off on its own", on(p.settings()));
+
+    // saved and loaded in the full chain, then the pedal back at one: the saved sound comes back whole
+    const std::string saved = c.save();
+    Pedal q;
+    Commands d(q);
+    d.load(saved);
+    check(on(q.settings()) == "drive delay reverb" && q.settings().fullChain, "saved, the full chain loads back as it was",
+          on(q.settings()));
+    Pedal r;
+    Commands e(r);
+    std::string asOne = saved;
+    asOne.replace(asOne.find("chain full"), 10, "chain one");
+    e.load(asOne);
+    check(on(r.settings()) == "drive delay reverb" && ! r.settings().fullChain,
+          "and so does a saved sound with several on, in the chain's one", on(r.settings()));
+
+    // a preset sets its sound whole, whichever chain
+    c.run("chain one");
+    c.run("preset 5");
+    check(on(p.settings()).find(' ') != std::string::npos, "a preset sets all its effects, in the chain's one too",
+          on(p.settings()));
+
+    // switched on: simple, whatever was saved, and the last sound one step away
+    {
+        Pedal a;
+        Commands k(a);
+        k.load(saved + "gate-thresh -50\n");
+        k.startSimple();
+        const Settings s = a.settings();
+        check(on(s) == "reverb" && ! s.fullChain && s.comp.on && s.gate.threshold == -50.0f,
+              "switched on, it starts simple: the gate as it was, the compressor and the reverb", on(s));
+        check(k.presetCanGoBack(), "with the last sound kept, for MY SOUND");
+        k.run("preset 3");
+        k.run("preset back");
+        check(on(a.settings()) == "drive delay reverb" && a.settings().fullChain,
+              "which a preset tried first does not lose, and puts back whole", on(a.settings()));
+
+        Pedal b;
+        Commands m(b);
+        m.load(saved);
+        m.startSimple();
+        m.run("delay on");
+        m.run("preset 3");
+        m.run("preset back");
+        check(on(b.settings()) == "delay", "changed after the start, the changed sound is the one kept", on(b.settings()));
+    }
+}
+
 //============================================================================== the tuner and the metronome
 
 static void practice()
@@ -1030,7 +1206,7 @@ static void practice()
         press(700);
         check(c.get("metro") == "off", "and held, it stops and goes back to the pedal");
         ui.delaySwitch(t += 100);
-        check(c.get("delay") == "off", "where DELAY is the delay's again", c.get("delay"));
+        check(c.get("delay") == "on", "where DELAY is the delay's again", c.get("delay"));
     }
 }
 
@@ -1421,12 +1597,12 @@ static void panelChecks()
     for (int i = 0; i < 50; ++i) ui.knob(1, 0, t += 5);
     check(c.get("drive-tone") == "0", "all the way to each end", c.get("drive-tone"));
 
-    // the encoder: the first turn shows the menu, at its top (WAH and its settings), four more
-    // reach DRIVE; pushed, the drive switches
+    // the encoder: the first turn shows the menu, at its top (CHAIN, then WAH and its settings),
+    // five more reach DRIVE; pushed, the drive switches
     t += 20000;
     c.run("drive off");
     ui.turn(1, t += 100);
-    ui.turn(4, t += 100);
+    ui.turn(5, t += 100);
     ui.push(t += 100);
     check(p.settings().drive.on, "the encoder pushed on an effect switches it");
     ui.turn(1, t += 100);   // DRIVE TYPE
@@ -1619,6 +1795,8 @@ int main(int argc, char** argv)
     delay();
     reverb();
     gate();
+    compressor();
+    chain();
     octave();
     wahCrushShimmer();
     practice();

@@ -51,6 +51,7 @@ void Pedal::prepare(double sampleRate, int block)
     }
 
     gate.prepare(fs, current.gate);
+    comp.prepare(fs, current.comp);
     octave.prepare(fs, current.octave);
     wah.prepare(fs, current.wah);
     drive.prepare(fs, current.drive);
@@ -134,6 +135,7 @@ void Pedal::run(float* x, int n, const Settings& s)
     heard = gate.level();
     gateIsOpen = gate.open();
 
+    comp.process(x, n, s.comp);
     octave.process(x, n, s.octave);
     wah.process(x, n, s.wah);
     drive.process(x, n, s.drive);

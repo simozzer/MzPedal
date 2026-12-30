@@ -26,6 +26,14 @@ struct GateSettings
     float release = 150.0f;   // ms: how long it takes to close once the guitar has gone
 };
 
+struct CompSettings
+{
+    bool on = true;         // on when new: with the gate, the base every sound is built on
+    float sustain = 0.3f;   // how hard it squashes, 0 to 1: as made, a gentle evening out: more evens the notes out further, and holds them longer
+    float level = 0.0f;     // dB, -12 to +12: to match its loudness on and off
+    bool slow = false;      // its attack: slow lets each pick's click through before it clamps down
+};
+
 struct OctaveSettings
 {
     bool on = false;
@@ -54,7 +62,7 @@ enum class ModType { Chorus, Flanger, Vibrato, Phaser };
 
 struct DriveSettings
 {
-    bool on = true;
+    bool on = false;
     DriveType type = DriveType::Overdrive;
     float gain = 0.35f;     // 0 to 1
     float tone = 0.5f;      // dark to bright, 0 to 1
@@ -73,7 +81,7 @@ struct ModSettings
 
 struct DelaySettings
 {
-    bool on = true;
+    bool on = false;
     float time = 380.0f;    // ms
     float feedback = 0.35f; // 0 to 1: at 1 it runs away, but never past full scale
     float tone = 0.6f;      // the repeats, dark to bright
@@ -152,6 +160,30 @@ private:
     bool isOpen = true;
     float gain = 1.0f, attackK = 0.0f;
     dsp::Glide through;
+};
+
+//
+// A COMPRESSOR, after the gate: the quiet notes brought up and the loud ones held down, so the
+// playing comes out even, and a held note sustains as it dies away. SUSTAIN sets how hard: from
+// a gentle 2:1 over -10 dB to 10:1 over -50 dB, with a soft knee, and the level made up so it is
+// about as loud either way - LEVEL trims it. A fast attack clamps each note at once; a slow one
+// lets the pick's attack through first. After the gate, so the hiss between notes is shut out
+// before it can be brought up.
+//
+class Comp
+{
+public:
+    void prepare(double fs, const CompSettings&);
+    void process(float* x, int n, const CompSettings&);
+
+    float reduction() const { return cut; }   // how far it is turning the guitar down now, dB
+
+private:
+    double fs = 48000.0;
+    float env = 0.0f;                         // the guitar's level, followed
+    float fastK = 0.0f, slowK = 0.0f, releaseK = 0.0f;
+    float cut = 0.0f;
+    dsp::Glide through, makeup;
 };
 
 //

@@ -160,7 +160,7 @@ td.r, th.r { text-align: right; }
       <li><div class="c"><span>2</span>Finding your way round</div>
         <ol><li>The panel</li><li>The knobs</li><li>The home screen</li><li>The encoder and the menu</li><li>The footswitches</li></ol></li>
       <li><div class="c"><span>3</span>The effects</div>
-        <ol><li>The effect chain</li><li>Noise gate</li><li>Octave</li><li>Auto-wah</li><li>Drive</li><li>Bit crusher</li><li>Modulation</li><li>Delay</li><li>Reverb and shimmer</li></ol></li>
+        <ol><li>The effect chain</li><li>One at a time, or the full chain</li><li>Noise gate</li><li>Compressor</li><li>Octave</li><li>Auto-wah</li><li>Drive</li><li>Bit crusher</li><li>Modulation</li><li>Delay</li><li>Reverb and shimmer</li></ol></li>
       <li><div class="c"><span>4</span>The practice modes</div>
         <ol><li>Tuner</li><li>Metronome</li><li>Octave mode</li><li>Looper</li><li>Presets</li></ol></li>
       <li><div class="c"><span>5</span>Combining effects</div>
@@ -213,11 +213,18 @@ td.r, th.r { text-align: right; }
   <p><strong>On:</strong> connect the power. The pedal has no power switch. It takes about
   <strong>20 to 30 seconds</strong> to start, and it is ready when the screen lights with
   the home screen. While it starts, it is silent.</p>
+  <p>It always starts with a <strong>simple sound</strong>: the noise gate, the compressor and
+  the reverb, one effect at a time (chapter&nbsp;3). Your last sound is kept: to play it again,
+  hold the encoder, turn to <span class="scr">PRESETS</span>, push, then pick
+  <span class="scr">MY SOUND</span> at the top of the list.</p>
   <p><strong>Off:</strong> disconnect the power. You don't need to shut anything down first.
   The pedal saves your settings by itself <strong>five seconds after the last change</strong>,
   so if you have just changed something, wait five seconds before pulling the plug. Everything
-  else on its memory card is kept read-only, so switching off can't damage it. Every change, from a knob or
-  the menu, is back the next time the pedal starts; only the metronome always starts off.</p>
+  else on its memory card is kept read-only, so switching off can't damage it. The settings you set
+  for your guitar and room, such as the gate's threshold, the level and the metronome's tempo,
+  are back the next time it starts; the sound waits under <span class="scr">MY SOUND</span>, until
+  you change the simple sound it starts with. Then the changed sound is the one kept. The
+  metronome always starts off.</p>
   <div class="tip">
     <span class="label">Loops are not kept</span>
     <p>A loop recorded in the looper lives in memory only, and is gone when the power is
@@ -313,8 +320,9 @@ td.r, th.r { text-align: right; }
       <p>Left alone for ten seconds, the menu goes back to the home screen by itself.</p>
     </div>
   </div>
-  <p>The menu is in the order of the effect chain: wah, drive, crusher, modulation, delay, reverb, then the gate and
-  the metronome's click. The full list is in chapter&nbsp;6.</p>
+  <p>The menu starts with <span class="scr">CHAIN</span> (one effect at a time, or the full chain: chapter&nbsp;3),
+  then follows the order of the effect chain: wah, drive, crusher, modulation, delay, reverb, then the gate, the
+  compressor and the metronome's click. The full list is in chapter&nbsp;6.</p>
 
   <p><strong>Hold</strong> the encoder down for about half a second, from anywhere, for the
   practice modes (chapter 4). Hold it again to come back.</p>
@@ -341,8 +349,20 @@ td.r, th.r { text-align: right; }
 <!-- ============================================================ 3 THE EFFECTS -->
 <section class="chapter">
   <h2><span class="num">3</span>The effects</h2>
-  <p class="lead">Eight effects, always in the same order. Each is on or off on its own, and each
+  <p class="lead">Nine effects, always in the same order (the gate and the compressor share the first place). Each
   keeps its settings while it is off.</p>
+
+  <h3>One at a time, or the full chain</h3>
+  <p>As it comes, the pedal plays <strong>one effect at a time</strong>, on top of the noise gate
+  and the compressor, which are always there unless you switch them off. Switch on the delay and
+  you hear gate, compressor and delay; switch on the reverb after it and the delay goes off, so you
+  hear gate, compressor and reverb. Only one thing changes at a time, and there is nothing to
+  untangle.</p>
+  <p>When you are ready to stack effects, set <span class="scr">CHAIN</span>, the first line of the
+  menu, to <span class="scr">FULL</span>. Then each effect is on or off on its own, and you can
+  combine as many as you like (chapter&nbsp;5). Set it back to <span class="scr">ONE</span> at any
+  time: what is on stays on, until you next switch an effect on.</p>
+  <p>A preset always plays its whole sound, several effects and all, whichever the chain is set to.</p>
 
   <h3>The effect chain</h3>
   <svg class="chain" viewBox="0 0 176 46" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, sans-serif">
@@ -364,7 +384,7 @@ td.r, th.r { text-align: right; }
       <text x="26" y="10.5">1 GATE</text><text x="48" y="10.5">2 OCTAVE</text><text x="70" y="10.5">3 WAH</text><text x="92" y="10.5">4 DRIVE</text>
       <text x="114" y="10.5">5 CRUSH</text><text x="136" y="10.5">6 MOD</text><text x="158" y="10.5">7 DELAY</text>
       <g font-size="2.5" font-weight="400" fill="#5b6470">
-        <text x="26" y="14">hiss out</text><text x="48" y="14">up or down</text><text x="70" y="14">follows picking</text><text x="92" y="14">od · dist · fuzz</text>
+        <text x="26" y="14">+ compressor</text><text x="48" y="14">up or down</text><text x="70" y="14">follows picking</text><text x="92" y="14">od · dist · fuzz</text>
         <text x="114" y="14">lo-fi</text><text x="136" y="14">chorus · flanger …</text><text x="158" y="14">echoes</text>
       </g>
       <rect x="9" y="29.5" width="26" height="12" rx="1.5" fill="#fff" stroke="#1d232b" stroke-width="0.4"/>
@@ -377,7 +397,8 @@ td.r, th.r { text-align: right; }
     </g>
   </svg>
   <p>The order is fixed, and is the one most guitarists would choose. The gate goes first, so
-  hiss is shut out before anything makes it louder. Filters and drive come next, so they react
+  hiss is shut out before anything makes it louder, and the compressor straight after it, so
+  your playing is evened out before it reaches the rest. Filters and drive come next, so they react
   to your playing. Modulation, echo and reverb come last, so they repeat and spread the finished
   sound. The looper records everything before it, effects and all, so a loop keeps its sound
   even if you change the effects afterwards.</p>
@@ -385,6 +406,7 @@ td.r, th.r { text-align: right; }
   <table>
     <tr><th>Effect</th><th>Switched on and off</th><th>Set from</th></tr>
     <tr><td>Noise gate</td><td>Menu: <span class="scr">GATE</span></td><td>Menu</td></tr>
+    <tr><td>Compressor</td><td>Menu: <span class="scr">COMP</span></td><td>Menu</td></tr>
     <tr><td>Octave</td><td>Octave mode: <span class="key">DELAY</span> footswitch</td><td>Octave mode</td></tr>
     <tr><td>Auto-wah</td><td>Menu: <span class="scr">WAH</span></td><td>Menu</td></tr>
     <tr><td>Drive</td><td>Menu: <span class="scr">DRIVE</span></td><td><span class="key">GAIN</span> <span class="key">TONE</span> and the menu</td></tr>
@@ -394,7 +416,7 @@ td.r, th.r { text-align: right; }
     <tr><td>Reverb</td><td>Menu: <span class="scr">REVERB</span></td><td><span class="key">REVERB</span> and the menu</td></tr>
   </table>
 
-  <div class="effect-head"><h3>1 · Noise gate</h3><span class="where">menu · on when new</span></div>
+  <div class="effect-head"><h3>1a · Noise gate</h3><span class="where">menu · on when new</span></div>
   <p>A gate shuts the sound off between notes, so the hiss and hum a guitar picks up are not
   made louder by the drive and repeated by the delay. It opens instantly when you play, and
   closes smoothly when the guitar falls quiet. The delay and the reverb still ring out after it
@@ -415,6 +437,23 @@ td.r, th.r { text-align: right; }
       is quiet and <span class="scr">OPEN</span> when you play.</p>
       <p>If the ends of quiet notes get cut off, turn it lower.</p>
     </div>
+  </div>
+
+  <div class="effect-head"><h3>1b · Compressor</h3><span class="where">menu · on when new</span></div>
+  <p>A compressor evens out your playing: it brings the quiet notes up and holds the loud ones
+  down, so every note comes out at much the same level, and a held note sustains as it dies
+  away instead of fading. Country players use it for snappy, even picking; funk players for
+  tight, punchy rhythm; lead players for long, singing notes.</p>
+  <table>
+    <tr><th>Menu line</th><th>Range</th><th>What it does</th></tr>
+    <tr><td><span class="scr">COMP</span></td><td>on / off</td><td>Switches the compressor</td></tr>
+    <tr><td><span class="scr">COMP SUSTAIN</span></td><td>0 – 100%</td><td>How hard it squashes. Low: a gentle evening out. High: everything the same level, and long sustain.</td></tr>
+    <tr><td><span class="scr">COMP ATTACK</span></td><td>fast / slow</td><td>Fast clamps each note at once, for a smooth sound. Slow lets the click of the pick through first, for a snappy one.</td></tr>
+    <tr><td><span class="scr">COMP LEVEL</span></td><td>−12 to +12 dB</td><td>Its output. Set it so the guitar is as loud with the compressor on as off.</td></tr>
+  </table>
+  <div class="two">
+    <div class="tip"><span class="label">Where to start</span><p>As it comes it is gentle: SUSTAIN 30, ATTACK fast. For more, try SUSTAIN 50, ATTACK slow. Play, then switch it off and on: set LEVEL so it is no louder on.</p></div>
+    <div class="tip"><span class="label">Hiss between notes?</span><p>The compressor brings up quiet sounds, hiss too. Set the gate first (above), or lower SUSTAIN.</p></div>
   </div>
 
   <div class="effect-head"><h3>2 · Octave</h3><span class="where">octave mode · see chapter 4</span></div>
@@ -452,7 +491,7 @@ td.r, th.r { text-align: right; }
     becomes a synth bass.</p>
   </div>
 
-  <div class="effect-head"><h3>4 · Drive</h3><span class="where">knobs + menu · on when new</span></div>
+  <div class="effect-head"><h3>4 · Drive</h3><span class="where">knobs + menu · off when new</span></div>
   <p>Three kinds of overdriven amplifier sound. They are smooth even turned right up, without
   the fizz of cheap digital distortion.</p>
   <table>
@@ -507,7 +546,7 @@ td.r, th.r { text-align: right; }
     <tr><td><span class="scr">MOD MIX</span></td><td>0 – 100%</td><td>How much effect against the plain sound</td></tr>
   </table>
 
-  <div class="effect-head"><h3>7 · Delay</h3><span class="where">knobs + footswitch + menu · on when new</span></div>
+  <div class="effect-head"><h3>7 · Delay</h3><span class="where">knobs + footswitch + menu · off when new</span></div>
   <p>Echoes, up to two seconds apart, each a little darker than the last, like a tape echo. Turn
   <span class="key">TIME</span> while echoes are sounding and their pitch bends as the time
   glides to the new setting, as on a real tape machine. That makes a good special effect.</p>
@@ -652,8 +691,10 @@ td.r, th.r { text-align: right; }
       <p>The twelve sounds of chapter 5, built in. <strong>Turn</strong> to pick one and <strong>push</strong> to load it:
       every effect is set at once, and <span class="scr">ON</span> marks the one playing.</p>
       <p><span class="scr">MY SOUND</span>, at the top, puts back the sound you had before you loaded a preset, so you
-      can try them all and still get home.</p>
-      <p><span class="scr">DEFAULT</span>, just below it, turns every effect off: the plain guitar. Use it to start a
+      can try them all and still get home. Just after switching on, it is the sound you were playing
+      when the pedal was last switched off.</p>
+      <p><span class="scr">DEFAULT</span>, just below it, turns every effect off but the gate and the compressor, as they came:
+      the plain guitar, kept quiet between notes and evened out. Use it to start a
       sound from scratch, or before recording a loop. The list opens on it, so getting back to basics is: hold the
       encoder, turn to <span class="scr">PRESETS</span>, push, push.</p>
       <p>A preset is a starting point. Change anything from the knobs and the menu and it is kept like any other
@@ -671,7 +712,8 @@ td.r, th.r { text-align: right; }
 <section class="chapter">
   <h2><span class="num">5</span>Combining effects</h2>
   <p class="lead">Most great guitar sounds are two or three effects working together. A few
-  ideas make it easier to get there.</p>
+  ideas make it easier to get there. To combine effects, first set <span class="scr">CHAIN</span>
+  to <span class="scr">FULL</span> (chapter&nbsp;3); the presets combine them whichever it is set to.</p>
 
   <h3>Why the order matters</h3>
   <ul>
@@ -727,7 +769,7 @@ td.r, th.r { text-align: right; }
       <table><tr><td>Drive</td><td>OD · GAIN 65 · TONE 55 · LEVEL −6</td></tr><tr><td>Delay</td><td>TIME 380 · REPEATS 30 · DELAY 25 · TONE 50</td></tr><tr><td>Reverb</td><td>REVERB 20 · DECAY 40</td></tr></table></div>
 
     <div class="recipe"><h4>5 · Rockabilly slap-back</h4><div class="what">One quick echo, a little grit.</div>
-      <table><tr><td>Drive</td><td>OD · GAIN 20 · TONE 60</td></tr><tr><td>Delay</td><td>TIME 110 · REPEATS 10 · DELAY 40 · WOBBLE 30</td></tr><tr><td>Reverb</td><td>REVERB 15 · DECAY 20</td></tr></table></div>
+      <table><tr><td>Comp</td><td>on · SUSTAIN 55 · ATTACK slow · LEVEL −6</td></tr><tr><td>Drive</td><td>OD · GAIN 20 · TONE 60</td></tr><tr><td>Delay</td><td>TIME 110 · REPEATS 10 · DELAY 40 · WOBBLE 30</td></tr><tr><td>Reverb</td><td>REVERB 15 · DECAY 20</td></tr></table></div>
 
     <div class="recipe"><h4>6 · Ambient shimmer pad</h4><div class="what">Let chords ring and bloom into an organ-like wash.</div>
       <table><tr><td>Drive</td><td>off</td></tr><tr><td>Mod</td><td>chorus · MOD 40 · RATE 0.3 · MIX 40</td></tr><tr><td>Delay</td><td>TIME 450 · REPEATS 45 · DELAY 25 · TONE 35</td></tr><tr><td>Reverb</td><td>REVERB 35 · DECAY 85 · PRE 30 · SHIMMER 50</td></tr></table></div>
@@ -736,7 +778,7 @@ td.r, th.r { text-align: right; }
       <table><tr><td>Octave</td><td>+1, with the guitar, on</td></tr><tr><td>Drive</td><td>FUZZ · GAIN 70 · TONE 45 · LEVEL −11</td></tr><tr><td>Reverb</td><td>REVERB 20</td></tr></table></div>
 
     <div class="recipe"><h4>8 · Funk wah</h4><div class="what">Muted sixteenth-note scratching that quacks on every stroke.</div>
-      <table><tr><td>Wah</td><td>on · SENS 55 · RANGE 70 · RES 60</td></tr><tr><td>Drive</td><td>OD · GAIN 10 · TONE 60 · LEVEL +6</td></tr><tr><td>Mod</td><td>phaser · MOD 30 · RATE 0.4 · FDBK 20 · MIX 30</td></tr><tr><td>Reverb</td><td>REVERB 10</td></tr></table></div>
+      <table><tr><td>Comp</td><td>on · SUSTAIN 45 · ATTACK fast</td></tr><tr><td>Wah</td><td>on · SENS 55 · RANGE 70 · RES 60</td></tr><tr><td>Drive</td><td>OD · GAIN 10 · TONE 60 · LEVEL +6</td></tr><tr><td>Mod</td><td>phaser · MOD 30 · RATE 0.4 · FDBK 20 · MIX 30</td></tr><tr><td>Reverb</td><td>REVERB 10</td></tr></table></div>
 
     <div class="recipe"><h4>9 · Eight-bit</h4><div class="what">A games console's chiptune buzz.</div>
       <table><tr><td>Drive</td><td>FUZZ · GAIN 60 · TONE 60 · LEVEL −11</td></tr><tr><td>Crusher</td><td>on · BITS 4 · RATE 8 · MIX 100</td></tr><tr><td>Delay</td><td>TIME 150 · REPEATS 25 · DELAY 25</td></tr></table></div>
@@ -799,6 +841,7 @@ td.r, th.r { text-align: right; }
       <h3 style="margin-top:0">Every menu line</h3>
       <table class="ref">
         <tr><th>Line</th><th>Range</th></tr>
+        <tr><td>CHAIN</td><td>one / full</td></tr>
         <tr><td>WAH</td><td>on / off</td></tr>
         <tr><td>WAH SENS · RANGE · RES</td><td>0 – 100%</td></tr>
         <tr><td>DRIVE</td><td>on / off</td></tr>
@@ -821,6 +864,10 @@ td.r, th.r { text-align: right; }
         <tr><td>GATE</td><td>on / off</td></tr>
         <tr><td>GATE THRESH</td><td>−90 to −20 dB</td></tr>
         <tr><td>GATE RELEASE</td><td>20 – 1000 ms</td></tr>
+        <tr><td>COMP</td><td>on / off</td></tr>
+        <tr><td>COMP SUSTAIN</td><td>0 – 100%</td></tr>
+        <tr><td>COMP ATTACK</td><td>fast / slow</td></tr>
+        <tr><td>COMP LEVEL</td><td>−12 to +12 dB</td></tr>
         <tr><td>CLICK BEATS</td><td>1 – 12</td></tr>
         <tr><td>CLICK LEVEL</td><td>−40 to 0 dB</td></tr>
       </table>
@@ -874,7 +921,7 @@ td.r, th.r { text-align: right; }
     <tr><td><code>status</code></td><td>The sound card, how hard the pedal is working, and any dropouts</td></tr>
     <tr><td><code>help</code></td><td>Lists every command</td></tr>
     <tr><td><code>delay</code></td><td>An effect's name on its own shows all its settings</td></tr>
-    <tr><td><code>preset 3</code></td><td>Loads a preset: <code>preset</code> alone lists them, <code>preset default</code> turns every effect off, <code>preset back</code> returns to your sound</td></tr>
+    <tr><td><code>preset 3</code></td><td>Loads a preset: <code>preset</code> alone lists them, <code>preset default</code> turns every effect off but the gate and the compressor, <code>preset back</code> returns to your sound</td></tr>
     <tr><td><code>bypass</code></td><td>Pedal in or out, like the <span class="key">ON</span> footswitch</td></tr>
   </table>
   <p>The pedal's answers appear in its log, which <code>journalctl -u mzpedal -f</code> shows. The full list of

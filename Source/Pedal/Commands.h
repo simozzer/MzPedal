@@ -49,8 +49,18 @@ public:
     // and leaves the gate, the level, the metronome and the looper as they are: they are the
     // player's guitar and room, not the sound. The sound before the first is kept, for "preset
     // back"; changed after one, it is kept again before the next. Preset 0, "default", is every
-    // effect off: the plain guitar, to start a sound from, or to loop over.
+    // effect off but the compressor, as it was made: the plain guitar, gated and evened out, to
+    // start a sound from, or to loop over. A preset sets its effects as it is, whatever the chain.
+    //
+    // THE CHAIN: in "chain one", as made, switching an effect on switches the others off - all
+    // but the gate and the compressor - so there is one at a time; "chain full", each on its own.
     static constexpr int noPreset = -1;
+
+    // AT START, after load(): the chain's "one", the gate as it was, the compressor and the
+    // reverb as made - simple, whatever was playing when it was switched off. The sound that
+    // was is kept for "preset back" (the presets' MY SOUND), until a preset is chosen after
+    // the start sound has been changed.
+    void startSimple();
     static std::vector<std::string> presetNames();   // from preset 1
     int presetPlaying() const;   // the preset playing, unchanged since it was chosen: 0 the default; noPreset, none
     bool presetCanGoBack() const;
@@ -63,6 +73,8 @@ private:
     bool haveBefore = false;
     std::string presetSound;    // the effects as the last preset set them
     int presetIndex = noPreset;
+    bool fromStart = false;     // the sound is startSimple()'s, unchanged: "before" is the last sound
+    bool loading = false;       // in load(): the saved settings set as they were, the chain's "one" aside
 };
 
 } // namespace pedal

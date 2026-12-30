@@ -285,6 +285,8 @@ int main(int argc, char* argv[])
         {
             const int failed = commands.load(text);
             if (failed > 0) said += " (" + std::to_string(failed) + " lines not understood)";
+            commands.startSimple();
+            said += "; started simple - MY SOUND in the presets (preset back) puts the last sound back";
         }
         say(juce::String(said));
     }

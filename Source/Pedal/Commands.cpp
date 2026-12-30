@@ -66,6 +66,13 @@ namespace
             plain("gate-thresh", "the guitar quieter than this is shut out, -90 to -20 dB", -90, -20, [] (S& s) -> float& { return s.gate.threshold; }),
             plain("gate-release", "how long it takes to close, 20 to 1000 ms", 20, 1000, [] (S& s) -> float& { return s.gate.release; }),
 
+            toggle("comp", "the compressor: on, off or toggle", [] (S& s) -> bool& { return s.comp.on; }),
+            percent("comp-sustain", "how hard it squashes, 0 to 100: more evens the playing out further and holds notes longer", [] (S& s) -> float& { return s.comp.sustain; }),
+            { "comp-attack", "fast, or slow: lets each pick's attack through before it clamps down", 0, 1, { "fast", "slow" },
+              [] (const S& s) { return s.comp.slow ? 1.0f : 0.0f; },
+              [] (S& s, float v) { s.comp.slow = v > 0.5f; } },
+            plain("comp-level", "its output, to match it on and off, -12 to +12 dB", -12, 12, [] (S& s) -> float& { return s.comp.level; }),
+
             toggle("octave", "the octave: on, off or toggle", [] (S& s) -> bool& { return s.octave.on; }),
             { "octave-shift", "-2, -1, +1 or +2 octaves", 0, 3, { "-2", "-1", "+1", "+2" },
               [] (const S& s) { return (float) s.octave.shift; },
@@ -116,6 +123,10 @@ namespace
             percent("reverb-shimmer", "its tail fed back an octave up, rising and glowing, 0 to 100", [] (S& s) -> float& { return s.reverb.shimmer; }),
 
             plain("level", "the pedal's output, -24 to +12 dB", -24, 12, [] (S& s) -> float& { return s.level; }),
+
+            { "chain", "one: switching an effect on switches the others off (the gate and the compressor stay); full: every effect on its own", 0, 1, { "one", "full" },
+              [] (const S& s) { return s.fullChain ? 1.0f : 0.0f; },
+              [] (S& s, float v) { s.fullChain = v > 0.5f; } },
 
             [&toggle] {
                 auto c = toggle("metro", "the metronome: on, off or toggle (it always starts off)", [] (S& s) -> bool& { return s.metro.on; });
@@ -221,7 +232,7 @@ namespace
     // what a preset sets: the effects, and nothing else
     bool presetSets(const std::string& name)
     {
-        for (const std::string e : { "octave", "wah", "drive", "crush", "mod", "delay", "reverb" })
+        for (const std::string e : { "comp", "octave", "wah", "drive", "crush", "mod", "delay", "reverb" })
             if (name == e || name.rfind(e + "-", 0) == 0) return true;
         return false;
     }
@@ -234,10 +245,28 @@ namespace
         return out;
     }
 
-    // every effect off, and as it was made
+    // the effects one at a time, in the chain's "one": all but the gate and the compressor
+    const char* const oneAtATime[] = { "octave", "wah", "drive", "crush", "mod", "delay", "reverb" };
+
+    bool isOneAtATime(const std::string& name)
+    {
+        for (const std::string e : oneAtATime)
+            if (name == e) return true;
+        return false;
+    }
+
+    // the others off, but for the one just switched on
+    void othersOff(Settings& s, const std::string& kept)
+    {
+        for (const auto& c : controls())
+            if (isOneAtATime(c.name) && c.name != kept) c.set(s, 0.0f);
+    }
+
+    // the compressor and every effect as they were made - the compressor on, the rest off
     void effectsOff(Settings& s)
     {
         const Settings made;
+        s.comp = made.comp;
         s.octave = made.octave;
         s.wah = made.wah;
         s.drive = made.drive;
@@ -264,14 +293,14 @@ namespace
                            "reverb on|reverb-mix 30|reverb-decay 40" },
             { "rock lead", "drive on|drive-type od|drive-gain 65|drive-tone 55|drive-level -6|"
                            "delay on|delay-time 380|delay-fdbk 30|delay-mix 25|delay-tone 50|reverb on|reverb-mix 20|reverb-decay 40" },
-            { "slap-back", "drive on|drive-type od|drive-gain 20|drive-tone 60|"
+            { "slap-back", "comp on|comp-sustain 55|comp-attack slow|comp-level -6|drive on|drive-type od|drive-gain 20|drive-tone 60|"
                            "delay on|delay-time 110|delay-fdbk 10|delay-mix 40|delay-wobble 30|reverb on|reverb-mix 15|reverb-decay 20" },
             { "shimmer pad", "mod on|mod-type chorus|mod-depth 40|mod-rate 0.3|mod-mix 40|"
                              "delay on|delay-time 450|delay-fdbk 45|delay-mix 25|delay-tone 35|"
                              "reverb on|reverb-mix 35|reverb-decay 85|reverb-pre 30|reverb-shimmer 50" },
             { "octave fuzz", "octave on|octave-shift +1|octave-mix 50|drive on|drive-type fuzz|drive-gain 70|drive-tone 45|drive-level -11|"
                              "reverb on|reverb-mix 20" },
-            { "funk wah", "wah on|wah-sens 55|wah-range 70|wah-res 60|drive on|drive-type od|drive-gain 10|drive-tone 60|drive-level 6|"
+            { "funk wah", "comp on|comp-sustain 45|comp-attack fast|wah on|wah-sens 55|wah-range 70|wah-res 60|drive on|drive-type od|drive-gain 10|drive-tone 60|drive-level 6|"
                           "mod on|mod-type phaser|mod-depth 30|mod-rate 0.4|mod-fdbk 20|mod-mix 30|reverb on|reverb-mix 10" },
             { "eight-bit", "drive on|drive-type fuzz|drive-gain 60|drive-tone 60|drive-level -11|crush on|crush-bits 4|crush-rate 8|crush-mix 100|"
                            "delay on|delay-time 150|delay-fdbk 25|delay-mix 25" },
@@ -299,6 +328,21 @@ int Commands::presetPlaying() const
     return presetIndex != noPreset && effectsOf(pedal.settings()) == presetSound ? presetIndex : noPreset;
 }
 
+void Commands::startSimple()
+{
+    const std::lock_guard<std::mutex> hold(running);
+    Settings s = pedal.settings();
+    before = s;                 // the last sound, for MY SOUND ("preset back")
+    haveBefore = true;
+    effectsOff(s);              // the gate as it was, the compressor as made, the rest off ...
+    s.reverb.on = true;         // ... but the reverb: the sound the pedal is made with
+    s.fullChain = false;
+    pedal.setSettings(s);
+    presetIndex = noPreset;
+    presetSound = effectsOf(s); // kept as the last sound until it is changed, like a preset's
+    fromStart = true;
+}
+
 bool Commands::presetCanGoBack() const
 {
     const std::lock_guard<std::mutex> hold(running);
@@ -323,6 +367,7 @@ std::string Commands::run(const std::string& line)
         for (const auto& c : controls())
             if (isEffect(c)) out += group(c.name, s) + "\n";
         out += "level " + number(s.level) + "\n";
+        out += std::string("chain ") + (s.fullChain ? "full" : "one") + "\n";
         out += loopShown(pedal) + "\n";
         out += std::string("bypass ") + (s.bypass ? "on" : "off");
         return out;
@@ -352,7 +397,7 @@ std::string Commands::run(const std::string& line)
         const auto& list = presets();
         if (value.empty())
         {
-            std::string out = "presets: 0 default (every effect off),";
+            std::string out = "presets: 0 default (every effect off but the gate and compressor),";
             for (size_t i = 0; i < list.size(); ++i) out += " " + std::to_string(i + 1) + " " + list[i].name + ",";
             return out + " and back, to the sound before them";
         }
@@ -360,10 +405,12 @@ std::string Commands::run(const std::string& line)
         {
             if (! haveBefore) return "preset back: no preset has been chosen";
             const Settings& was = before;
-            s.octave = was.octave; s.wah = was.wah; s.drive = was.drive; s.crush = was.crush;
+            s.fullChain = was.fullChain;
+            s.comp = was.comp; s.octave = was.octave; s.wah = was.wah; s.drive = was.drive; s.crush = was.crush;
             s.mod = was.mod; s.delay = was.delay; s.reverb = was.reverb;
             pedal.setSettings(s);
             haveBefore = false;
+            fromStart = false;
             presetIndex = noPreset;
             return "preset back: the sound before the presets";
         }
@@ -371,11 +418,11 @@ std::string Commands::run(const std::string& line)
         const bool byName = value == "default";
         const long n = byName ? 0 : std::strtol(value.c_str(), &end, 10);
         if (! byName && (end == value.c_str() || *end != '\0' || n < 0 || n > (long) list.size()))
-            return "preset: 0 or default (every effect off), 1 to " + std::to_string(list.size())
+            return "preset: 0 or default (the gate and compressor only), 1 to " + std::to_string(list.size())
                    + ", or back (preset alone lists them)";
 
         // the sound as it is, kept to go back to - unless it is a preset's, as that set it
-        if (! haveBefore || presetIndex == noPreset || effectsOf(s) != presetSound)
+        if (! haveBefore || (presetIndex == noPreset && ! fromStart) || effectsOf(s) != presetSound)
         {
             before = s;
             haveBefore = true;
@@ -397,6 +444,7 @@ std::string Commands::run(const std::string& line)
         pedal.setSettings(s);   // all at once
         presetSound = effectsOf(s);
         presetIndex = (int) n;
+        fromStart = false;
         return "preset " + std::to_string(n) + ": " + (n > 0 ? std::string(list[(size_t) n - 1].name) : "default")
                + (bad > 0 ? " (" + std::to_string(bad) + " of its lines would not set)" : std::string());
     }
@@ -405,10 +453,21 @@ std::string Commands::run(const std::string& line)
     {
         if (what != c.name) continue;
         if (value.empty()) return isEffect(c) ? group(c.name, s) : std::string(c.name) + " " + valueOf(c, s);
+        const bool wasOn = c.get(s) > 0.5f;
         const std::string wrong = setControl(c, s, value);
         if (! wrong.empty()) return wrong;
+        std::string also;
+        if (! s.fullChain && ! loading && isOneAtATime(c.name) && ! wasOn && c.get(s) > 0.5f)
+        {
+            for (const std::string e : oneAtATime)
+                if (e != c.name)
+                    for (const auto& o : controls())
+                        if (o.name == e && o.get(s) > 0.5f) also += (also.empty() ? " (" : ", ") + e + " off";
+            othersOff(s, c.name);
+            if (! also.empty()) also += ": the chain is one at a time)";
+        }
         pedal.setSettings(s);
-        return std::string(c.name) + " " + valueOf(c, s);
+        return std::string(c.name) + " " + valueOf(c, s) + also;
     }
 
     return "no such command: " + what + " (help lists them)";
@@ -442,6 +501,9 @@ std::string Commands::save() const
 
 int Commands::load(const std::string& text)
 {
+    // the settings as they were saved, every effect that was on: the chain's "one" is for switching
+    loading = true;
+    struct Done { bool& b; ~Done() { b = false; } } done { loading };
     int failed = 0;
     std::istringstream in(text);
     for (std::string line; std::getline(in, line);)
@@ -465,7 +527,7 @@ std::string Commands::help()
     }
     out += "  loop          press (record, play, overdub, play), stop, play or clear\n"
            "  preset        1 to 12: a whole sound, every effect set (alone, it lists them); 0 or default,\n"
-           "                every effect off; back, to the sound before\n"
+           "                every effect off but the gate and compressor; back, to the sound before\n"
            "  bypass        on, off or toggle\n"
            "And:\n"
            "  show          everything\n"

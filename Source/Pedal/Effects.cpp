@@ -109,6 +109,47 @@ float Gate::level() const
     return 20.0f * std::log10(std::max(env, 1e-5f));
 }
 
+//============================================================================== Comp
+
+void Comp::prepare(double sampleRate, const CompSettings& s)
+{
+    fs = sampleRate;
+    env = 0.0f;
+    cut = 0.0f;
+    fastK = (float) (1.0 - std::exp(-1.0 / (0.002 * fs)));     // clamps down in about 2 ms
+    slowK = (float) (1.0 - std::exp(-1.0 / (0.025 * fs)));     // or 25, letting the pick through
+    releaseK = (float) (1.0 - std::exp(-1.0 / (0.2 * fs)));    // and lets go over about 200 ms
+    through.prepare(fs, 0.01);
+    through.reset(s.on ? 1.0f : 0.0f);
+    makeup.prepare(fs, 0.02);
+    makeup.reset(1.0f);
+}
+
+void Comp::process(float* x, int n, const CompSettings& s)
+{
+    const float sustain = std::clamp(s.sustain, 0.0f, 1.0f);
+    const float threshold = -10.0f - 40.0f * sustain;           // dB of full scale
+    const float slope = 1.0f - 1.0f / (2.0f + 8.0f * sustain);  // 2:1 to 10:1
+    constexpr float knee = 6.0f;                                // dB, soft: it eases in
+    // made up by half of what a note at full scale is turned down, so it is about as loud on as off
+    makeup.set(dbToGain(0.5f * -threshold * slope + std::clamp(s.level, -12.0f, 12.0f)));
+    through.set(s.on ? 1.0f : 0.0f);
+    const float attackK = s.slow ? slowK : fastK;
+
+    for (int i = 0; i < n; ++i)
+    {
+        const float a = std::fabs(x[i]);
+        env += (a - env) * (a > env ? attackK : releaseK);
+        const float over = 20.0f * std::log10(std::max(env, 1e-6f)) - threshold;
+        float down = 0.0f;
+        if (over >= knee * 0.5f) down = slope * over;
+        else if (over > -knee * 0.5f) down = slope * (over + knee * 0.5f) * (over + knee * 0.5f) / (2.0f * knee);
+        cut = down;
+        const float squashed = x[i] * dbToGain(-down) * makeup.next();
+        x[i] += through.next() * (squashed - x[i]);
+    }
+}
+
 //============================================================================== Octave
 
 float Octave::ratio(int which)

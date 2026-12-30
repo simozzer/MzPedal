@@ -1,8 +1,9 @@
 # MzPedal
 
-**A guitar multi-effect pedal** on a Raspberry Pi Zero 2 W: a **noise gate**, an **octave**, an
+**A guitar multi-effect pedal** on a Raspberry Pi Zero 2 W: a **noise gate**, a **compressor**, an **octave**, an
 **auto-wah**, a **drive**, a **bit crusher**, a **modulation**, a **delay** and a **reverb** (with a
-**shimmer**), in that order, each on or off on its own, set by its knobs and played; and, to practise with, a **tuner**, a **metronome** and a **looper**.
+**shimmer**), in that order - one at a time over the gate and the compressor as it comes, or each on or off on its own in
+the full chain - set by its knobs and played; and, to practise with, a **tuner**, a **metronome** and a **looper**.
 
 **The user manual**, to print: [docs/MzPedal-user-manual.pdf](docs/MzPedal-user-manual.pdf) - getting
 started, each effect, the practice modes, combining effects and the presets ([its source](docs/manual/)).
@@ -21,6 +22,11 @@ and the screen - is next, and will send the same commands.
   opens at once, and closes over its release when the guitar falls 6 dB under the threshold.
   The delay and the reverb still ring out after it. Set the threshold on the screen (GATE
   THRESH shows what the gate hears, live): just over where the bar sits with the strings muted.
+- **Compressor**: after the gate, so the hiss it shuts out is not brought up. It evens out the
+  playing - the quiet notes up, the loud ones down - and a held note sustains as it dies away.
+  In the menu: COMP, COMP SUSTAIN (how hard: from a gentle 2:1 over -10 dB to 10:1 over -50 dB,
+  with a soft knee and the level made up to match), COMP ATTACK (fast clamps at once; slow lets
+  each pick's attack through first) and COMP LEVEL (to match it on and off).
 - **Octave**: one or two octaves down or up - one down, on its own, is a bass from a guitar;
   one up, with the guitar, a twelve-string. Chords too. The guitar is read back from a short
   delay line slower or faster than it went in, and each time the read head must jump back it
@@ -79,10 +85,16 @@ to the pedal.
   with the guitar; **DELAY** switches it on and off, and its LED is lit while it is on. It stays
   as it is when the mode is left, so it plays with everything else, and the home screen shows
   it (OCT-1).
+- **The chain, and the start**: as it comes, CHAIN (the menu's first line) is ONE: switching an
+  effect on switches the others off, all but the gate and the compressor, which are on as made -
+  one thing at a time, for a beginner. FULL is every effect on or off on its own. The pedal
+  always starts simple - the chain at ONE, the gate as it was, the compressor and the reverb -
+  and keeps the last sound for MY SOUND in the presets, until the simple one is changed.
 - **Presets**: twelve whole sounds, the user manual's "Twelve sounds to start from" - turn to
   pick, push to load. Each sets every effect at once, all off but its own, and leaves the gate,
   LEVEL, the metronome and the looper as they are. MY SOUND, at the top, puts back the sound
-  from before them. DEFAULT, next to it and where the list opens, is every effect off: the
+  from before them - and, just switched on, the sound from before it was switched off. DEFAULT,
+  next to it and where the list opens, is every effect off but the gate and the compressor: the
   plain guitar, to start a sound from or to loop over. Changed after, a preset is the player's
   own sound, kept like any other.
 ## The commands
@@ -96,6 +108,7 @@ A control alone says where it is; an effect's name alone shows all of it:
 | | |
 |---|---|
 | `gate` on, off or toggle; `gate-thresh` -90 to -20 dB, `gate-release` 20-1000 ms | the guitar quieter than the threshold is shut out; how long it takes to close |
+| `comp` on, off or toggle; `comp-sustain` 0-100, `comp-attack` fast or slow, `comp-level` -12 to +12 dB | how hard it evens the playing out; whether the pick's attack gets through first; its output |
 | `octave` on, off or toggle; `octave-shift` -2, -1, +1 or +2; `octave-mix` 0-100 | which octave; the guitar to all octave (100 with -1: a bass) |
 | `wah` on, off or toggle; `wah-sens`, `wah-range`, `wah-res` 0-100 | how much playing opens it; how far up; how sharp its peak |
 | `drive` on, off or toggle; `drive-type` od, dist or fuzz | |
@@ -114,7 +127,8 @@ A control alone says where it is; an effect's name alone shows all of it:
 | `metro-beats` 1-12, `metro-level` -40-0 dB | beats in a bar, the first accented; how loud it clicks |
 | `loop` press, stop, play or clear; `loop-level` -24-6 dB | the looper: press is DELAY's (record, play, overdub, play); the loop's level |
 | `loop-count` 0-4, `loop-bars` 0-16, `loop-click` count or always | bars counted in (0, none); the first recording's bars (0, free); the click for the count only, or through the loop |
-| `preset` 0-12, default or back | a whole sound, every effect set (`preset` alone lists them); 0 or default, every effect off; back to the sound before them |
+| `preset` 0-12, default or back | a whole sound, every effect set (`preset` alone lists them); 0 or default, every effect off but the gate and the compressor; back to the sound before them, or just started, to the last sound |
+| `chain` one or full | one effect at a time over the gate and the compressor, or each on its own |
 | `bypass` on, off or toggle | a soft bypass: faded over 5 ms, never a click |
 | `show`, `status`, `save`, `help`, `quit` | everything; the sound card, CPU and dropouts |
 

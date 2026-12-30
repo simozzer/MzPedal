@@ -57,6 +57,7 @@ const Panel::Knob Panel::knobs[8] = {
 
 // what the encoder reaches: everything the knobs do not
 const Panel::Item Panel::items[] = {
+    { "CHAIN",        "chain",        Item::Choice, 0,     "" },   // one effect at a time, or the full chain
     { "WAH",          "wah",          Item::Toggle, 0,     "" },
     { "WAH SENS",     "wah-sens",     Item::Number, 1,     "%" },
     { "WAH RANGE",    "wah-range",    Item::Number, 1,     "%" },
@@ -84,6 +85,10 @@ const Panel::Item Panel::items[] = {
     { "GATE",         "gate",         Item::Toggle, 0,     "" },
     { "GATE THRESH",  "gate-thresh",  Item::Number, 1,     "DB" },
     { "GATE RELEASE", "gate-release", Item::Number, 10,    "MS" },
+    { "COMP",         "comp",         Item::Toggle, 0,     "" },
+    { "COMP SUSTAIN", "comp-sustain", Item::Number, 1,     "%" },
+    { "COMP ATTACK",  "comp-attack",  Item::Choice, 0,     "" },
+    { "COMP LEVEL",   "comp-level",   Item::Number, 0.5f,  "DB" },
     { "CLICK BEATS",  "metro-beats",  Item::Number, 1,     "" },
     { "CLICK LEVEL",  "metro-level",  Item::Number, 1,     "DB" },
 };

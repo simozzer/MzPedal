@@ -19,6 +19,7 @@ namespace pedal
 struct Settings
 {
     GateSettings gate;
+    CompSettings comp;
     OctaveSettings octave;
     WahSettings wah;
     DriveSettings drive;
@@ -31,10 +32,16 @@ struct Settings
 
     float level = 0.0f;   // the output, dB
     bool bypass = false;
+
+    // The chain: one (false), switching an effect on switches the other effects off - the
+    // gate and the compressor apart, which stay as they are - so a beginner gets one at a time;
+    // full (true), every effect on or off on its own. Only the commands heed it (Commands.h):
+    // the pedal plays whatever is on.
+    bool fullChain = false;
 };
 
 //
-// A guitar multi-effect: one guitar in, mono, through a noise gate, an octave, an auto-wah, a
+// A guitar multi-effect: one guitar in, mono, through a noise gate, a compressor, an octave, an auto-wah, a
 // drive, a bit crusher, a modulation, a delay and a reverb, each on or off on its own, then a
 // level. Besides them, a tuner, a metronome and a looper (Practice.h).
 //
@@ -84,6 +91,7 @@ private:
     void run(float* x, int n, const Settings&);
 
     Gate gate;
+    Comp comp;
     Octave octave;
     Wah wah;
     Drive drive;
