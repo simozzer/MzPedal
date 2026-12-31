@@ -187,6 +187,41 @@ The build patches JUCE to ask for `MZPEDAL_ALSA_PERIODS`, which `--periods` sets
 moves with the block size (19.4% of one core at 128, 19.8% at 32, everything on), so the
 choice is the whine's, not the Pi's. Set in /etc/default/mzpedal: `--buffer 256 --periods 2`.
 
+## Before the screen's capacitors: the noise measured (v0.13.1, 31 December 2026)
+
+The star ground in, v0.13.1 installed (the panel quieter while touched), the I2C bus at
+400 kHz (`dtparam=i2c_arm_baudrate=400000` in /boot/firmware/config.txt). What is still heard:
+a buzz for about 300 ms after a knob or the selector is touched, gone soon after.
+
+Recorded from the Codec Zero's input, the program stopped (it holds the card), the guitar
+plugged in. So the panel was not running: these show the pedal's own floor and the guitar
+against it, not the buzz after a touch, which is judged by ear and a phone recording by the amp.
+
+    sudo systemctl stop mzpedal
+    arecord -D hw:Zero -f S16_LE -r 48000 -c 2 -d 25 /tmp/x.wav
+    sudo systemctl start mzpedal
+    sox /tmp/x.wav -n remix 1 sinc 2000-8000 stats      # a band; trim N 1 for a second at a time
+
+| guitar plugged in, not played | level (RMS) |
+|---|---|
+| all of it | −54 dB |
+| below 200 Hz | −56 dB, the most of it: strongest near 50 Hz, so mains hum |
+| 200 Hz-2 kHz | −64 dB |
+| 2-8 kHz | −68 dB |
+| 8-20 kHz | −73 dB, as low as with nothing running on the Pi in the table above |
+
+| strumming chords | level |
+|---|---|
+| RMS, second by second | −16 to −26 dB, about −20 dB |
+| the loudest peak | −2.5 dB: near full scale, so the hardest strums may clip |
+
+So the guitar is about 34 dB over all the noise, and about 53 dB over the high band, where the
+digital whine was. What is left is mostly low hum.
+
+Next, to compare against these: a 100 µF electrolytic and a 100 nF across the screen's GND and
+VIN holes (and the knob board's), then the same two recordings again. Also to do, for knocks
+rather than noise: C6, the input's 100 nF, went in as a ceramic, and is to be a film one.
+
 ## Next tests
 
 Stage 4: the relay in K1 in place of the links. It must be a TQ2-5V, not a latching TQ2-L.
