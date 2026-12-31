@@ -27,6 +27,7 @@ namespace
     // they went in the other way round (docs/build-log.md), so the switch under each LED is
     // read as that LED's
     constexpr unsigned encoderA = 5, encoderB = 6, encoderPush = 17, delaySwitchPin = 26, onSwitchPin = 16;
+    constexpr unsigned inPins[] = { encoderA, encoderB, encoderPush, delaySwitchPin, onSwitchPin };   // a bit each, in this order
     constexpr unsigned relayPin = 25, delayLedPin = 12;
 
     constexpr int knobBoardAddress = 0x48;
@@ -43,7 +44,7 @@ namespace
         0x8D, 0x14,               // its own charge pump, for the panel's voltage
         0x20, 0x00,               // the pages one after another
         0xA1, 0xC8,               // turned the right way round and up
-        0xDA, 0x12, 0x81, 0xCF,   // how its rows are wired; contrast
+        0xDA, 0x12, 0x81, 0x7F,   // how its rows are wired; contrast, a little dimmed: less current in each burst
         0xD9, 0xF1, 0xDB, 0x40,   // precharge; the off level
         0xA4, 0xA6, 0xAF,         // what is drawn, not inverted, on
     };
@@ -65,6 +66,7 @@ struct Hardware::Gpio
 {
     int inputsFd = -1, outputsFd = -1;
     bool edges = false;   // the inputs' edges come as events: see request
+    unsigned levels = 0x1F;   // the inputs as the last read or event left them
     std::string chip;
 
     ~Gpio() { close(); }
@@ -98,7 +100,6 @@ struct Hardware::Gpio
         // the inputs with their edges reported, so the panel can sleep until one moves; without,
         // if this kernel will not, and the panel looks every ms
         gpio_v2_line_request in {};
-        const unsigned inPins[] = { encoderA, encoderB, encoderPush, delaySwitchPin, onSwitchPin };
         for (unsigned i = 0; i < 5; ++i) in.offsets[i] = inPins[i];
         in.num_lines = 5;
         std::strncpy(in.consumer, "mzpedal", sizeof in.consumer - 1);
@@ -134,18 +135,28 @@ struct Hardware::Gpio
         gpio_v2_line_values v {};
         v.mask = 0x1F;
         if (ioctl(inputsFd, GPIO_V2_LINE_GET_VALUES_IOCTL, &v) != 0) return false;
-        bits = (unsigned) v.bits;
+        bits = levels = (unsigned) v.bits;
         return true;
     }
 
-    // asleep until an input moves or the time is up; true if one moved. Its events are only
-    // a wake-up: the levels are read after, as ever
-    bool wait(int ms)
+    // asleep until an input moves or the time is up; true if one moved. Each edge adds to `seen`
+    // the inputs' levels just after it, so a quick turn of the encoder - both its lines moving
+    // between two looks - still comes in order, without looking every ms
+    bool wait(int ms, std::vector<unsigned>& seen)
     {
         pollfd p { inputsFd, POLLIN, 0 };
         if (::poll(&p, 1, ms) <= 0) return false;
         gpio_v2_line_event e[16];
-        while (::read(inputsFd, e, sizeof e) > 0) {}
+        ssize_t got;
+        while ((got = ::read(inputsFd, e, sizeof e)) > 0)
+            for (size_t i = 0; i < (size_t) got / sizeof e[0]; ++i)
+                for (unsigned line = 0; line < 5; ++line)
+                    if (e[i].offset == inPins[line])
+                    {
+                        const unsigned bit = 1u << line;
+                        levels = e[i].id == GPIO_V2_LINE_EVENT_RISING_EDGE ? levels | bit : levels & ~bit;
+                        if (seen.size() < 256) seen.push_back(levels);
+                    }
         return true;
     }
 
@@ -261,8 +272,11 @@ void Hardware::inputs()
 {
     Quadrature encoder;
     Debounce pushed, delayPressed, onPressed;
-    int nextKnob = 0;
+    int nextKnob = 0, movedKnob = -1;
+    bool movedKnobNext = false;
     int lastRaw[8] = { -1, -1, -1, -1, -1, -1, -1, -1 };
+    std::vector<unsigned> seen;   // the inputs after each edge since the last look
+    seen.reserve(256);
     Ms nextKnobAt = 0, knobsMovedAt = -100000, inputMovedAt = 0;
     int relayWas = -1, ledWas = -1;
     bool moving = false;   // the panel's screen changing by itself: the tuner, metronome, looper
@@ -272,35 +286,50 @@ void Hardware::inputs()
     // the Codec Zero hears, as a whine at its rate (docs/build-log.md). So while nothing is
     // touched the panel sleeps: woken by an input's edge, or five times a second to read all
     // eight knobs at once, which is soon enough to notice one turning (and every 25 ms in the
-    // tuner, metronome and looper, for the DELAY LED). Then, while anything moves, it looks
-    // every ms, and reads a knob every 2.
-    constexpr Ms knobSweep = 200, knobBusy = 2, tick = 25, stayBusy = 1000, inputSettles = 100;
+    // tuner, metronome and looper, for the DELAY LED). While a knob turns it reads one every
+    // 10 ms - the one turning every other time, so every 20 ms, and the rest in turn - and
+    // while a hand is on a button or the encoder it looks every 5 ms, for the switches to
+    // settle and holds to be timed; the encoder's turns come from the edges in between. Without
+    // edges from the kernel, every ms as ever.
+    constexpr Ms knobSweep = 200, knobBusy = 10, handOn = 5, tick = 25, stayBusy = 600, inputSettles = 100;
 
     while (running)
     {
         const Ms now = nowMs();
 
+        // the encoder through each edge since the last look, in order, then as it is now
+        int clicks = 0;
+        for (const unsigned s : seen) clicks += encoder.feed(s & 1, s & 2);
+        seen.clear();
         unsigned bits = 0x1F;   // all open, as the pull-ups hold them
         if (gpio && ! gpio->read(bits)) bits = 0x1F;
-        const int clicks = encoder.feed(bits & 1, bits & 2);
+        clicks += encoder.feed(bits & 1, bits & 2);
         pushed.feed(! (bits & 4), now);
         delayPressed.feed(! (bits & 8), now);
         const bool onSw = onPressed.feed(! (bits & 16), now);
 
-        // the knobs: one, turning; all eight, still
+        // the knobs: one at a time while one turns - that one every other time - all eight, still
         const bool knobsBusy = now - knobsMovedAt < stayBusy;
-        int raws[8], first = nextKnob, count = 0;
+        int raws[8], which[8], count = 0;
         if (knobBoard && now >= nextKnobAt)
         {
-            count = knobsBusy ? 1 : 8;
+            if (! knobsBusy)
+                for (; count < 8; ++count) which[count] = count;
+            else if (movedKnob >= 0 && (movedKnobNext = ! movedKnobNext))
+                which[count++] = movedKnob;
+            else
+            {
+                if (nextKnob == movedKnob) nextKnob = (nextKnob + 1) % 8;
+                which[count++] = nextKnob;
+                nextKnob = (nextKnob + 1) % 8;
+            }
             for (int i = 0; i < count; ++i)
             {
-                const int k = (first + i) % 8;
+                const int k = which[i];
                 raws[i] = knobBoard->knob(Panel::knobs[k].channel);
-                if (raws[i] >= 0 && lastRaw[k] >= 0 && std::abs(raws[i] - lastRaw[k]) >= 3) knobsMovedAt = now;
+                if (raws[i] >= 0 && lastRaw[k] >= 0 && std::abs(raws[i] - lastRaw[k]) >= 3) { knobsMovedAt = now; movedKnob = k; }
                 if (raws[i] >= 0) lastRaw[k] = raws[i];
             }
-            nextKnob = (first + count) % 8;
             nextKnobAt = now + (knobsBusy ? knobBusy : knobSweep);
         }
 
@@ -322,7 +351,7 @@ void Hardware::inputs()
             panel.delayButton(delayPressed.down(), now);   // a press at once; in the looper, a hold clears
             if (onSw) panel.onSwitch(now);
             for (int i = 0; i < count; ++i)
-                if (raws[i] >= 0) panel.knob((first + i) % 8, raws[i], now);
+                if (raws[i] >= 0) panel.knob(which[i], raws[i], now);
             relay = panel.relay();
             led = panel.delayLed();
             moving = panel.moving();
@@ -335,11 +364,9 @@ void Hardware::inputs()
             ledWas = led;
         }
 
-        // touched: the next ms. Otherwise asleep till an edge or the next knob. Without edges from
-        // the kernel, every ms as ever
-        const bool busy = ! gpio || ! gpio->edges || touching;
-
-        if (busy)
+        // asleep till an edge, or the next look: see the constants above. Without edges from the
+        // kernel, every ms as ever
+        if (! gpio || ! gpio->edges)
         {
             wake += std::chrono::milliseconds(1);
             const auto t = std::chrono::steady_clock::now();
@@ -348,9 +375,10 @@ void Hardware::inputs()
         }
         else
         {
-            const Ms longest = moving || ! knobBoard ? tick : knobSweep;
+            const bool hand = held || now - inputMovedAt < inputSettles;
+            const Ms longest = hand ? handOn : touching ? knobBusy : moving || ! knobBoard ? tick : knobSweep;
             const int ms = (int) std::clamp<Ms>(knobBoard ? nextKnobAt - nowMs() : longest, 1, longest);
-            if (gpio->wait(ms)) inputMovedAt = nowMs();
+            if (gpio->wait(ms, seen)) inputMovedAt = nowMs();
             wake = std::chrono::steady_clock::now();
         }
     }
@@ -400,11 +428,11 @@ void Hardware::screen()
         any = true;
         if (refreshing) refresh = (refresh + 1) % Screen::pages;
 
-        // 25 frames a second while the panel is touched or the screen moves by itself; else four,
+        // 12 frames a second while the panel is touched or the screen moves by itself; else four,
         // till a touch wakes it. Each frame drawn is a wake of the Pi, and so a pulse of current
-        // that the Codec Zero hears: at 25 a second, a buzz
+        // that the Codec Zero hears: at 25 a second it was a buzz while the panel was used
         std::unique_lock<std::mutex> hold(lock);
-        if (running) screenWake.wait_for(hold, std::chrono::milliseconds(live ? 40 : 250));
+        if (running) screenWake.wait_for(hold, std::chrono::milliseconds(live ? 80 : 250));
     }
 }
 
